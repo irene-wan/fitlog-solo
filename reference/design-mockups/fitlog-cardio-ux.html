@@ -1,0 +1,138 @@
+<div id="fitlog-cardio-ux" aria-label="유튜브 위 FITLOG 심박수 창 시안">
+ <div class="fc-heading"><span>FITLOG / CARDIO</span><span>UX PREVIEW · 예시 심박수</span></div>
+ <div class="fc-controls">
+  <label for="fc-scenario">체험 상황</label>
+  <select id="fc-scenario"><option value="normal">목표 범위 안 · 132 bpm</option><option value="high">상한 초과 10초 후 · 156 bpm</option><option value="stale">심박수 수신 끊김</option></select>
+  <button type="button" class="fc-demo-button cursor-interaction" id="fc-next">인터벌 전환 체험</button>
+ </div>
+ <div class="fc-stage viz-dotted-background">
+  <div class="fc-phone">
+   <div class="fc-phone-screen">
+    <div class="fc-camera"></div>
+    <div class="fc-video" aria-label="유튜브 영상 재생 영역을 표현한 가상 화면">
+     <div class="fc-sun"></div><div class="fc-mountain fc-mountain-back"></div><div class="fc-mountain fc-mountain-front"></div><div class="fc-water"></div>
+     <div class="fc-video-heading"><span class="fc-youtube">YouTube</span><span>영상 재생 화면 예시</span></div>
+     <div class="fc-video-caption"><span>TAKE IT SLOW</span><strong>천천히 걷는 하루</strong></div>
+     <div class="fc-video-footer"><button type="button" id="fc-play" class="fc-video-button cursor-interaction" aria-label="영상 예시 일시정지"><i data-lucide="pause" aria-hidden="true"></i></button><span id="fc-video-time">08:42 / 24:16</span><div class="fc-video-progress"><span></span></div><span>영상 예시</span></div>
+    </div>
+    <div class="fc-overlay" aria-label="FITLOG 심박수와 인터벌 패널">
+     <div class="fc-overlay-head"><button type="button" class="fc-drag cursor-interaction" id="fc-drag" aria-label="심박수 창 이동, 클릭하면 위치 변경">FITLOG <span>⠿</span></button><button type="button" class="fc-icon-button cursor-interaction" id="fc-collapse" aria-label="심박수 창 접기"><i data-lucide="minus" aria-hidden="true"></i></button><button type="button" class="fc-icon-button cursor-interaction" id="fc-close" aria-label="심박수 창 닫기"><i data-lucide="x" aria-hidden="true"></i></button></div>
+     <div class="fc-hr-line"><span class="fc-heart"><i data-lucide="heart" aria-hidden="true"></i></span><strong id="fc-bpm">132</strong><span class="fc-bpm-unit">bpm</span><span class="fc-compact-time" hidden></span></div>
+     <div class="fc-detail"><div class="fc-zone" id="fc-zone">목표 범위 안 · 120–140</div><div class="fc-interval"><span id="fc-phase">러닝</span><strong id="fc-clock">01:24</strong><span id="fc-round">3/5</span></div><div class="fc-track"><span id="fc-progress"></span></div><div class="fc-alert" id="fc-alert" hidden>설정한 상한 150 초과<br><strong>속도를 조금 낮춰 보세요</strong></div></div>
+    </div>
+    <div class="fc-notification" hidden><div><strong>FITLOG · 운동 진행 중</strong><span id="fc-notification-time">러닝 01:24</span></div><button type="button" id="fc-reopen" class="cursor-interaction">창 다시 열기</button></div>
+   </div>
+  </div>
+ </div>
+ <div class="fc-feedback" aria-live="polite">심박수 창은 드래그하거나 FITLOG를 눌러 이동할 수 있어요</div>
+</div>
+<style>
+#fitlog-cardio-ux{--fc-paper:light-dark(#f7f9f1,#141b13);--fc-ink:light-dark(#172014,#f0f5e8);--fc-sub:light-dark(#59654f,#b8c3ad);--fc-rule:light-dark(#d1d9c7,#3c4934);--fc-accent:light-dark(#245600,#c8f582);--fc-soft:light-dark(#e4edcf,#293b1b);--fc-warning:light-dark(#7e4d00,#ffd18a);--fc-warn-bg:light-dark(#ffedcb,#3f3016);font-family:system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif;color:var(--fc-ink);width:100%}
+#fitlog-cardio-ux *{box-sizing:border-box}
+#fitlog-cardio-ux [hidden]{display:none!important}
+#fitlog-cardio-ux .fc-heading{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;padding:0 100px 14px 0;font-size:11px;letter-spacing:.09em;font-weight:650;color:var(--fc-sub)}
+#fitlog-cardio-ux .fc-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;font-size:12px;padding-bottom:14px}
+#fitlog-cardio-ux select,#fitlog-cardio-ux .fc-demo-button{font:inherit;font-size:12px;padding:8px 10px;border:1px solid var(--fc-rule);border-radius:8px;background:var(--fc-paper);color:var(--fc-ink);min-height:36px}
+#fitlog-cardio-ux .fc-stage{padding:22px 0}
+#fitlog-cardio-ux .fc-phone{width:calc(100% - 8px);max-width:680px;height:340px;margin:auto;background:#171c18;border:7px solid #343c32;box-shadow:0 8px 20px #0002;border-radius:33px;padding:4px;position:relative;overflow:hidden}
+#fitlog-cardio-ux .fc-phone-screen{height:100%;position:relative;border-radius:23px;overflow:hidden;background:#121812}
+#fitlog-cardio-ux .fc-camera{position:absolute;left:8px;top:calc(50% - 5px);height:10px;width:10px;border-radius:50%;background:#111;z-index:4}
+#fitlog-cardio-ux .fc-video{height:100%;position:relative;overflow:hidden;background:linear-gradient(#cbd6ca,#e7d8b7);color:#fff}
+#fitlog-cardio-ux .fc-sun{position:absolute;width:92px;height:92px;top:40px;left:28%;border-radius:50%;background:#f6e3af}
+#fitlog-cardio-ux .fc-mountain{position:absolute;left:0;right:0;bottom:35px;height:200px;clip-path:polygon(0 78%,18% 27%,33% 62%,48% 4%,73% 66%,87% 45%,100% 72%,100% 100%,0 100%)}
+#fitlog-cardio-ux .fc-mountain-back{background:#8eaa9d;transform:scale(1.1) translateX(55px)}
+#fitlog-cardio-ux .fc-mountain-front{background:#4f7369;transform:translate(-15px,44px)}
+#fitlog-cardio-ux .fc-water{position:absolute;left:0;right:0;bottom:0;height:55px;background:#aac4b0}
+#fitlog-cardio-ux .fc-video-heading{position:absolute;top:0;left:0;right:0;padding:16px 22px;display:flex;align-items:center;gap:10px;background:linear-gradient(#172b2380,transparent);font-size:11px}
+#fitlog-cardio-ux .fc-youtube{font-size:16px;font-weight:750;letter-spacing:-.5px}
+#fitlog-cardio-ux .fc-video-caption{position:absolute;left:34px;bottom:65px;display:flex;flex-direction:column;gap:7px;text-shadow:0 1px 3px #172b23aa}
+#fitlog-cardio-ux .fc-video-caption span{font-size:10px;letter-spacing:4px;font-weight:600}
+#fitlog-cardio-ux .fc-video-caption strong{font-size:25px;font-weight:600;letter-spacing:-1px}
+#fitlog-cardio-ux .fc-video-footer{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:8px 22px;background:#14251ddd;font-size:10px;height:46px}
+#fitlog-cardio-ux button{font-family:inherit}
+#fitlog-cardio-ux .fc-video-button{height:32px;width:32px;padding:7px;border:0;border-radius:8px;background:transparent;color:#fff;display:grid;place-items:center}
+#fitlog-cardio-ux .fc-video-progress{flex:1;height:3px;background:#ffffff50}
+#fitlog-cardio-ux .fc-video-progress span{display:block;width:36%;height:3px;background:#fff}
+#fitlog-cardio-ux .fc-overlay{position:absolute;left:calc(100% - 238px);top:16px;width:218px;max-width:calc(100% - 24px);border-radius:15px;background:var(--fc-paper);color:var(--fc-ink);box-shadow:0 6px 24px #0005;overflow:hidden;z-index:5;font-variant-numeric:tabular-nums}
+#fitlog-cardio-ux .fc-overlay-head{display:flex;align-items:center;height:34px;padding:2px 5px 0 12px}
+#fitlog-cardio-ux .fc-drag{display:flex;gap:6px;align-items:center;flex:1;align-self:stretch;text-align:left;border:0;padding:0;background:transparent;color:var(--fc-sub);font-size:10px;font-weight:750;letter-spacing:1px;touch-action:none;cursor:grab}
+#fitlog-cardio-ux .fc-drag:active{cursor:grabbing}
+#fitlog-cardio-ux .fc-drag span{font-size:18px;font-weight:400}
+#fitlog-cardio-ux .fc-icon-button{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;padding:7px;border:0;background:transparent;color:var(--fc-sub);border-radius:8px}
+#fitlog-cardio-ux .fc-hr-line{display:flex;align-items:baseline;gap:6px;padding:0 14px;line-height:43px}
+#fitlog-cardio-ux .fc-heart{align-self:center;color:var(--fc-accent);display:flex}
+#fitlog-cardio-ux .fc-hr-line strong{font-size:39px;letter-spacing:-1.5px;font-weight:720}
+#fitlog-cardio-ux .fc-bpm-unit{font-size:12px;color:var(--fc-sub)}
+#fitlog-cardio-ux .fc-detail{padding:0 14px 12px}
+#fitlog-cardio-ux .fc-zone{font-size:10px;color:var(--fc-accent);font-weight:600;line-height:18px}
+#fitlog-cardio-ux .fc-interval{display:flex;gap:8px;align-items:baseline;border-top:1px solid var(--fc-rule);margin-top:7px;padding-top:7px;font-size:12px}
+#fitlog-cardio-ux .fc-interval strong{font-size:18px;letter-spacing:-.5px}
+#fitlog-cardio-ux .fc-interval span:last-child{margin-left:auto;font-size:10px;color:var(--fc-sub)}
+#fitlog-cardio-ux .fc-track{height:3px;margin-top:7px;background:var(--fc-rule)}
+#fitlog-cardio-ux .fc-track span{display:block;height:3px;width:30%;background:var(--fc-accent)}
+#fitlog-cardio-ux .fc-alert{font-size:10px;line-height:16px;color:var(--fc-warning);margin:9px -14px -12px;padding:8px 14px;background:var(--fc-warn-bg)}
+#fitlog-cardio-ux .fc-alert strong{font-size:11px;font-weight:650}
+#fitlog-cardio-ux .fc-overlay.high .fc-heart,#fitlog-cardio-ux .fc-overlay.high .fc-zone{color:var(--fc-warning)}
+#fitlog-cardio-ux .fc-overlay.stale .fc-heart,#fitlog-cardio-ux .fc-overlay.stale .fc-zone{color:var(--fc-sub)}
+#fitlog-cardio-ux .fc-overlay.compact{width:200px}
+#fitlog-cardio-ux .fc-overlay.compact .fc-hr-line{padding:0 12px 7px;gap:5px;line-height:31px}
+#fitlog-cardio-ux .fc-overlay.compact .fc-hr-line strong{font-size:27px;letter-spacing:-1px}
+#fitlog-cardio-ux .fc-overlay.compact .fc-compact-time{margin-left:auto;font-size:11px;font-weight:650}
+#fitlog-cardio-ux .fc-overlay.compact .fc-bpm-unit{font-size:10px}
+#fitlog-cardio-ux .fc-notification{position:absolute;bottom:13px;left:12px;right:12px;padding:10px 12px;background:var(--fc-paper);color:var(--fc-ink);border-radius:12px;z-index:6;display:flex;gap:8px;justify-content:space-between;align-items:center}
+#fitlog-cardio-ux .fc-notification div{display:grid;gap:5px;font-size:11px}
+#fitlog-cardio-ux .fc-notification strong{font-weight:650}
+#fitlog-cardio-ux .fc-notification span{color:var(--fc-sub)}
+#fitlog-cardio-ux .fc-notification button{background:var(--fc-soft);color:var(--fc-accent);font-size:11px;border:0;padding:9px 10px;border-radius:8px;min-height:38px}
+#fitlog-cardio-ux .fc-feedback{font-size:12px;color:var(--fc-sub);text-align:center;min-height:34px;line-height:18px;padding:10px 8px 0}
+@media(max-width:480px){#fitlog-cardio-ux .fc-phone{height:360px}#fitlog-cardio-ux .fc-video-caption{left:22px;bottom:65px}#fitlog-cardio-ux .fc-video-caption strong{font-size:21px}#fitlog-cardio-ux .fc-video-footer{gap:8px;padding:8px 14px}#fitlog-cardio-ux .fc-overlay{top:50px;left:calc(100% - 230px)}#fitlog-cardio-ux .fc-video-heading{padding:13px 18px}}
+@media(pointer:coarse){#fitlog-cardio-ux .fc-icon-button{width:44px;height:44px;flex-basis:44px}#fitlog-cardio-ux .fc-overlay-head{height:44px}#fitlog-cardio-ux select,#fitlog-cardio-ux .fc-demo-button{min-height:44px;font-size:14px}#fitlog-cardio-ux .fc-video-button{height:44px;width:44px}}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('fitlog-cardio-ux');if(!root)return;
+ const screen=root.querySelector('.fc-phone-screen'),overlay=root.querySelector('.fc-overlay'),feedback=root.querySelector('.fc-feedback');
+ const by=id=>root.querySelector('#'+id);
+ const state={scenario:'normal',compact:false,closed:false,phase:4,end:Date.now()+84000,playing:true,x:null,y:null};
+ const design={width:218};
+ const saved=window.openai?.widgetState?.privateContent;
+ if(saved?.type==='fitlog-cardio-v1'){state.scenario=['normal','high','stale'].includes(saved.scenario)?saved.scenario:'normal';state.compact=!!saved.compact;}
+ const time=s=>String(Math.floor(Math.max(0,s)/60)).padStart(2,'0')+':'+String(Math.max(0,s)%60).padStart(2,'0');
+ const phase=()=>state.phase>=10?'완료':state.phase%2===0?'러닝':'걷기';
+ const seconds=()=>Math.max(0,Math.ceil((state.end-Date.now())/1000));
+ function say(text){feedback.textContent=text;}
+ function save(){try{const p=window.openai?.setWidgetState?.({modelContent:{prototype:'FITLOG 유산소 UX v0.1',scenario:state.scenario,compact:state.compact},privateContent:{type:'fitlog-cardio-v1',scenario:state.scenario,compact:state.compact}});if(p?.catch)p.catch(()=>{});}catch{}}
+ function clamp(){if(state.x===null)return;state.x=Math.max(8,Math.min(state.x,screen.clientWidth-overlay.offsetWidth-8));state.y=Math.max(8,Math.min(state.y,screen.clientHeight-overlay.offsetHeight-8));overlay.style.left=state.x+'px';overlay.style.top=state.y+'px';}
+ function clock(){const t=state.phase>=10?0:seconds();by('fc-phase').textContent=phase();by('fc-clock').textContent=time(t);by('fc-round').textContent=state.phase>=10?'5/5':(Math.floor(state.phase/2)+1)+'/5';const max=state.phase%2===0?120:60;by('fc-progress').style.width=(state.phase>=10?100:(1-t/max)*100)+'%';root.querySelector('.fc-compact-time').textContent=state.scenario==='stale'?'수신 끊김':state.scenario==='high'?'상한 초과':phase()+' '+time(t);by('fc-notification-time').textContent=phase()+' '+time(t)+' · 창을 닫아도 계속 진행';}
+ function render(){
+  overlay.hidden=state.closed;root.querySelector('.fc-notification').hidden=!state.closed;
+  overlay.classList.toggle('compact',state.compact);overlay.classList.toggle('high',state.scenario==='high');overlay.classList.toggle('stale',state.scenario==='stale');
+  overlay.style.width=(state.compact?200:design.width)+'px';
+  root.querySelector('.fc-detail').hidden=state.compact;root.querySelector('.fc-compact-time').hidden=!state.compact;
+  by('fc-bpm').textContent=state.scenario==='stale'?'—':state.scenario==='high'?'156':'132';
+  by('fc-zone').textContent=state.scenario==='stale'?'심박수 수신 끊김':state.scenario==='high'?'설정한 상한보다 높음':'목표 범위 안 · 120–140';
+  by('fc-alert').hidden=state.scenario!=='high'||state.phase>=10;
+  by('fc-collapse').innerHTML='<i data-lucide="'+(state.compact?'plus':'minus')+'" aria-hidden="true"></i>';by('fc-collapse').setAttribute('aria-label',state.compact?'심박수 창 펼치기':'심박수 창 접기');
+  by('fc-play').innerHTML='<i data-lucide="'+(state.playing?'pause':'play')+'" aria-hidden="true"></i>';by('fc-play').setAttribute('aria-label',state.playing?'영상 예시 일시정지':'영상 예시 재생');
+  by('fc-scenario').value=state.scenario;clock();clamp();if(globalThis.lucide)lucide.createIcons({attrs:{width:16,height:16}});
+ }
+ by('fc-scenario').addEventListener('change',event=>{state.scenario=event.target.value;state.closed=false;if(state.scenario==='high')state.compact=false;say(state.scenario==='high'?'150 bpm 초과가 10초 지속된 상황 · 속도 조절 안내 예시':state.scenario==='stale'?'수신 끊김 · 지난 심박수를 현재 값처럼 표시하지 않아요':'목표 범위 안 · 영상과 인터벌은 그대로 진행돼요');render();save();});
+ by('fc-collapse').addEventListener('click',()=>{state.compact=!state.compact;render();say(state.compact?'작게 접었어요 · 심박수와 남은 시간만 표시':'심박수 상태와 인터벌을 함께 표시해요');save();});
+ by('fc-close').addEventListener('click',()=>{state.closed=true;render();say('창만 닫았어요 · 아래의 가상 알림에서 다시 열 수 있어요');save();});
+ by('fc-reopen').addEventListener('click',()=>{state.closed=false;render();say('진행 중인 심박수 창을 다시 열었어요');save();});
+ by('fc-play').addEventListener('click',()=>{state.playing=!state.playing;render();say(state.playing?'영상 예시 재생 · 인터벌은 독립적으로 진행 중':'영상 예시 일시정지 · 인터벌은 계속 진행 중');});
+ function advance(){state.phase++;if(state.phase>=10){state.end=Date.now();say('유산소 인터벌 완료 · 예시 운동을 마쳤어요');}else{state.end=Date.now()+(state.phase%2===0?120:60)*1000;say(phase()+' 구간으로 자동 전환 · 워치 조작이 필요 없어요');}render();}
+ by('fc-next').addEventListener('click',()=>{if(state.phase>=10){state.phase=4;state.end=Date.now()+84000;render();say('러닝 3/5 구간을 다시 체험해요');}else advance();save();});
+ let drag=null,moved=false;
+ by('fc-drag').addEventListener('pointerdown',event=>{if(event.button!==0)return;const box=overlay.getBoundingClientRect(),parent=screen.getBoundingClientRect();drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:box.left-parent.left,top:box.top-parent.top};moved=false;event.currentTarget.setPointerCapture(event.pointerId);});
+ by('fc-drag').addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;if(moved){state.x=drag.left+dx;state.y=drag.top+dy;clamp();}});
+ by('fc-drag').addEventListener('pointerup',()=>{drag=null;if(moved){say('영상이 잘 보이는 위치로 옮겼어요');save();}});
+ by('fc-drag').addEventListener('pointercancel',()=>{drag=null;});
+ by('fc-drag').addEventListener('click',()=>{if(moved){moved=false;return;}state.x=(state.x===null||state.x>screen.clientWidth/2)?12:screen.clientWidth-overlay.offsetWidth-12;state.y=16;clamp();say('심박수 창 위치를 바꿨어요');save();});
+ const observer=new ResizeObserver(clamp);observer.observe(screen);
+ render();
+ if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:()=>{render();save();}});tweak.addSlider(design,'width',{label:'심박수 창 너비',min:200,max:260,step:10,unit:'px'});}
+ window.addEventListener('openai:set_globals',event=>{const s=event.detail?.globals?.widgetState?.privateContent;if(s?.type==='fitlog-cardio-v1'){state.scenario=['normal','high','stale'].includes(s.scenario)?s.scenario:'normal';state.compact=!!s.compact;render();}});
+ const interval=setInterval(()=>{if(!root.isConnected){clearInterval(interval);observer.disconnect();return;}if(state.phase<10&&seconds()===0)advance();else clock();},250);
+})();
+</script>

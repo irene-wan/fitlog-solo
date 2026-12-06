@@ -1,0 +1,318 @@
+<div id="fitlog-watch-redesign">
+  <div class="ff-heading"><span>FITLOG</span><span>WATCH / 04</span></div>
+  <div class="viz-carousel viz-dotted-background" aria-label="워치 디자인 방향" data-previous-label="이전 디자인" data-next-label="다음 디자인">
+    <section data-variant="듀얼" aria-label="중량과 횟수를 나란히 강조하는 듀얼 디자인">
+      <div class="ff-prototype" data-design="split" aria-label="듀얼 워치">
+        <label class="ff-scenario">체험<select aria-label="체험 상황"><option value="main">운동 화면 · 중량→횟수 조정</option><option value="history">전체 이전 기록과 시작값</option><option value="adapt">13회 목표 → 실제 12회</option><option value="empty">지난 기록 없음</option><option value="settings">내 운동 추가·운동 설정</option><option value="rest">휴식 화면</option><option value="stale">심박수 수신 끊김</option></select></label>
+        <div class="ff-device"><div class="ff-strap"></div><div class="ff-case"></div><div class="ff-brand">FORERUNNER 55</div><div class="ff-screen" aria-label="워치 화면"></div><div class="ff-logo">FITLOG</div><button type="button" class="ff-key cursor-interaction" data-key="light">LIGHT</button><button type="button" class="ff-key cursor-interaction" data-key="up">UP</button><button type="button" class="ff-key cursor-interaction" data-key="down">DOWN</button><button type="button" class="ff-key cursor-interaction" data-key="start">START</button><button type="button" class="ff-key cursor-interaction" data-key="back">BACK</button></div>
+        <div class="ff-feedback" aria-live="polite"></div><div class="ff-demo-actions"><button type="button" class="ff-demo cursor-interaction" data-demo="reset">처음부터</button><button type="button" class="ff-demo cursor-interaction" data-demo="timer">휴식 5초 남기기</button><button type="button" class="ff-demo cursor-interaction" data-demo="connect" hidden>연결 복구</button></div><div class="ff-caption">가상 운동·심박수 · 실제 기록에 저장되지 않음</div>
+      </div>
+    </section>
+    <section data-variant="포커스" aria-label="중량을 크게, 횟수와 심박수를 아래에 배치하는 포커스 디자인" hidden>
+      <div class="ff-prototype" data-design="stack" aria-label="포커스 워치">
+        <label class="ff-scenario">체험<select aria-label="체험 상황"><option value="main">운동 화면 · 중량→횟수 조정</option><option value="history">전체 이전 기록과 시작값</option><option value="adapt">13회 목표 → 실제 12회</option><option value="empty">지난 기록 없음</option><option value="settings">내 운동 추가·운동 설정</option><option value="rest">휴식 화면</option><option value="stale">심박수 수신 끊김</option></select></label>
+        <div class="ff-device"><div class="ff-strap"></div><div class="ff-case"></div><div class="ff-brand">FORERUNNER 55</div><div class="ff-screen" aria-label="워치 화면"></div><div class="ff-logo">FITLOG</div><button type="button" class="ff-key cursor-interaction" data-key="light">LIGHT</button><button type="button" class="ff-key cursor-interaction" data-key="up">UP</button><button type="button" class="ff-key cursor-interaction" data-key="down">DOWN</button><button type="button" class="ff-key cursor-interaction" data-key="start">START</button><button type="button" class="ff-key cursor-interaction" data-key="back">BACK</button></div>
+        <div class="ff-feedback" aria-live="polite"></div><div class="ff-demo-actions"><button type="button" class="ff-demo cursor-interaction" data-demo="reset">처음부터</button><button type="button" class="ff-demo cursor-interaction" data-demo="timer">휴식 5초 남기기</button><button type="button" class="ff-demo cursor-interaction" data-demo="connect" hidden>연결 복구</button></div><div class="ff-caption">가상 운동·심박수 · 실제 기록에 저장되지 않음</div>
+      </div>
+    </section>
+  </div>
+</div>
+<style>
+#fitlog-watch-redesign{--ff-bg:light-dark(#fbfcfe,#0a1018);--ff-ink:light-dark(#121d30,#f7f9fc);--ff-muted:light-dark(#606b7b,#a5b3c6);--ff-line:light-dark(#dfe5ed,#293647);--ff-active:light-dark(#174de0,#9bbaff);--ff-active-ink:light-dark(#fff,#071631);--ff-soft:light-dark(#e9efff,#162943);--ff-hardware:light-dark(#272b31,#282e37);--ff-hardware-ink:light-dark(#e8ebf0,#e4ebf4);color:var(--ff-ink);font-family:system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif;width:100%;font-variant-numeric:tabular-nums}
+#fitlog-watch-redesign *{box-sizing:border-box}
+#fitlog-watch-redesign .ff-heading{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:0 100px 16px 0;letter-spacing:.15em;font-size:11px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-heading span:first-child{font-size:16px;letter-spacing:.2em;font-weight:800;color:var(--ff-ink)}
+#fitlog-watch-redesign .ff-prototype{padding:16px 0 20px;min-height:525px}
+#fitlog-watch-redesign .ff-prototype[data-design="stack"]{--ff-bg:light-dark(#fcf9f3,#14120e);--ff-ink:light-dark(#25201a,#fff7ec);--ff-muted:light-dark(#73695c,#bcb1a0);--ff-line:light-dark(#e4ddd1,#3b342b);--ff-active:light-dark(#b94a0d,#ffb980);--ff-active-ink:light-dark(#fff,#281000);--ff-soft:light-dark(#fae8d9,#3b2414)}
+#fitlog-watch-redesign .ff-scenario{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;color:var(--ff-muted);font-size:12px}
+#fitlog-watch-redesign select,#fitlog-watch-redesign .ff-demo{font:inherit;font-size:12px;background:var(--ff-bg);color:var(--ff-ink);padding:8px 11px;border:1px solid var(--ff-line);border-radius:7px;min-height:36px;max-width:100%}
+#fitlog-watch-redesign .ff-device{position:relative;width:320px;max-width:100%;height:338px;margin:17px auto 0;isolation:isolate}
+#fitlog-watch-redesign .ff-strap{position:absolute;top:0;bottom:0;width:116px;left:calc(50% - 58px);background:light-dark(#353a42,#292f36);border-radius:17px;z-index:-1;border-left:5px solid light-dark(#414852,#353e49);border-right:5px solid light-dark(#414852,#353e49)}
+#fitlog-watch-redesign .ff-case{position:absolute;top:36px;left:calc(50% - 134px);width:268px;height:268px;background:var(--ff-hardware);border:3px solid light-dark(#8b929b,#687381);border-radius:50%;box-shadow:0 9px 22px light-dark(#15233320,#0006)}
+#fitlog-watch-redesign .ff-screen{position:absolute;left:calc(50% - 120px);top:50px;width:240px;height:240px;border-radius:50%;overflow:hidden;background:var(--ff-bg);color:var(--ff-ink);box-shadow:0 0 0 2px light-dark(#080e16,#657181)}
+#fitlog-watch-redesign .ff-screen.lit{box-shadow:0 0 0 3px var(--ff-active)}
+#fitlog-watch-redesign .ff-brand{position:absolute;top:39px;left:0;right:0;text-align:center;font-size:7px;letter-spacing:2px;color:var(--ff-hardware-ink)}
+#fitlog-watch-redesign .ff-logo{position:absolute;top:293px;left:0;right:0;text-align:center;font-size:7px;letter-spacing:3px;color:var(--ff-hardware-ink)}
+#fitlog-watch-redesign .ff-key{position:absolute;width:44px;height:44px;background:var(--ff-hardware);color:var(--ff-hardware-ink);border:1px solid light-dark(#535c67,#536173);border-radius:8px;font-size:9px;font-weight:700;letter-spacing:.03em;z-index:3;touch-action:manipulation}
+#fitlog-watch-redesign .ff-key:active{transform:translateY(1px)}
+#fitlog-watch-redesign .ff-key[data-key="light"]{left:0;top:70px}
+#fitlog-watch-redesign .ff-key[data-key="up"]{left:0;top:144px}
+#fitlog-watch-redesign .ff-key[data-key="down"]{left:0;top:215px}
+#fitlog-watch-redesign .ff-key[data-key="start"]{right:0;top:90px;background:var(--ff-active);color:var(--ff-active-ink);border-color:var(--ff-active)}
+#fitlog-watch-redesign .ff-key[data-key="back"]{right:0;top:214px}
+#fitlog-watch-redesign button:disabled{opacity:.42}
+#fitlog-watch-redesign .ff-edge{position:absolute;display:flex;align-items:center;justify-content:center;width:20px;height:20px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-edge.up{left:7px;top:106px}
+#fitlog-watch-redesign .ff-edge.down{left:23px;top:176px}
+#fitlog-watch-redesign .ff-edge.start{right:15px;top:52px;color:var(--ff-active)}
+#fitlog-watch-redesign .ff-edge.back{right:23px;top:176px}
+#fitlog-watch-redesign .ff-title{position:absolute;top:27px;left:38px;right:38px;text-align:center;font-size:18px;line-height:24px;letter-spacing:-.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fitlog-watch-redesign .ff-subtitle{position:absolute;top:57px;left:48px;right:48px;text-align:center;font-size:11px;letter-spacing:1px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-subtitle b{color:var(--ff-active);font-size:13px;font-weight:750}
+#fitlog-watch-redesign .ff-pips{position:absolute;top:83px;left:78px;right:78px;display:flex;gap:4px}
+#fitlog-watch-redesign .ff-pips span{height:3px;flex:1;min-width:0;background:var(--ff-line);border-radius:2px}
+#fitlog-watch-redesign .ff-pips .done{background:var(--ff-ink)}
+#fitlog-watch-redesign .ff-pips .current{background:var(--ff-active)}
+#fitlog-watch-redesign .ff-metrics{position:absolute;top:100px;left:39px;right:39px;display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#fitlog-watch-redesign .ff-metric{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+#fitlog-watch-redesign .ff-metric strong{font-size:47px;line-height:49px;font-weight:780;letter-spacing:-2px}
+#fitlog-watch-redesign .ff-metric strong.small{font-size:34px;letter-spacing:-1px}
+#fitlog-watch-redesign .ff-metric strong.tiny{font-size:20px;letter-spacing:-.8px}
+#fitlog-watch-redesign .ff-metric>span{font-size:11px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-metric small{font-size:10px;margin-left:2px}
+#fitlog-watch-redesign .ff-heart{position:absolute;top:183px;left:49px;right:49px;display:flex;gap:6px;align-items:center;justify-content:center;font-size:23px;font-weight:650;color:var(--ff-ink)}
+#fitlog-watch-redesign .ff-heart small{font-size:10px;color:var(--ff-muted);font-weight:500}
+#fitlog-watch-redesign .ff-heart-note{position:absolute;top:211px;left:60px;right:60px;text-align:center;font-size:10px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-hero{position:absolute;top:80px;left:36px;right:36px;display:flex;justify-content:center;align-items:baseline;gap:6px}
+#fitlog-watch-redesign .ff-hero strong{font-size:62px;line-height:68px;letter-spacing:-3px;font-weight:780}
+#fitlog-watch-redesign .ff-hero strong.small{font-size:38px;letter-spacing:-1px}
+#fitlog-watch-redesign .ff-hero small{font-size:13px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-hero + .ff-heart{top:173px}
+#fitlog-watch-redesign .ff-bottom-duo{position:absolute;left:49px;right:49px;top:157px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--ff-line);padding-top:10px}
+#fitlog-watch-redesign .ff-bottom-duo .ff-heart{position:static;gap:4px;font-size:22px}
+#fitlog-watch-redesign .ff-bottom-duo .ff-heart small{display:none}
+#fitlog-watch-redesign .ff-mini-reps{display:flex;align-items:baseline;gap:4px}
+#fitlog-watch-redesign .ff-mini-reps strong{font-size:25px;font-weight:750;line-height:30px}
+#fitlog-watch-redesign .ff-mini-reps span{font-size:11px;color:var(--ff-muted)}
+#fitlog-watch-redesign [data-design="stack"] .ff-pips{top:207px;left:91px;right:91px}
+#fitlog-watch-redesign .ff-stepper{position:absolute;top:65px;left:52px;right:52px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-stepper .active{color:var(--ff-active);font-weight:750}
+#fitlog-watch-redesign .ff-step-line{width:16px;height:1px;background:var(--ff-line)}
+#fitlog-watch-redesign .ff-value{position:absolute;top:98px;left:35px;right:35px;text-align:center;font-size:54px;line-height:62px;letter-spacing:-2px;font-weight:780}
+#fitlog-watch-redesign .ff-value.compact{font-size:35px}
+#fitlog-watch-redesign .ff-value small{font-size:14px;letter-spacing:0;color:var(--ff-muted);margin-left:6px;font-weight:600}
+#fitlog-watch-redesign .ff-value-detail{position:absolute;top:180px;left:47px;right:47px;font-size:11px;color:var(--ff-muted);text-align:center}
+#fitlog-watch-redesign .ff-edit-title{position:absolute;top:65px;left:44px;right:44px;text-align:center;font-size:12px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-rest-title{position:absolute;top:28px;left:44px;right:44px;text-align:center;font-size:13px;color:var(--ff-muted);font-weight:650}
+#fitlog-watch-redesign .ff-clock{position:absolute;top:56px;left:30px;right:30px;text-align:center;font-size:57px;line-height:65px;letter-spacing:-2px;font-weight:780;color:var(--ff-active)}
+#fitlog-watch-redesign .ff-rest-heart{top:125px;font-size:23px}
+#fitlog-watch-redesign .ff-next{position:absolute;top:162px;left:45px;right:45px;text-align:center;font-size:13px;font-weight:650;white-space:nowrap}
+#fitlog-watch-redesign .ff-tail{position:absolute;top:186px;left:47px;right:47px;text-align:center;font-size:11px;color:var(--ff-muted);white-space:nowrap}
+#fitlog-watch-redesign .ff-note{position:absolute;top:207px;left:52px;right:52px;text-align:center;font-size:10px;color:var(--ff-active)}
+#fitlog-watch-redesign .ff-review{position:absolute;top:61px;left:38px;right:38px}
+#fitlog-watch-redesign .ff-section-label{display:flex;justify-content:space-between;font-size:11px;color:var(--ff-muted);margin-bottom:4px}
+#fitlog-watch-redesign .ff-record-row{display:flex;justify-content:space-between;font-size:14px;font-weight:650;line-height:22px}
+#fitlog-watch-redesign .ff-record-row small{font-size:10px;font-weight:500;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-plan-block{border-top:1px solid var(--ff-line);margin-top:8px;padding-top:7px}
+#fitlog-watch-redesign .ff-plan-block .ff-record-row{color:var(--ff-active)}
+#fitlog-watch-redesign .ff-review-note{position:absolute;top:212px;left:55px;right:55px;text-align:center;font-size:10px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-list{position:absolute;top:70px;left:36px;right:36px;display:grid;gap:5px}
+#fitlog-watch-redesign .ff-row{height:34px;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 9px;font-size:13px;border-radius:5px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fitlog-watch-redesign .ff-row small{font-size:10px;white-space:nowrap}
+#fitlog-watch-redesign .ff-row.selected{background:var(--ff-active);color:var(--ff-active-ink);font-weight:650}
+#fitlog-watch-redesign .ff-list-foot{position:absolute;top:199px;left:49px;right:49px;text-align:center;font-size:10px;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-confirm{position:absolute;top:82px;left:39px;right:39px;font-size:20px;line-height:30px;font-weight:750;text-align:center;letter-spacing:-.5px}
+#fitlog-watch-redesign .ff-confirm-note{position:absolute;top:158px;left:46px;right:46px;font-size:11px;line-height:19px;text-align:center;color:var(--ff-muted)}
+#fitlog-watch-redesign .ff-feedback{font-size:12px;line-height:19px;min-height:44px;max-width:520px;margin:auto;text-align:center;color:var(--ff-muted);padding:8px 12px 0}
+#fitlog-watch-redesign .ff-demo-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0}
+#fitlog-watch-redesign .ff-caption{font-size:11px;color:var(--ff-muted);text-align:center;margin-top:12px}
+@media(pointer:coarse){#fitlog-watch-redesign select,#fitlog-watch-redesign .ff-demo{min-height:44px;font-size:16px}}
+</style>
+<script>
+(()=>{
+ 'use strict';
+ const host=document.getElementById('fitlog-watch-redesign');if(!host)return;
+ const controllers=[];let lastWritten='';const saved=window.openai?.widgetState?.privateContent;
+ for(const root of host.querySelectorAll('.ff-prototype')){
+ const design=root.dataset.design;
+ const screen=root.querySelector('.ff-screen'),feedback=root.querySelector('.ff-feedback'),scenario=root.querySelector('select');
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmt=x=>String(Number(Number(x).toFixed(2)));
+ const time=x=>Math.floor(Math.max(0,x)/60)+':'+String(Math.max(0,x)%60).padStart(2,'0');
+ const icon=name=>'<i data-lucide="'+name+'" aria-hidden="true"></i>';
+ const catalog={
+  lat:{name:'랫풀다운',unit:'회',kg:39,reps:12,history:[{kg:39,reps:11},{kg:39,reps:14},{kg:41,reps:8}],proposal:[{kg:39,reps:11},{kg:39,reps:14},{kg:41,reps:8}]},
+  bench:{name:'벤치프레스',unit:'회',kg:40,reps:10,history:[{kg:40,reps:10},{kg:40,reps:10},{kg:40,reps:9}],proposal:[{kg:40,reps:10},{kg:40,reps:10},{kg:40,reps:9}]},
+  shoulder:{name:'숄더프레스',unit:'회',kg:20,reps:10,history:[{kg:20,reps:10},{kg:20,reps:9},{kg:20,reps:8}],proposal:[{kg:20,reps:10},{kg:20,reps:9},{kg:20,reps:8}]},
+  leg:{name:'레그프레스',unit:'회',kg:80,reps:12,history:[],proposal:[]},
+  plank:{name:'플랭크',unit:'초',kg:0,reps:30,history:[],proposal:[]},
+  hang:{name:'매달리기',unit:'초',kg:0,reps:30,history:[],proposal:[]}
+ };
+ const routines=[{id:'a',name:'가슴등 A',ids:['lat','bench']},{id:'b',name:'어깨하체 B',ids:['shoulder','leg']},{id:'core',name:'코어·그립',ids:['plank','hang']}];
+ const settings=['세트수 조정','운동 추가','운동 빼기','루틴 변경','중량 눈금','직전 기록 취소','운동 마치기'];
+ let serial=0;
+ function makeEx(id){const c=catalog[id],instance=id+'-'+(++serial);return {...clone(c),id:instance,catalogId:id,sets:Array.from({length:3},(_,i)=>({id:instance+'-s'+i,kg:c.kg,reps:c.reps,done:false,actual:null,manual:false})),seen:false,auto:false,adaptNote:''};}
+ function fresh(){serial=0;return {routine:'a',ex:['lat','bench'].map(makeEx),page:'work',cursor:0,reviewId:'lat-1',reviewPage:0,restEnd:0,timedEnd:0,timedStart:0,online:true,pending:null,hrMissing:false,light:false,message:'DOWN → 중량 → START → 횟수 → START',editId:null,draft:null,field:'kg',lastId:null,finished:false,revision:0,undo:null};}
+ let state=fresh(),busy=false,lastClock=-1,holdDelay=null,holdRepeat=null,suppressClick=false;
+ state.ex[0].seen=true;
+ if(saved?.version===4&&saved.states?.[design]?.state?.ex?.length){state={...state,...saved.states[design].state};serial=saved.states[design].serial||50;}
+ const current=()=>state.ex.find(e=>e.sets.some(s=>!s.done));
+ const get=id=>state.ex.find(e=>e.id===id);
+ const pendingSets=e=>e.sets.filter(s=>!s.done);
+ const currentSet=e=>e?.sets.find(s=>!s.done);
+ const doneCount=e=>e.sets.filter(s=>s.done).length;
+ const totalDone=()=>state.ex.reduce((n,e)=>n+doneCount(e),0);
+ const remain=()=>Math.max(0,Math.ceil((state.restEnd-Date.now())/1000));
+ const target=()=>get(state.editId)||current();
+ const status=x=>{state.message=x;feedback.textContent=x;};
+ const bump=()=>{state.revision++;};
+ function save(){const p={version:4,states:Object.fromEntries(controllers.map(c=>[c.design,c.snapshot()]))},json=JSON.stringify(p),bytes=encodeURIComponent(json).replace(/%[A-F\d]{2}/gi,'_').length;lastWritten=bytes<15500?json:'';try{window.openai?.setWidgetState?.({modelContent:{prototype:'FITLOG 워치 UX v0.4',design,lastAction:state.message},privateContent:bytes<15500?p:null})?.catch(()=>{});}catch{}}
+ function gate(){const e=current();if(e&&!e.seen&&!state.restEnd){e.seen=true;if(e.history.length){state.page='review';state.reviewId=e.id;state.reviewPage=0;return;}e.auto=false;}state.page='work';}
+ function lock(){busy=true;setTimeout(()=>{busy=false;if(root.isConnected)render();},380);}
+ function groups(sets){const a=[];for(const s of sets){const g=a.at(-1);if(g&&g.kg===s.kg)g.reps.push(s.reps);else a.push({kg:s.kg,reps:[s.reps]});}return a;}
+ function groupRows(sets,unit){const rows=[];for(const g of groups(sets)){for(let i=0;i<g.reps.length;i+=5)rows.push({kg:g.kg,reps:g.reps.slice(i,i+5),unit});}return rows;}
+ const rowHtml=r=>'<div class="ff-record-row"><span>'+(r.kg?fmt(r.kg)+'<small> kg</small>':'맨몸')+'</span><span>'+r.reps.join(' · ')+'<small> '+r.unit+'</small></span></div>';
+ function reviewRows(e){const prev=groupRows(e.history,e.unit),plan=groupRows(e.sets.map((s,i)=>({...s,...(e.proposal[i]||{})})),e.unit);return {prev,plan,pages:Math.max(1,Math.ceil(prev.length/2),Math.ceil(plan.length/2))};}
+ function edges(up,down,start,back){return [['up',up],['down',down],['start',start],['back',back]].filter(x=>x[1]).map(([k,n])=>'<span class="ff-edge '+k+'">'+icon(n)+'</span>').join('');}
+ function heart(rest=false){return '<div class="ff-heart '+(rest?'ff-rest-heart':'')+'">'+icon('heart')+'<span>'+(state.hrMissing?'—':state.restEnd?'124':'138')+'</span><small>bpm</small></div>';}
+ function list(title,items,foot=''){state.cursor=Math.max(0,Math.min(state.cursor,Math.max(0,items.length-1)));const offset=Math.min(Math.max(0,state.cursor-1),Math.max(0,items.length-3));return '<div class="ff-title">'+esc(title)+'</div><div class="ff-list">'+items.slice(offset,offset+3).map((x,i)=>'<div class="ff-row '+(i+offset===state.cursor?'selected':'')+'"><span>'+esc(typeof x==='string'?x:x.name)+'</span><small>'+esc(x.value||'')+'</small></div>').join('')+'</div><div class="ff-list-foot">'+esc(foot||((state.cursor+1)+' / '+items.length))+'</div>'+edges('chevron-up','chevron-down','check','corner-up-left');}
+ function confirmation(title,main,note){return '<div class="ff-title">'+esc(title)+'</div><div class="ff-confirm">'+main+'</div><div class="ff-confirm-note">'+note+'</div>'+edges(null,null,'check','corner-up-left');}
+ function setKeyLabels(labels){for(const k of ['up','down','start','back'])root.querySelector('[data-key="'+k+'"]').setAttribute('aria-label',k.toUpperCase()+' '+labels[k]);}
+ function render(){
+  const e=current(),s=currentSet(e);let h='';
+  let labels={up:'위로',down:'아래로',start:'선택 또는 적용',back:'취소하고 뒤로'};
+  if(state.finished){h=confirmation('오늘 운동 완료',totalDone()+'세트 기록','실제 저장 없는 체험입니다');}
+  else if(state.page==='review'){
+   const ex=get(state.reviewId)||e,r=reviewRows(ex),i=Math.min(state.reviewPage,r.pages-1)*2;
+   h='<div class="ff-title">'+esc(ex.name)+'</div><div class="ff-review"><div class="ff-section-label"><span>지난 운동</span><span>'+ex.history.length+'세트</span></div>'+r.prev.slice(i,i+2).map(rowHtml).join('')+'<div class="ff-plan-block"><div class="ff-section-label"><span>오늘 시작값</span><span>'+ex.sets.length+'세트</span></div>'+r.plan.slice(i,i+2).map(rowHtml).join('')+'</div></div><div class="ff-review-note">'+(r.pages>1?(state.reviewPage+1)+' / '+r.pages:'여유 정보 없음 · 유지')+'</div>'+edges(r.pages>1?'chevron-up':null,r.pages>1?'chevron-down':null,'check','corner-up-left');
+   labels.start='전체 중량 횟수 추천 적용';labels.back='추천을 건너뛰고 루틴 값 유지';
+  }else if(state.page==='settings'){h=list('운동 설정',settings);}
+  else if(state.page==='stepInfo'){h=confirmation('중량 눈금','짧게 0.5kg<br>길게 1kg','모든 운동에 동일하게 적용');labels.start='설정으로 돌아가기';}
+  else if(state.page==='wizard'){
+   const ex=target(),weight=state.field==='kg',v=fmt(state.editDraft[state.field]);
+   h='<div class="ff-title ff-edit-heading">'+(ex.unit==='초'?'시간 조정':'중량·횟수 조정')+'</div><div class="ff-stepper">'+(ex.unit==='초'?'<span class="active">시간</span>':'<span class="'+(weight?'active':'')+'">중량</span><span class="ff-step-line"></span><span class="'+(!weight?'active':'')+'">횟수</span>')+'</div><div class="ff-value '+(v.length>5?'compact':'')+'">'+v+'<small>'+(weight?'kg':ex.unit)+'</small></div><div class="ff-value-detail">'+(weight?'짧게 0.5 · 길게 1kg':fmt(state.editDraft.kg)+'kg · '+state.editDraft.reps+ex.unit)+'</div>'+edges('plus','minus',weight?'arrow-right':'check','corner-up-left');
+   labels={up:'값 증가',down:'값 감소',start:weight?'중량 확인 후 횟수로 이동':'중량 횟수 함께 확정',back:weight?'전체 수정 취소':'중량 조정으로 돌아가기'};
+  }else if(state.page==='sets'){
+   const ex=target(),v=fmt(state.draft);
+   h='<div class="ff-title">'+esc(ex.name)+'</div><div class="ff-edit-title">세트수 조정</div><div class="ff-value">'+v+'<small>세트</small></div><div class="ff-value-detail">완료 '+doneCount(ex)+' · 남은 '+(state.draft-doneCount(ex))+'</div>'+edges('plus','minus','check','corner-up-left');
+  }else if(state.page==='choose'){h=list('다른 운동 먼저',[...state.ex.filter(x=>pendingSets(x).length).map(x=>({name:x.name,value:doneCount(x)+'/'+x.sets.length})),{name:'운동 설정',value:''}]);}
+  else if(state.page==='addExercises'){h=list('내 운동',Object.keys(catalog).map(id=>({name:catalog[id].name,value:state.ex.some(x=>x.catalogId===id&&pendingSets(x).length)?'진행 중':''})),'폰에서 등록한 운동');}
+  else if(state.page==='remove'){const a=state.ex.filter(x=>pendingSets(x).length);h=a.length?list('운동 빼기',a.map(x=>({name:x.name,value:'남은 '+pendingSets(x).length}))):confirmation('운동 빼기','남은 운동 없음','완료한 기록은 보존돼요');}
+  else if(state.page==='routines'){h=list('루틴 변경',routines.map(r=>({name:r.name,value:r.id===state.routine?'현재':''})));}
+  else if(state.page==='confirm'){
+   const ex=target();
+   if(state.confirm==='sets')h=confirmation('세트수 조정','미완료 '+(ex.sets.length-state.draft)+'세트<br>줄일까요?','완료 기록·기본 루틴 유지');
+   if(state.confirm==='remove')h=confirmation(ex.name,'남은 '+pendingSets(ex).length+'세트<br>뺄까요?','완료 '+doneCount(ex)+'세트는 보존<br>이번 운동에만 적용');
+   if(state.confirm==='routine')h=confirmation(routines[state.newRoutine].name,'남은 운동을<br>바꿀까요?','완료 '+totalDone()+'세트 보존<br>진행 중 휴식도 유지');
+   if(state.confirm==='finish')h=confirmation('운동 마치기',totalDone()+'세트 완료<br>마칠까요?','기록은 그대로 유지돼요');
+   if(state.confirm==='undo')h=confirmation('직전 기록 취소','직전 완료를<br>되돌릴까요?','해당 세트와 휴식만 되돌림');
+  }else if(state.pending){h=confirmation('전송 대기','완료 확인 중','연결되면 한 번만 반영');}
+  else if(state.timedEnd){h='<div class="ff-rest-title">'+esc(e.name)+'</div><div class="ff-clock" data-clock>'+time(Math.ceil((state.timedEnd-Date.now())/1000))+'</div>'+heart(true)+'<div class="ff-tail">'+(doneCount(e)+1)+' / '+e.sets.length+'세트</div>'+edges(null,null,'circle-check','corner-up-left');labels={up:'타이머 진행 중',down:'타이머 진행 중',start:'경과 시간으로 세트 완료',back:'현재 타이머 취소'};}
+  else if(state.restEnd){const next=currentSet(e),last=get(state.lastId),tail=e?.auto?pendingSets(e).map(x=>x.reps).join(' · ')+e.unit:e?e.name+' · '+(doneCount(e)+1)+'/'+e.sets.length:'모든 세트 완료';h='<div class="ff-rest-title">휴식</div><div class="ff-clock" data-clock>'+time(remain())+'</div>'+heart(true)+'<div class="ff-next">'+(next?'다음 '+(next.kg?fmt(next.kg)+'kg × ':'')+next.reps+e.unit:'오늘 계획 완료')+'</div><div class="ff-tail">'+esc(tail.length>24?tail.slice(0,22)+'…':tail)+'</div><div class="ff-note">'+(state.hrMissing?'심박수 수신 끊김':esc(last?.adaptNote||''))+'</div>'+edges('plus','minus','skip-forward','arrow-left-right');labels={up:'휴식 15초 추가',down:'휴식 15초 감소',start:'휴식 종료',back:'다른 운동 또는 운동 설정'};}
+  else if(!e){h=confirmation('오늘 계획 완료',totalDone()+'세트 기록','설정에서 운동을 더할 수 있어요')+edges('settings',null,null,null);labels.up='운동 설정';labels.start='운동 종료 확인';}
+  else{
+   const count=doneCount(e),pips='<div class="ff-pips">'+e.sets.map((x,i)=>'<span class="'+(x.done?'done':i===count?'current':'')+'"></span>').join('')+'</div>';
+   h='<div class="ff-title">'+esc(e.name)+'</div><div class="ff-subtitle"><b>'+String(count+1).padStart(2,'0')+'</b><span> / '+String(e.sets.length).padStart(2,'0')+' SET</span></div>';
+   if(e.unit==='초')h+='<div class="ff-hero"><strong>'+s.reps+'</strong><small>초</small></div>'+heart()+pips;
+   else if(design==='split')h+='<div class="ff-metrics"><div class="ff-metric"><strong class="'+(fmt(s.kg).length>4?'tiny':fmt(s.kg).length>2?'small':'')+'">'+fmt(s.kg)+'</strong><span>중량 <small>kg</small></span></div><div class="ff-metric"><strong class="'+(s.reps>99?'small':'')+'">'+s.reps+'</strong><span>반복 <small>회</small></span></div></div>'+heart()+pips;
+   else h+='<div class="ff-hero"><strong class="'+(fmt(s.kg).length>4?'small':'')+'">'+fmt(s.kg)+'</strong><small>kg</small></div><div class="ff-bottom-duo"><div class="ff-mini-reps"><strong>'+s.reps+'</strong><span>회</span></div>'+heart()+'</div>'+pips;
+   h+=(state.hrMissing?'<div class="ff-heart-note">수신 끊김</div>':'')+edges('settings','weight',e.unit==='초'?'play':'circle-check','arrow-left-right');
+   labels={up:'운동 설정',down:'중량 횟수 또는 시간 조정',start:e.unit==='초'?'시간 측정 시작':'현재 값으로 세트 완료',back:'다른 운동 먼저'};
+  }
+  screen.innerHTML=h;screen.classList.toggle('lit',state.light);setKeyLabels(labels);feedback.textContent=state.message;
+  root.querySelector('[data-demo="timer"]').disabled=!state.restEnd||!!state.pending;
+  root.querySelector('[data-demo="connect"]').hidden=state.online;
+  root.querySelector('[data-key="start"]').disabled=busy;
+  if(globalThis.lucide)globalThis.lucide.createIcons({attrs:{width:17,height:17,'stroke-width':2}});
+ }
+ function adapt(e,set){
+  const remaining=pendingSets(e);e.adaptNote='';if(!remaining.length)return;
+  if(!e.auto){for(const x of remaining){if(!x.manual){x.kg=set.kg;x.reps=set.reps;}}return;}
+  if(e.unit==='초')return;
+  const miss=set.targetReps-set.reps;
+  const cap=miss>0?Math.max(1,set.reps):null;
+  let changed=false;
+  for(const x of remaining){if(x.manual)continue;if(set.kg!==set.targetKg){x.kg=set.kg;x.reps=Math.min(x.reps,set.reps);changed=true;}else if(cap!==null&&x.kg>set.kg){x.kg=set.kg;x.reps=Math.min(x.reps,cap);changed=true;}else if(cap!==null&&x.kg===set.kg&&x.reps>cap){x.reps=cap;changed=true;}}
+  if(changed)e.adaptNote=set.reps+'회 반영 · 목표 조정';
+ }
+ function complete(e){const s=currentSet(e),before=clone(e.sets);s.targetReps=s.plannedReps??s.reps;s.targetKg=s.plannedKg??s.kg;s.actual={kg:s.kg,reps:s.reps};s.done=true;state.lastId=e.id;adapt(e,s);state.restEnd=Date.now()+90000;state.timedEnd=0;state.timedStart=0;state.page='work';bump();state.undo={id:e.id,before,revision:state.revision};status((s.kg?fmt(s.kg)+'kg × ':'')+s.reps+e.unit+' 기록'+(e.adaptNote?' · 남은 목표 '+pendingSets(e).map(x=>x.reps).join(' · ')+e.unit:''));lock();}
+ function setsApply(){const e=target(),n=state.draft,d=doneCount(e);if(n<e.sets.length){let remove=e.sets.length-n;for(let i=e.sets.length-1;i>=0&&remove;i--)if(!e.sets[i].done){e.sets.splice(i,1);remove--;}}else{const source=currentSet(e)||e.sets.at(-1);while(e.sets.length<n)e.sets.push({id:e.id+'-extra-'+(++serial),kg:source?.kg??e.kg,reps:source?.reps??e.reps,done:false,actual:null,manual:false});}bump();state.draft=null;status(e.name+' '+n+'세트 · 완료 '+d+'세트 보존');gate();}
+ function moveCursor(k,n){state.cursor=(state.cursor+(k==='up'?-1:1)+n)%n;}
+ function key(k,held=false){
+  if(k==='light'){state.light=!state.light;render();return;}if(busy||state.finished)return;
+  if(state.pending){status('완료 전송 대기 · 재연결 후 이어갈 수 있어요');return;}
+  if(state.page==='review'){
+   const e=get(state.reviewId)||current();
+   if(k==='up'||k==='down'){const n=reviewRows(e).pages;state.reviewPage=(state.reviewPage+(k==='up'?-1:1)+n)%n;}
+   if(k==='start'){e.sets.forEach((s,i)=>{if(!s.done&&e.proposal[i])Object.assign(s,e.proposal[i]);});e.auto=true;e.seen=true;bump();state.page='work';status('추천을 적용했어요 · 수행한 뒤 완료하세요');lock();}
+   if(k==='back'){e.auto=false;e.seen=true;state.page='work';status('루틴에 설정된 값으로 진행합니다');}
+  }else if(state.page==='settings'){
+   if(k==='up'||k==='down')moveCursor(k,settings.length);
+   if(k==='back')gate();
+   if(k==='start'){
+    if(state.cursor===0){const e=state.restEnd?get(state.lastId)||current():current()||get(state.lastId);if(e){state.editId=e.id;state.draft=e.sets.length;state.page='sets';}else status('조정할 종목이 없어요 · 운동을 추가해 주세요');}
+    else if(state.cursor===1){state.page='addExercises';state.cursor=0;}
+    else if(state.cursor===2){state.page='remove';state.cursor=0;}
+    else if(state.cursor===3){state.page='routines';state.cursor=0;}
+    else if(state.cursor===4){state.page='stepInfo';}
+    else if(state.cursor===5){if(state.undo&&state.undo.revision===state.revision){state.page='confirm';state.confirm='undo';}else status('설정 변경 후에는 폰에서 이전 기록을 수정해 주세요');}
+    else{state.page='confirm';state.confirm='finish';}
+   }
+  }else if(state.page==='stepInfo'){
+   if(k==='start'||k==='back'){state.page='settings';state.cursor=4;}
+  }else if(state.page==='wizard'){
+   const e=target();
+   if(k==='up'||k==='down'){const sign=k==='up'?1:-1;if(state.field==='reps')state.editDraft.reps=Math.min(e.unit==='초'?3600:100,Math.max(1,state.editDraft.reps+sign));else{const n=state.editDraft.kg+sign*(held?1:.5);if(n>=0&&n<=1500)state.editDraft.kg=Number(n.toFixed(8));}}
+   if(k==='back'){if(state.field==='reps'&&e.unit!=='초'){state.field='kg';status('중량으로 돌아왔어요 · 아직 적용 전');}else{state.editDraft=null;state.page='work';status('중량·횟수 수정 전체 취소');}}
+   if(k==='start'){if(state.field==='kg'){state.field='reps';status('중량 확인 · 이제 횟수 조정');lock();}else{const s=currentSet(e),changed=s.kg!==state.editDraft.kg||s.reps!==state.editDraft.reps;if(changed){s.plannedReps??=s.reps;s.plannedKg??=s.kg;Object.assign(s,state.editDraft);s.manual=true;bump();}state.editDraft=null;state.page='work';status('중량·횟수 확정 · 수행 화면으로 돌아왔어요');lock();}}
+  }else if(state.page==='sets'){
+   const e=target();if(k==='up'||k==='down')state.draft=Math.min(20,Math.max(Math.max(1,doneCount(e)),state.draft+(k==='up'?1:-1)));
+   if(k==='back'){state.page='settings';state.cursor=0;}
+   if(k==='start'){if(state.draft<e.sets.length){state.page='confirm';state.confirm='sets';}else setsApply();}
+  }else if(state.page==='choose'){
+   const a=state.ex.filter(e=>pendingSets(e).length);
+   if(k==='up'||k==='down')moveCursor(k,a.length+1);
+   if(k==='back')gate();
+   if(k==='start'){if(state.cursor===a.length){state.page='settings';state.cursor=0;}else{const e=a[state.cursor];state.ex=state.ex.filter(x=>x.id!==e.id);state.ex.unshift(e);bump();gate();status(e.name+' 먼저 · 미룬 운동은 유지');}}
+  }else if(state.page==='addExercises'){
+   const ids=Object.keys(catalog);
+   if(k==='up'||k==='down')moveCursor(k,ids.length);
+   if(k==='back'){state.page='settings';state.cursor=1;}
+   if(k==='start'){const id=ids[state.cursor],existing=state.ex.find(x=>x.catalogId===id&&pendingSets(x).length);if(existing){status('이미 진행 중인 운동입니다 · 세트수 조정으로 추가하세요');}else{const e=makeEx(id);state.ex.push(e);bump();gate();status(e.name+' '+e.sets.length+'세트 추가 · 이번 운동에만 적용');}}
+  }else if(state.page==='remove'){
+   const a=state.ex.filter(e=>pendingSets(e).length);
+   if(k==='up'||k==='down'){if(a.length)moveCursor(k,a.length);}
+   if(k==='back'){state.page='settings';state.cursor=2;}
+   if(k==='start'&&a.length){state.editId=a[state.cursor].id;state.page='confirm';state.confirm='remove';}
+  }else if(state.page==='routines'){
+   if(k==='up'||k==='down')moveCursor(k,routines.length);
+   if(k==='back'){state.page='settings';state.cursor=3;}
+   if(k==='start'){if(routines[state.cursor].id===state.routine)status('현재 루틴입니다 · 운동 추가/빼기를 사용하세요');else{state.newRoutine=state.cursor;state.page='confirm';state.confirm='routine';}}
+  }else if(state.page==='confirm'){
+   if(k==='back'){state.page=state.confirm==='sets'?'sets':state.confirm==='remove'?'remove':state.confirm==='routine'?'routines':'settings';state.cursor=0;}
+   if(k==='start'){
+    if(state.confirm==='sets')setsApply();
+    else if(state.confirm==='remove'){const e=target();e.sets=e.sets.filter(s=>s.done);if(!e.sets.length)state.ex=state.ex.filter(x=>x.id!==e.id);bump();status(e.name+' 남은 세트 제외 · 완료 기록 보존');gate();}
+    else if(state.confirm==='routine'){const r=routines[state.newRoutine];state.ex.forEach(e=>e.sets=e.sets.filter(s=>s.done));state.ex=state.ex.filter(e=>e.sets.length);state.ex.push(...r.ids.map(makeEx));state.routine=r.id;bump();status(r.name+'로 변경 · 완료 '+totalDone()+'세트와 휴식 유지');gate();}
+    else if(state.confirm==='undo'){const u=state.undo,e=get(u.id);e.sets=clone(u.before);state.ex=state.ex.filter(x=>x.id!==e.id);state.ex.unshift(e);state.restEnd=0;e.adaptNote='';state.undo=null;bump();status('직전 완료와 그에 따른 추천 갱신을 되돌렸어요');state.page='work';}
+    else{state.finished=true;state.restEnd=0;state.timedEnd=0;status('가상 운동 종료 · 실제 앱 기록은 변경되지 않았어요');}
+    lock();
+   }
+  }else if(state.timedEnd){if(k==='back'){state.timedEnd=0;state.timedStart=0;status('이번 타이머 취소 · 완료 기록 없음');}else if(k==='start'){const e=current(),s=currentSet(e);s.reps=Math.max(1,Math.floor((Date.now()-state.timedStart)/1000));complete(e);}}
+  else if(k==='back'){state.page='choose';state.cursor=0;}
+  else if(state.restEnd){if(k==='start'){state.restEnd=0;gate();status('휴식 종료 · 다음 세트를 자동으로 완료하지 않습니다');lock();}else if(k==='up'||k==='down'){const sec=Math.min(1800,Math.max(0,remain()+(k==='up'?15:-15)));state.restEnd=sec?Date.now()+sec*1000:0;if(!sec)gate();status('현재 휴식 '+(k==='up'?'+15':'−15')+'초');}}
+  else if(k==='up'){state.page='settings';state.cursor=0;}
+  else if(k==='down'){const e=current();if(e){const s=currentSet(e);state.editId=e.id;state.editDraft={kg:s.kg,reps:s.reps};state.field=e.unit==='초'?'reps':'kg';state.page='wizard';status('UP/DOWN으로 값 조절 · START로 다음 단계');}}
+  else if(k==='start'){const e=current();if(!e){state.page='confirm';state.confirm='finish';}else if(!state.online){state.pending={id:e.id};status('완료 전송 대기 · 연결 복구 시 확인');}else if(e.unit==='초'){state.timedStart=Date.now();state.timedEnd=Date.now()+currentSet(e).reps*1000;status(e.name+' 시간 측정 · BACK은 이번 타이머 취소');}else complete(e);}
+  render();save();
+ }
+ function stopHold(){clearTimeout(holdDelay);clearInterval(holdRepeat);holdDelay=null;holdRepeat=null;}
+ for(const b of root.querySelectorAll('[data-key]')){
+  b.addEventListener('click',()=>{if(suppressClick&&['up','down'].includes(b.dataset.key)){suppressClick=false;return;}key(b.dataset.key);});
+  if(!['up','down'].includes(b.dataset.key))continue;
+  b.addEventListener('pointerdown',event=>{if(state.page!=='wizard'||event.button!==0)return;stopHold();suppressClick=false;b.setPointerCapture(event.pointerId);holdDelay=setTimeout(()=>{suppressClick=true;key(b.dataset.key,true);holdRepeat=setInterval(()=>{if(state.page==='wizard')key(b.dataset.key,true);else stopHold();},170);},550);});
+  b.addEventListener('pointerup',stopHold);b.addEventListener('pointercancel',()=>{stopHold();suppressClick=false;});b.addEventListener('lostpointercapture',stopHold);
+ }
+ function reset(kind){stopHold();busy=false;state=fresh();state.ex[0].seen=true;
+  if(kind==='history'){state.page='review';status('여유 정보가 없는 예시 · 증량 없이 이전 수행값으로 시작합니다');}
+  if(kind==='adapt'){state.ex[0].sets.forEach((s,i)=>{s.kg=39;s.reps=[13,14,13][i];});state.ex[0].auto=true;state.page='work';status('13회 목표에서 실제 12회 → 남은 목표를 12·12회로 낮추는 보수적 예시');}
+  if(kind==='empty'){state.ex[0].history=[];state.ex[0].sets.forEach(s=>{s.kg=35;s.reps=12;});state.page='work';status('지난 기록 없음 · 팝업 없이 루틴의 35kg × 12회 적용');}
+  if(kind==='settings'){state.page='settings';state.cursor=1;status('폰에서 등록한 내 운동만 워치 목록에 표시합니다');}
+  if(kind==='rest'){state.ex[0].sets.forEach((s,i)=>Object.assign(s,state.ex[0].proposal[i]));state.ex[0].auto=true;state.ex[0].sets[0].plannedReps=13;state.ex[0].sets[0].reps=12;complete(state.ex[0]);busy=false;}
+  if(kind==='stale'){state.page='work';state.hrMissing=true;status('심박수 수신 없음 · 이전 숫자를 유지하지 않습니다');}
+  if(kind==='offline'){state.page='work';state.online=false;status('폰 연결 끊김 · 완료 명령은 연결 복구 뒤 확인합니다');}
+  render();save();
+ }
+ scenario.addEventListener('change',()=>reset(scenario.value));
+ root.querySelector('[data-demo="reset"]').addEventListener('click',()=>reset(scenario.value));
+ root.querySelector('[data-demo="timer"]').addEventListener('click',()=>{if(state.restEnd&&!state.pending){state.restEnd=Date.now()+5000;render();}});
+ root.querySelector('[data-demo="connect"]').addEventListener('click',()=>{state.online=true;if(state.pending){const e=get(state.pending.id);state.pending=null;complete(e);}else status('연결 복구');render();save();});
+ controllers.push({design,snapshot:()=>({serial,state:clone(state)}),restore:s=>{if(s?.state?.ex?.length){state={...fresh(),...s.state};serial=s.serial||50;render();}}});
+ render();
+ const t=setInterval(()=>{if(!root.isConnected){clearInterval(t);stopHold();return;}const sec=state.timedEnd?Math.max(0,Math.ceil((state.timedEnd-Date.now())/1000)):state.restEnd?remain():-1;if(sec===lastClock)return;lastClock=sec;screen.querySelectorAll('[data-clock]').forEach(x=>x.textContent=time(sec));if(sec===0&&state.timedEnd){complete(current());render();save();}else if(sec===0&&state.restEnd&&!state.pending){state.restEnd=0;if(state.page==='work')gate();status('휴식 끝 · 다음 세트를 수행하세요');render();save();}},250);
+ }
+ window.addEventListener('openai:set_globals',event=>{const s=event.detail?.globals?.widgetState?.privateContent;if(s?.version===4&&JSON.stringify(s)!==lastWritten)controllers.forEach(c=>c.restore(s.states?.[c.design]));});
+})();
+</script>

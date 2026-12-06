@@ -1,0 +1,26 @@
+# Signing keys & secrets (NEVER commit)
+signing/
+*.der
+*.key
+*.pem
+
+# Garmin Connect IQ build outputs & intermediate artifacts
+bin/
+*.prg
+*.prg.debug.xml
+*.iq
+mir/
+gen/
+internal-mir/
+external-mir/
+
+# Logs & temporary test outputs
+*.log
+.tmp/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+__pycache__/
+*.pyc

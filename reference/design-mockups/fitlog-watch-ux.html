@@ -1,0 +1,186 @@
+<div id="fitlog-watch-ux">
+  <div class="fw-heading"><span>FITLOG / WATCH</span><span>UX PREVIEW · 가상 운동</span></div>
+  <div class="viz-carousel viz-dotted-background" aria-label="FITLOG 워치 화면 비교" data-previous-label="이전 시안" data-next-label="다음 시안">
+    <section data-variant="집중형" aria-label="큰 숫자에 집중하는 워치 시안"><div class="fw-prototype" data-design="focus" aria-label="집중형 워치"></div></section>
+    <section data-variant="진행형" aria-label="세트 진행을 함께 보는 워치 시안" hidden><div class="fw-prototype" data-design="progress" aria-label="진행형 워치"></div></section>
+  </div>
+</div>
+<style>
+#fitlog-watch-ux{--fw-paper:light-dark(#f4f7ee,#10160f);--fw-ink:light-dark(#172014,#f0f5e8);--fw-sub:light-dark(#53614b,#afbaa4);--fw-rule:light-dark(#cad2bf,#35432e);--fw-accent:light-dark(#245600,#c8f582);--fw-on-accent:light-dark(#fff,#17250c);--fw-soft:light-dark(#e2eacb,#293b1b);--fw-caution:light-dark(#865200,#ffd582);color:var(--fw-ink);font-family:system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif;width:100%}
+#fitlog-watch-ux *{box-sizing:border-box}
+#fitlog-watch-ux .fw-heading{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;padding:0 100px 14px 0;font-size:11px;letter-spacing:.09em;font-weight:650;color:var(--fw-sub)}
+#fitlog-watch-ux .fw-prototype{padding:16px 0 22px;min-height:520px}
+#fitlog-watch-ux .fw-scenario{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:12px;margin-bottom:6px}
+#fitlog-watch-ux select,#fitlog-watch-ux .fw-small-button{font:inherit;font-size:12px;border:1px solid var(--fw-rule);background:var(--fw-paper);color:var(--fw-ink);padding:8px 10px;border-radius:8px;min-height:36px}
+#fitlog-watch-ux button{font-family:inherit}
+#fitlog-watch-ux button:disabled{opacity:.45}
+#fitlog-watch-ux .fw-device{position:relative;width:320px;height:354px;max-width:100%;margin:10px auto 0;isolation:isolate}
+#fitlog-watch-ux .fw-strap{position:absolute;width:124px;height:100%;left:calc(50% - 62px);background:#262c28;border-left:8px solid #303730;border-right:8px solid #303730;border-radius:26px;z-index:-1}
+#fitlog-watch-ux .fw-strap:before,#fitlog-watch-ux .fw-strap:after{content:'';position:absolute;left:44px;width:20px;height:8px;border-radius:4px;background:#101710}
+#fitlog-watch-ux .fw-strap:before{top:15px}#fitlog-watch-ux .fw-strap:after{bottom:15px}
+#fitlog-watch-ux .fw-case{position:absolute;top:48px;left:calc(50% - 128px);width:256px;height:256px;border-radius:50%;background:#252c25;border:5px solid #414a3c;box-shadow:0 8px 18px #0003}
+#fitlog-watch-ux .fw-bezel-name{position:absolute;top:55px;left:0;right:0;text-align:center;color:#b8c3ae;font-size:9px;letter-spacing:3px}
+#fitlog-watch-ux .fw-bezel-bottom{position:absolute;top:288px;left:0;right:0;text-align:center;color:#b8c3ae;font-size:8px;letter-spacing:2px}
+#fitlog-watch-ux .fw-screen{position:absolute;top:72px;left:calc(50% - 104px);width:208px;height:208px;overflow:hidden;border-radius:50%;background:var(--fw-paper);color:var(--fw-ink);box-shadow:0 0 0 2px #0a1109;font-variant-numeric:tabular-nums}
+#fitlog-watch-ux .fw-screen.lit{box-shadow:0 0 0 3px var(--fw-accent),0 0 22px #c8f58266}
+#fitlog-watch-ux .fw-key{position:absolute;width:49px;height:44px;border:0;border-radius:10px;background:#374234;color:#f0f5e8;font-size:10px;font-weight:700;letter-spacing:.02em;z-index:3;box-shadow:0 2px 0 #121911;touch-action:manipulation}
+#fitlog-watch-ux .fw-key:active{transform:translateY(2px);box-shadow:none}
+#fitlog-watch-ux .fw-key[data-key="light"]{left:0;top:76px}
+#fitlog-watch-ux .fw-key[data-key="up"]{left:0;top:151px}
+#fitlog-watch-ux .fw-key[data-key="down"]{left:0;top:221px}
+#fitlog-watch-ux .fw-key[data-key="start"]{right:0;top:96px;background:#c8f582;color:#17250c}
+#fitlog-watch-ux .fw-key[data-key="back"]{right:0;top:210px}
+#fitlog-watch-ux .fw-eyebrow{position:absolute;top:24px;left:26px;right:26px;text-align:center;font-size:11px;font-weight:600;color:var(--fw-sub);white-space:nowrap}
+#fitlog-watch-ux .fw-title{position:absolute;top:43px;left:16px;right:16px;font-size:18px;font-weight:750;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:24px}
+#fitlog-watch-ux .fw-lift{position:absolute;top:70px;left:14px;right:14px;display:flex;align-items:baseline;justify-content:center;gap:4px;white-space:nowrap}
+#fitlog-watch-ux .fw-weight{font-size:42px;font-weight:750;letter-spacing:-2px;line-height:48px}
+#fitlog-watch-ux .fw-unit{font-size:12px;font-weight:600;color:var(--fw-sub)}
+#fitlog-watch-ux .fw-times{font-size:18px;margin:0 3px;color:var(--fw-sub)}
+#fitlog-watch-ux .fw-reps{font-size:32px;font-weight:700;letter-spacing:-1px}
+#fitlog-watch-ux .fw-previous{position:absolute;top:123px;left:14px;right:14px;text-align:center;font-size:11px;color:var(--fw-sub)}
+#fitlog-watch-ux .fw-setmarks{position:absolute;top:145px;left:40px;right:40px;display:flex;gap:5px;justify-content:center}
+#fitlog-watch-ux .fw-setmarks span{height:5px;flex:1;background:var(--fw-rule);max-width:32px}
+#fitlog-watch-ux .fw-setmarks .done{background:var(--fw-accent)}
+#fitlog-watch-ux .fw-setmarks .current{background:var(--fw-ink)}
+#fitlog-watch-ux .fw-action{position:absolute;top:165px;left:32px;right:32px;min-height:24px;background:var(--fw-accent);color:var(--fw-on-accent);text-align:center;font-size:11px;line-height:24px;font-weight:750;border-radius:3px;white-space:nowrap}
+#fitlog-watch-ux .fw-rest-label{position:absolute;top:43px;left:20px;right:20px;text-align:center;font-size:13px;font-weight:650;color:var(--fw-accent)}
+#fitlog-watch-ux .fw-countdown{position:absolute;top:64px;left:12px;right:12px;text-align:center;font-size:46px;line-height:56px;letter-spacing:-2px;font-weight:750}
+#fitlog-watch-ux .fw-next{position:absolute;top:123px;left:18px;right:18px;font-size:11px;line-height:17px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fitlog-watch-ux .fw-rest-hint{position:absolute;top:145px;left:20px;right:20px;text-align:center;font-size:11px;color:var(--fw-sub)}
+#fitlog-watch-ux .fw-menutitle{position:absolute;top:25px;left:24px;right:24px;text-align:center;font-size:13px;font-weight:700}
+#fitlog-watch-ux .fw-menulist{position:absolute;top:51px;left:21px;right:21px;display:grid;gap:3px}
+#fitlog-watch-ux .fw-menuitem{height:31px;padding:3px 9px;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;line-height:24px;border-radius:3px}
+#fitlog-watch-ux .fw-menuitem small{font-size:10px;white-space:nowrap}
+#fitlog-watch-ux .fw-menuitem .fw-item-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#fitlog-watch-ux .fw-menuitem.selected{background:var(--fw-accent);color:var(--fw-on-accent);font-weight:700}
+#fitlog-watch-ux .fw-menufoot{position:absolute;top:153px;left:22px;right:22px;text-align:center;font-size:10px;color:var(--fw-sub)}
+#fitlog-watch-ux .fw-menu-action{top:169px;min-height:20px;line-height:20px}
+#fitlog-watch-ux .fw-centertext{position:absolute;top:62px;left:20px;right:20px;text-align:center;font-size:20px;font-weight:700;line-height:29px}
+#fitlog-watch-ux .fw-centersub{position:absolute;top:129px;left:23px;right:23px;text-align:center;font-size:11px;line-height:17px;color:var(--fw-sub)}
+#fitlog-watch-ux .fw-status{display:flex;justify-content:center;align-items:center;gap:7px;text-align:center;font-size:12px;min-height:22px;color:var(--fw-sub);padding:0 8px}
+#fitlog-watch-ux .fw-status-dot{width:6px;height:6px;border-radius:50%;background:var(--fw-accent);flex-shrink:0}
+#fitlog-watch-ux .fw-status.pending{color:var(--fw-caution)}
+#fitlog-watch-ux .fw-status.pending .fw-status-dot{background:var(--fw-caution)}
+#fitlog-watch-ux .fw-demo-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
+#fitlog-watch-ux .fw-progress-lift{top:66px}
+#fitlog-watch-ux .fw-progress-lift .fw-weight{font-size:31px;line-height:36px;letter-spacing:-1px}
+#fitlog-watch-ux .fw-progress-lift .fw-reps{font-size:25px}
+#fitlog-watch-ux .fw-ledger{position:absolute;top:107px;left:29px;right:29px;font-size:11px;display:grid;gap:2px}
+#fitlog-watch-ux .fw-ledger-row{display:flex;justify-content:space-between;padding:2px 7px;line-height:13px;color:var(--fw-sub)}
+#fitlog-watch-ux .fw-ledger-row.active{background:var(--fw-soft);color:var(--fw-ink);font-weight:650}
+#fitlog-watch-ux .fw-device.pulse .fw-case{animation:fw-pulse .4s ease-in-out 2}
+@keyframes fw-pulse{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){#fitlog-watch-ux .fw-device.pulse .fw-case{animation:none;outline:3px solid var(--fw-accent)}}
+@media(pointer:coarse){#fitlog-watch-ux select,#fitlog-watch-ux .fw-small-button{min-height:44px;font-size:14px}}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('fitlog-watch-ux');
+ if(!root)return;
+ const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const time=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.max(0,s)%60).padStart(2,'0');
+ const controllers=[];
+ let lastWrittenState='';
+ const fresh=()=>({ex:[{id:'bench',name:'벤치프레스',kg:40,reps:10,total:3,done:1,prev:'37.5kg × 10회'},{id:'lat',name:'랫풀다운',kg:35,reps:12,total:3,done:0,prev:'35kg × 12회'},{id:'row',name:'시티드로우',kg:30,reps:12,total:3,done:0,prev:'30kg × 10회'}],page:'work',returnPage:'work',cursor:0,restEnd:0,online:true,pending:null,history:[],message:'폰과 연결됨 · 기록은 가상 데이터입니다',paused:false,held:0,finished:false,light:false});
+ const saved=window.openai?.widgetState?.privateContent;
+ for(const el of root.querySelectorAll('.fw-prototype')){
+  const design=el.dataset.design;
+  let state=fresh();
+  const options={showPrevious:true,restStep:15};
+  let busy=false,liveMessage='',lastTime=-1;
+  if(saved?.version===1&&saved[design]?.ex?.length===3){state={...state,...saved[design]};state.message='체험 상태를 불러왔어요';}
+  el.innerHTML='<div class="fw-scenario"><label for="fw-scenario-'+design+'">체험 상황</label><select id="fw-scenario-'+design+'" aria-label="체험할 운동 상황"><option value="normal">세트 완료와 휴식</option><option value="occupied">랫풀다운 기구 사용 중</option><option value="offline">폰 연결 끊김</option><option value="last">마지막 세트</option></select></div><div class="fw-device"><div class="fw-strap"></div><div class="fw-case"></div><div class="fw-bezel-name">FORERUNNER 55</div><div class="fw-screen" aria-label="워치 화면"></div><div class="fw-bezel-bottom">FITLOG</div><button type="button" class="fw-key cursor-interaction" data-key="light" aria-label="LIGHT 조명">LIGHT</button><button type="button" class="fw-key cursor-interaction" data-key="up" aria-label="UP 위로 또는 휴식 15초 추가">UP ↑</button><button type="button" class="fw-key cursor-interaction" data-key="down" aria-label="DOWN 아래로 또는 휴식 15초 감소">DOWN ↓</button><button type="button" class="fw-key cursor-interaction" data-key="start" aria-label="START 세트 완료 또는 선택">START</button><button type="button" class="fw-key cursor-interaction" data-key="back" aria-label="BACK 다른 운동 또는 뒤로">BACK</button></div><div class="fw-status"><span class="fw-status-dot"></span><span class="fw-feedback" aria-live="polite"></span></div><div class="fw-demo-actions"><button type="button" class="fw-small-button cursor-interaction" data-demo="reset">처음부터</button><button type="button" class="fw-small-button cursor-interaction" data-demo="timer">휴식 5초 남기기</button><button type="button" class="fw-small-button cursor-interaction" data-demo="connect" hidden>연결 복구 체험</button></div>';
+  const screen=el.querySelector('.fw-screen'),feedback=el.querySelector('.fw-feedback'),scenario=el.querySelector('select');
+  const current=()=>state.ex.find(e=>e.done<e.total);
+  const remaining=()=>state.paused?state.held:Math.max(0,Math.ceil((state.restEnd-Date.now())/1000));
+  const status=msg=>{state.message=msg;if(liveMessage!==msg){feedback.textContent=msg;liveMessage=msg;}};
+  const action=text=>'<div class="fw-action">'+text+'</div>';
+  function save(){
+   if(!window.openai?.setWidgetState)return;
+   const values={version:1};for(const c of controllers)values[c.design]=c.snapshot();lastWrittenState=JSON.stringify(values);
+   try{const p=window.openai.setWidgetState({modelContent:{prototype:'FITLOG 워치 UX v0.1',lastDesign:design,lastAction:state.message},privateContent:values});if(p?.catch)p.catch(()=>{});}catch{}
+  }
+  function pulse(){const d=el.querySelector('.fw-device');d.classList.remove('pulse');void d.offsetWidth;d.classList.add('pulse');}
+  function render(){
+   const e=current(),rest=state.restEnd>0;
+   screen.classList.toggle('lit',state.light);
+   const done=state.ex.reduce((n,x)=>n+x.done,0),total=state.ex.reduce((n,x)=>n+x.total,0);
+   let html='';
+   if(state.finished){html='<div class="fw-eyebrow">오늘 운동 완료</div><div class="fw-centertext">수고했어요<br>'+done+'세트</div><div class="fw-centersub">폰에서 기록을 확인하세요<br>가상 기록 · 실제 저장 안 됨</div>'+action('START · 요약 보기');}
+   else if(state.page==='confirm'){
+    const titles={finish:'운동을<br>마칠까요?',undo:'직전 세트를<br>되돌릴까요?'};
+    html='<div class="fw-eyebrow">한 번 더 확인</div><div class="fw-centertext">'+titles[state.confirm]+'</div><div class="fw-centersub">'+(state.confirm==='finish'?done+' / '+total+'세트 완료':'직전 완료와 휴식을 취소해요')+'</div>'+action('START · 확인 / BACK · 취소');
+   }else if(state.page==='choose'){
+    const list=state.ex.filter(x=>x.done<x.total);state.cursor=Math.min(state.cursor,Math.max(0,list.length-1));
+    html='<div class="fw-menutitle">다른 운동 먼저</div><div class="fw-menulist">'+list.map((x,i)=>'<div class="fw-menuitem '+(i===state.cursor?'selected':'')+'"><span class="fw-item-name">'+escape(x.name)+'</span><small>'+x.done+'/'+x.total+'</small></div>').join('')+'</div><div class="fw-menufoot">'+(rest?'휴식 중 · <span data-clock>'+time(remaining())+'</span>':'미룬 운동은 그대로 남아요')+'</div><div class="fw-action fw-menu-action">START · 먼저 하기</div>';
+   }else if(state.page==='menu'){
+    const items=[state.paused?'이어서 진행':'운동 일시정지','직전 완료 취소','운동 마치기'];
+    html='<div class="fw-menutitle">운동 메뉴</div><div class="fw-menulist">'+items.map((x,i)=>'<div class="fw-menuitem '+(i===state.cursor?'selected':'')+'">'+x+'</div>').join('')+'</div><div class="fw-menufoot">'+done+' / '+total+'세트 완료</div><div class="fw-action fw-menu-action">START · 선택</div>';
+   }else if(state.page==='info'){
+    const next=state.ex.filter(x=>x.done<x.total)[1];
+    html='<div class="fw-eyebrow">이 운동 다음에는</div><div class="fw-centertext">'+(next?escape(next.name):'마지막 종목')+'</div><div class="fw-centersub">'+(next?next.kg+'kg × '+next.reps+'회<br>'+next.total+'세트 예정':'남은 세트를 마무리하세요')+'</div>'+action('START / BACK · 돌아가기');
+   }else if(state.paused){html='<div class="fw-eyebrow">운동 일시정지</div><div class="fw-centertext">잠시 쉬어가요</div><div class="fw-centersub">기록과 휴식을 유지했어요</div>'+action('START · 이어서 진행');}
+   else if(rest){html='<div class="fw-eyebrow">'+(state.pending?'전송 대기':'세트 기록 완료')+'</div><div class="fw-rest-label">휴식</div><div class="fw-countdown" data-clock>'+time(remaining())+'</div><div class="fw-next">'+(e?'다음 · '+escape(e.name)+' '+(e.done+1)+'/'+e.total:'오늘의 세트를 모두 마쳤어요')+'</div><div class="fw-rest-hint">'+(state.pending?'연결되면 완료를 확인해요':'↑ +'+options.restStep+'초　↓ −'+options.restStep+'초')+'</div>'+action(state.pending?'연결을 기다리고 있어요':'START · 휴식 끝내기');}
+   else if(!e){html='<div class="fw-eyebrow">'+done+' / '+total+'세트 완료</div><div class="fw-centertext">오늘 계획<br>완료</div><div class="fw-centersub">폰에서 세트를 더할 수 있어요</div>'+action('START · 운동 마치기');}
+   else{
+    const lift='<span class="fw-weight">'+e.kg+'</span><span class="fw-unit">kg</span><span class="fw-times">×</span><span class="fw-reps">'+e.reps+'</span><span class="fw-unit">회</span>';
+    html='<div class="fw-eyebrow">본세트 '+(e.done+1)+' / '+e.total+'</div><div class="fw-title">'+escape(e.name)+'</div><div class="fw-lift '+(design==='progress'?'fw-progress-lift':'')+'">'+lift+'</div>';
+    if(design==='focus')html+=(options.showPrevious?'<div class="fw-previous">지난번 '+escape(e.prev)+'</div>':'')+'<div class="fw-setmarks">'+Array.from({length:e.total},(_,i)=>'<span class="'+(i<e.done?'done':i===e.done?'current':'')+'"></span>').join('')+'</div>';
+    else html+='<div class="fw-ledger">'+Array.from({length:e.total},(_,i)=>'<div class="fw-ledger-row '+(i===e.done?'active':'')+'"><span>'+ (i<e.done?'✓':i===e.done?'›':'·')+' '+(i+1)+'세트</span><span>'+(i<e.done?'완료':i===e.done?'지금 진행':'예정')+'</span></div>').join('')+'</div>';
+    html+=action('START · 세트 완료');
+   }
+   screen.innerHTML=html;
+   status(state.message);
+   el.querySelector('.fw-status').classList.toggle('pending',!state.online||!!state.pending);
+   el.querySelector('[data-demo="connect"]').hidden=state.online;
+   el.querySelector('[data-demo="timer"]').disabled=!rest||state.paused;
+   el.querySelector('[data-key="start"]').disabled=busy;
+  }
+  function commit(e){state.history.push({id:e.id,done:e.done});e.done++;}
+  function key(k){
+   if(k==='light'){state.light=!state.light;render();return;}
+   if(busy)return;
+   if(state.finished){status('가상 운동을 마쳤어요 · 처음부터 다시 체험할 수 있어요');return;}
+   if(state.pending){status('완료 명령 전송 대기 · 연결을 복구하면 한 번만 저장돼요');return;}
+   if(state.page==='confirm'){
+    if(k==='back'){state.page='menu';state.cursor=0;}
+    else if(k==='start'){
+     if(state.confirm==='finish'){state.finished=true;state.restEnd=0;status('운동 기록 저장 완료 · 프로토타입의 가상 상태입니다');}
+     else {const last=state.history.pop();if(last){const ex=state.ex.find(x=>x.id===last.id);ex.done=last.done;state.ex=state.ex.filter(x=>x.id!==ex.id);state.ex.unshift(ex);state.restEnd=0;state.page='work';status('직전 세트 완료와 휴식을 취소했어요');}else{state.page='menu';status('이번 체험에서 취소할 완료가 없어요');}}
+    }
+   }else if(state.page==='choose'){
+    const list=state.ex.filter(x=>x.done<x.total);
+    if(k==='back'){state.page=state.returnPage;status('운동 순서를 유지했어요');}
+    if(k==='up'||k==='down')state.cursor=(state.cursor+(k==='up'?-1:1)+list.length)%list.length;
+    if(k==='start'&&list.length){const chosen=list[state.cursor],old=current();const idx=state.ex.indexOf(old);state.ex.splice(state.ex.indexOf(chosen),1);state.ex.splice(idx,0,chosen);state.page='work';status(chosen.name+' 먼저 · 다른 운동의 남은 세트는 유지');}
+   }else if(state.page==='menu'){
+    if(k==='back'){state.page='work';}
+    if(k==='up'||k==='down')state.cursor=(state.cursor+(k==='up'?-1:1)+3)%3;
+    if(k==='start'){if(state.cursor===0){if(state.paused){state.restEnd=state.held?Date.now()+state.held*1000:0;state.paused=false;status('운동을 이어갑니다');}else{state.held=state.restEnd?remaining():0;state.paused=true;status('운동과 휴식을 일시정지했어요');}state.page='work';}else{state.confirm=state.cursor===1?'undo':'finish';state.page='confirm';}}
+   }else if(state.page==='info'){state.page='work';}
+   else if(state.paused){if(k==='start'){state.paused=false;state.restEnd=state.held?Date.now()+state.held*1000:0;status('운동을 이어갑니다');}else if(k==='back'){state.page='menu';state.cursor=0;}}
+   else if(k==='back'){if(current()){state.returnPage='work';state.page='choose';state.cursor=0;}else{state.page='menu';state.cursor=2;}}
+   else if(state.restEnd){
+    if(k==='start'){state.restEnd=0;status('휴식 끝 · 다음 세트를 수행한 뒤 START를 누르세요');}
+    else if(k==='up'||k==='down'){const sec=Math.max(0,Math.min(1800,remaining()+(k==='up'?options.restStep:-options.restStep)));state.restEnd=sec?Date.now()+sec*1000:0;status('현재 휴식만 '+(k==='up'?'+':'−')+options.restStep+'초 조정했어요');}
+   }else if(k==='start'){
+    const e=current();if(!e){state.page='confirm';state.confirm='finish';}
+    else if(!state.online){state.pending={id:e.id};state.restEnd=Date.now()+90000;status('폰 연결 끊김 · 완료 명령을 보관했어요');}
+    else{commit(e);state.restEnd=Date.now()+90000;busy=true;status(e.name+' '+e.done+'세트 기록 완료');setTimeout(()=>{busy=false;if(root.isConnected)render();},450);}
+   }else if(k==='up'){state.page='menu';state.cursor=0;}else if(k==='down'){state.page='info';}
+   render();save();
+  }
+  el.querySelectorAll('[data-key]').forEach(b=>b.addEventListener('click',()=>key(b.dataset.key)));
+  function reset(value){state=fresh();busy=false;if(value==='occupied'){state.ex[0].done=3;state.message='랫풀다운 기구 사용 중 · BACK으로 다른 운동을 골라보세요';}if(value==='offline'){state.online=false;state.message='연결 끊김 상황 · START를 누르면 전송 대기를 체험해요';}if(value==='last'){state.ex[0].done=3;state.ex[1].done=3;state.ex[2].done=2;state.message='오늘 마지막 세트를 진행하고 있어요';}render();save();}
+  scenario.addEventListener('change',()=>reset(scenario.value));
+  el.querySelector('[data-demo="reset"]').addEventListener('click',()=>reset(scenario.value));
+  el.querySelector('[data-demo="timer"]').addEventListener('click',()=>{if(state.restEnd){state.restEnd=Date.now()+5000;status('체험용으로 휴식을 5초 남겼어요');render();}});
+  el.querySelector('[data-demo="connect"]').addEventListener('click',()=>{state.online=true;if(state.pending){const e=state.ex.find(x=>x.id===state.pending.id);commit(e);state.pending=null;}status('재연결 완료 · 같은 세트는 한 번만 저장돼요');render();save();});
+  const controller={design,snapshot:()=>({...state,ex:state.ex.map(x=>({...x})),history:state.history.map(x=>({...x}))}),restore:s=>{if(s?.ex?.length===3){state={...fresh(),...s};render();}}};controllers.push(controller);
+  render();
+  if(globalThis.Tweak){const tweak=new Tweak({container:el,onChange:()=>{render();save();}});tweak.addSlider(options,'restStep',{label:'휴식 조절 간격',min:5,max:30,step:5,unit:'초'});if(design==='focus')tweak.addToggle(options,'showPrevious',{label:'지난번 기록 표시'});}
+  const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return;}if(!state.restEnd||state.paused)return;const sec=remaining();if(sec!==lastTime){lastTime=sec;screen.querySelectorAll('[data-clock]').forEach(x=>x.textContent=time(sec));}if(sec===0&&!state.pending){state.restEnd=0;status('휴식 끝 · 워치 진동을 화면 움직임으로 표현했어요');pulse();render();}},200);
+ }
+ window.addEventListener('openai:set_globals',event=>{const s=event.detail?.globals?.widgetState?.privateContent;if(s?.version===1&&JSON.stringify(s)!==lastWrittenState)for(const c of controllers)c.restore(s[c.design]);});
+})();
+</script>
