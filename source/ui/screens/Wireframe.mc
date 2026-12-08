@@ -1,164 +1,110 @@
-// ui/screens/Wireframe.mc — ViewModel 필드를 그리기만 한다 (할당·포맷·측정 0, dc.clear 는 MainView 1회).
-// 운동 3세션(work) 레이아웃은 docs/07 §4-1 좌표의 와이어프레임 (Phase 3 폴리싱 전).
-// FR55 64MHz 소프트웨어 래스터: 빈 문자열 drawText 0회, 둥근 사각형·작은 원 대신 사각형 (docs/12 §1).
-// W2D: FR55 VM 함수 호출 1회 ≈ 0.25ms → 운동 화면은 보조 함수(_text/_pill/_dot) 없이 dc 네이티브 호출만 인라인.
+// ui/screens/Wireframe.mc — docs/15 v3 무충돌 레이아웃 렌더러. ViewModel 필드를 그리기만 한다 (할당·포맷·측정 0, dc.clear 는 MainView 1회).
+// FR55 64MHz 소프트웨어 래스터: 빈 문자열 drawText 0회, 둥근 사각형·작은 원 대신 사각형, BufferedBitmap 0개 (docs/12 §1).
+// W2D: FR55 VM 함수 호출 1회 ≈ 0.25ms → 보조 함수 없이 dc 네이티브 호출만 인라인 (호출 깊이 1).
+// 예산 (docs/15 §1-4, MainView 2회 포함): 활성 Dc <= 24 · drawText <= 7 · fillRectangle <= 3 · arc/circle <= 1,
+// 목록 Dc <= 18 · drawText <= 6 · fillRectangle <= 2 · arc 0. 세트 진행·단위 단계는 문자열/필 색으로만 (루프 0).
 import Toybox.Graphics;
 import Toybox.Lang;
 
 module ViewModel {
-    // 운동(work) 핫 프레임은 함수 호출 없이 이 본문에서 dc 네이티브 호출만 (호출 깊이 1).
     (:device)
     function render(dc as Graphics.Dc) as Void {
         var T = Graphics.COLOR_TRANSPARENT;
-        if (work) {
-            var front = fg;
-            var degrees = arc;
-            var C = Graphics.TEXT_JUSTIFY_CENTER;
-            if (degrees > 0) {
-                dc.setColor(arcColor, T);
-                dc.setPenWidth(3);
-                if (degrees >= 360) {
-                    dc.drawCircle(104, 104, 101);
-                } else {
-                    dc.drawArc(104, 104, 101, Graphics.ARC_CLOCKWISE, 90, 90 - degrees);
-                }
-            }
-            // 상단 헤더 (y=10~30, 현 폭 ~89px): 필 = 반전 사각형 + XTINY 한글 라벨, 아니면 글자색만 + TINY (기록·진행·타이머).
-            // FR55 kor 실측: FONT_SMALL 한글은 원형 베젤과 겹친다. 필 글자는 bg 색 (다크 화면 전용).
-            dc.setColor(headerColor, T);
-            var pill = headerPill;
-            if (pill) {
-                dc.fillRectangle(56, 10, 96, 20);
-                dc.setColor(bg, T);
-            }
-            dc.drawText(104, 10, pill ? Graphics.FONT_XTINY : Graphics.FONT_TINY, header, C);
-            var s = title;
-            // 종목명 + 세트 도트 (5×5 사각형: 채움 = 완료·현재). 도트 중심 y=56: 큰 숫자를 4px 올린 만큼 2px 따라 올려
-            // 제목(XTINY y=34, 잉크 ≤ ~51)과 숫자 잉크 사이 간격을 양쪽으로 나눈다.
-            if (pill || headerColor != front) {
-                dc.setColor(front, T);
-            }
-            if (s.length() != 0) {
-                dc.drawText(104, 34, Graphics.FONT_XTINY, s, C);
-            }
-            var n = dotsN;
-            if (n > 0) {
-                var sp = n > 12 ? 8 : 11;
-                var x = 102 - (n - 1) * sp / 2;
-                var cur = dotsCur;
-                var done = dotsDone;
-                for (var k = 0; k < n; k++) {
-                    if (k == cur) {
-                        dc.setColor(PAL_GO, T);
-                        dc.fillRectangle(x, 54, 5, 5);
-                        dc.setColor(front, T);
-                    } else if ((done & (1 << k)) != 0) {
-                        dc.fillRectangle(x, 54, 5, 5);
-                    } else {
-                        dc.drawRectangle(x, 54, 5, 5);
-                    }
-                    x += sp;
-                }
-            }
-            // 중앙 주인공 + 단위: FONT_NUMBER_MEDIUM 잉크는 그리기 y + ~54 까지 내려온다 (시뮬레이터 실측: y=62 → ~116).
-            // y=58 → 하단 ~112. 단위(FONT_SMALL)는 같은 4px 를 따라 y=82.
+        var X = Graphics.FONT_XTINY;
+        var C = Graphics.TEXT_JUSTIFY_CENTER;
+        var CV = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var s = title;
+        var c;
+        if (list) {
+            // 6텍스트 목록: L1 제목 · L-Div · L2/L5 이웃 행(흰색) · L-Bar + L3 선택 행(TINY) · L4 상세 · L6 인덱스.
+            dc.setColor(titleColor, T);
+            dc.drawText(104, 16, X, s, C);
+            dc.setColor(divColor, T);
+            dc.fillRectangle(46, 38, 116, 2);
+            dc.setColor(PAL_TEXT, T);
+            _text(dc, 46, X, rows[0]);
+            _text(dc, 130, X, rows[2]);
             dc.setColor(color, T);
-            s = value;
-            if (numeric) {
-                var units = unit;
-                var withUnit = units.length() != 0;
-                dc.drawText(withUnit ? 96 : 104, 58, Graphics.FONT_NUMBER_MEDIUM, s, C);
-                if (withUnit) {
-                    dc.drawText(unitX, 82, Graphics.FONT_SMALL, units, Graphics.TEXT_JUSTIFY_LEFT);
-                }
-            } else if (s.length() != 0) {
-                dc.drawText(104, 74, Graphics.FONT_MEDIUM, s, C);
-            }
-            // 보조 필드 (기록 화면 전용): 숫자 잉크 하단(~112) 아래 y=114. 있을 때만 하단 2줄을 132/150 으로 내린다
-            // (준비·휴식은 aux 가 없어 128/147 유지 → 4시 배지·3점과의 간격 불변).
-            var y1 = 128;
-            var y2 = 147;
-            var ph = 18;
-            s = aux;
-            if (s.length() != 0) {
-                dc.setColor(PAL_ARC, T);
-                dc.drawText(104, 114, Graphics.FONT_XTINY, s, C);
-                y1 = 132;
-                y2 = 150;
-                ph = 17;   // 필 150~166: 4시 배지 필(167~)과 1px 도 겹치지 않게
-            }
-            // 하단 2줄
-            s = line1;
-            if (s.length() != 0) {
-                dc.setColor(front, T);
-                dc.drawText(104, y1, Graphics.FONT_XTINY, s, C);
-            }
-            s = line2;
-            if (s.length() != 0) {
-                dc.setColor(line2Color, T);
-                if (line2Pill) {
-                    dc.fillRectangle(44, y2, 120, ph);
-                    dc.setColor(PAL_BG, T);
-                }
-                dc.drawText(104, y2, Graphics.FONT_XTINY, s, C);
-            }
-            // 4시 BACK 어포던스: 단위 + 3점 ■□□ / 무게 · ↕회
-            s = badge;
-            if (s.length() != 0) {
-                dc.setColor(badgeColor, T);
-                if (badgePill) {
-                    dc.fillRectangle(136, 167, 40, 18);
-                    dc.setColor(PAL_BG, T);
-                }
-                dc.drawText(156, 167, Graphics.FONT_XTINY, s, C);
-            }
-            if (hr.length() != 0) {
-                dc.setColor(PAL_DANGER, T);
-                dc.drawText(60, 167, Graphics.FONT_XTINY, hr, C);
-            }
-            // 3점: 원형 베젤(r=104)에 3번째 점이 잘리지 않게 안쪽으로 (중심 x=136+9j, y=186 → 3번째 점 바깥 모서리 (156,188) 반경 ≈ 99 < 104).
-            var step = stepDot;
-            if (step >= 0) {
-                dc.setColor(front, T);
-                for (var j = 0; j < 3; j++) {
-                    if (j == step) {
-                        dc.fillRectangle(134 + j * 9, 184, 5, 5);
-                    } else {
-                        dc.drawRectangle(134 + j * 9, 184, 5, 5);
-                    }
-                }
-            }
-        } else {
-            // 목록·오버레이 화면.
-            var F = Graphics.FONT_XTINY;
-            dc.setColor(PAL_TEXT, T);
-            // 폰트·y 는 ViewModel 의 TextCache.fit 과 일치 (FR55 kor: FONT_SMALL 한글 11자 = 210px).
-            _text(dc, 34, F, title);
-            if (list) {
-                _text(dc, 61, F, rows[0]);
-                _text(dc, 128, F, rows[2]);
-                dc.setColor(PAL_FOCUS, T);
-                dc.fillRectangle(13, 93, 3, 21);
-                _text(dc, 91, Graphics.FONT_TINY, rows[1]);
-            } else {
-                _text(dc, 58, F, subtitle);
-                dc.setColor(color, T);
-                _text(dc, numeric ? 76 : 82, numeric ? Graphics.FONT_NUMBER_MEDIUM : Graphics.FONT_MEDIUM,
-                    value);
-            }
-            dc.setColor(PAL_TEXT, T);
-            _text(dc, 149, F, detail);
-            dc.setColor(PAL_GO, T);
-            _text(dc, 170, F, footer);
+            dc.fillRectangle(18, 74, 4, 46);
+            dc.drawText(104, 75, Graphics.FONT_TINY, rows[1], C);
+            c = detailColor;
+            dc.setColor(c, T);
+            _text(dc, 99, X, detail);
+            // L6 인덱스: 폐기 선택(L4 빨강)이면 빨강, 아니면 초록.
+            dc.setColor(c == PAL_DANGER ? c : PAL_GO, T);
+            dc.drawText(104, 168, X, footer, C);
+            return;
         }
-        var st = status;
-        if (st.length() != 0) {
-            dc.setColor(PAL_DANGER, T);
-            dc.drawText(104, 2, Graphics.FONT_XTINY, st, Graphics.TEXT_JUSTIFY_CENTER);
+        // B0 외곽 3px 아크/링 (r=101).
+        var degrees = arc;
+        if (degrees > 0) {
+            dc.setColor(arcColor, T);
+            dc.setPenWidth(3);
+            if (degrees >= 360) {
+                dc.drawCircle(104, 104, 101);
+            } else {
+                dc.drawArc(104, 104, 101, Graphics.ARC_CLOCKWISE, 90, 90 - degrees);
+            }
+        }
+        // B1 상단 상태 필 (y=17..37) · B6 추천/감량 필 (144..163) · B7 하단 BACK 필 (169..188): 같은 본문 루프.
+        // 필 = 채움 사각형 + 중앙(VCENTER) 라벨, 필 폭 0 = 글자만. 필 글자: 빨강·파랑·검정 필은 흰색, 밝은 필은 검정.
+        // c = 현재 dc 전경색: 같은 색 연속이면 setColor 생략 (B0+B1 배치 등).
+        c = degrees > 0 ? arcColor : -1;
+        for (var k = 0; k < 3; k++) {
+            var top = k == 0;
+            var ps = top ? header : (k == 1 ? line2 : badge);
+            if (ps.length() != 0) {
+                var pill = top ? headerPill : (k == 1 ? line2Pill : badgePill);
+                var pc = pill & PILL_COLOR_MASK;
+                var w = (pill >> PILL_WIDTH_SHIFT) & 0xFF;
+                var y = top ? 17 : (k == 1 ? 144 : 169);
+                var h = top ? 20 : 19;
+                if (pc != c) { dc.setColor(pc, T); }
+                if (w != 0) {
+                    dc.fillRectangle(104 - w / 2, y, w, h);
+                    pc = pc == PAL_DANGER || pc == PAL_ARC || pc == PAL_BG ? PAL_TEXT : PAL_BG;
+                    dc.setColor(pc, T);
+                }
+                c = pc;
+                // B1 은 FONT_TINY (짧은 상태 필 · 휴식 타이머). 경고 필(고심박 68 · 초과 72 · 절전 78px)과
+                // TINY <= 1/프레임 규칙상 주인공이 TINY(미설정 등)일 때는 XTINY.
+                dc.drawText(104, y + h / 2, top && numeric && (w == 0 || w > 80) ? Graphics.FONT_TINY : X, ps, CV);
+            }
+        }
+        // B2 종목명 (y=41) → B5 직전 기록 (y=121) → 단위 → 주인공: 같은 색 연속이면 setColor 1회.
+        if (s.length() != 0) {
+            c = titleColor;
+            dc.setColor(c, T);
+            dc.drawText(104, 41, X, s, C);
+        }
+        s = line1;
+        if (s.length() != 0) {
+            if (line1Color != c) {
+                c = line1Color;
+                dc.setColor(c, T);
+            }
+            dc.drawText(104, 121, X, s, C);
+        }
+        // B4 주인공 (cy=92, 잉크 70..114) + 단위 (splitX + 3, y=95): splitX 분할로 숫자·단위 3px 간격 보장.
+        var u = unit;
+        var split = u.length() != 0;
+        if (split) {
+            var uc = bg == PAL_TEXT ? color : PAL_TEXT;   // WORK: 주인공과 같은 색, 다크: 흰색
+            if (uc != c) {
+                c = uc;
+                dc.setColor(c, T);
+            }
+            dc.drawText(unitX + 3, 95, X, u, Graphics.TEXT_JUSTIFY_LEFT);
+        }
+        s = value;
+        if (s.length() != 0) {
+            if (color != c) { dc.setColor(color, T); }
+            dc.drawText(split ? unitX : 104, 92, numeric ? Graphics.FONT_NUMBER_MEDIUM : Graphics.FONT_TINY, s,
+                split ? Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER : CV);
         }
     }
 
-    // 목록·오버레이 화면 전용 (운동 핫 프레임은 인라인). 빈 문자열이면 드로우 호출 자체를 건너뛴다.
+    // 목록 전용 (운동 핫 프레임은 인라인). 빈 문자열이면 드로우 호출 자체를 건너뛴다.
     (:device)
     function _text(dc as Graphics.Dc, y as Number, font as Graphics.FontDefinition, s as String) as Void {
         if (s.length() != 0) {

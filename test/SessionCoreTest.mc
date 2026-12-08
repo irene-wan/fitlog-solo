@@ -438,7 +438,7 @@ module SessionCoreTest {
         // 무게 수정 40 → 42.5kg: 직전 40×10 기준 Epley 8회. 기록 횟수 12회는 그대로.
         Dispatcher.key(ViewModel.BACK);
         Dispatcher.key(ViewModel.UP);
-        if (!_see(logger, "42.5|8회 추천") || !ViewModel.aux.equals("12 회")) { return false; }
+        if (!_see(logger, "42.5|8회 추천") || !ViewModel.badge.equals("12회 복귀")) { return false; }
         Dispatcher.key(ViewModel.BACK);
         if (!_see(logger, "12|8회 추천")) { return false; }
         // 42.5×12 완료 → 다음 세트 과부하 11회 추천, 기록 중 DOWN 에도 고정.

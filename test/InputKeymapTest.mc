@@ -247,7 +247,8 @@ module InputKeymapTest {
         Dispatcher.key(ViewModel.DOWN);
         Dispatcher.prepareFrame();
         Dispatcher.frameDrawn();
-        var ok = ViewModel.value.equals("125") && ViewModel.badge.equals("5kg") && ViewModel.stepDot == 1
+        var ok = ViewModel.value.equals("125") && ViewModel.badge.equals("5kg")
+            && ViewModel.badgePill == ((64 << ViewModel.PILL_WIDTH_SHIFT) | PAL_FOCUS)
             && TextCache.calls == calls && !ViewModel._stepLabel(Fixture.BAR, 0).equals("1칸");
         Fixture.at(1100);
         Dispatcher.onSlot(Scheduler.S_FLUSH);
@@ -305,6 +306,14 @@ module InputKeymapTest {
         if (Catalog.cycleStep(EQ_PIN, ViewModel.stepIdx()) != 50) { return false; }
         Fixture.start(Fixture.BODY, 0, 12, 1);
         return ViewModel.current(ViewModel.UP) == A_ADJ_REPS && !ViewModel.canStep()
-            && ViewModel.action(ViewModel.U_STEP, 0) == CM_CONSUMED && TextCache.width(34) == 138;
+            && ViewModel.action(ViewModel.U_STEP, 0) == CM_CONSUMED && _splitX(3005, true) == 174
+            && _splitX(400, true) == 129 && _splitX(8, false) == 113 && ViewModel._stepLabel(Fixture.BAR, -1).equals("2.5kg");
+    }
+
+    // docs/15 §1-2 splitX (O(1) 정수식): 숫자 RIGHT 경계. 「300.5」 158px 은 174 로 고정, 「40 kg」 129, 「8 회」 113.
+    (:suiteA)
+    function _splitX(v as Number, weight as Boolean) as Number {
+        ViewModel._bigNumber(v, weight);
+        return ViewModel.unitX;
     }
 }

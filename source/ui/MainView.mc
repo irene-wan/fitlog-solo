@@ -14,7 +14,7 @@ class MainView extends WatchUi.View {
         Perf.frameBegin();
         Dispatcher.prepareFrame();
         Perf.frameMid();
-        dc.setColor(ViewModel.fg, ViewModel.bg);   // WORK = 화이트 반전, 그 외 검정
+        dc.setColor(ViewModel.bg, ViewModel.bg);   // WORK = 화이트 반전, 그 외 검정 (전경색은 렌더러가 매번 지정)
         dc.clear();
         ViewModel.render(dc);
         Perf.frameEnd();

@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FITLOG Solo v2 — FR55 UI 리디자인 후보</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@700&amp;family=Noto+Sans+KR:wght@400;700&amp;family=Roboto:wght@900&amp;display=swap">
+<style>
+body{margin:0;background:#0e1116}
+a{color:#9fb3c8}a:hover{color:#ffffff}
+.face{position:relative;width:416px;height:416px;margin:14px;border-radius:50%;box-shadow:0 0 0 14px #1b2029,0 0 0 16px #353c4a}
+.scr{position:absolute;left:0;top:0;width:208px;height:208px;border-radius:50%;overflow:hidden;background:#000000;transform:scale(2);transform-origin:0 0}
+.x{position:absolute;left:0;width:208px;text-align:center;white-space:pre;font-family:'Nanum Gothic','NanumGothic','Apple SD Gothic Neo',sans-serif;font-weight:700;font-size:15px;line-height:19px}
+.ti{font-size:17px;line-height:21px}
+.u{width:auto;text-align:left}
+.n{position:absolute;white-space:pre;font-family:'Roboto',sans-serif;font-weight:900;font-size:60px;line-height:60px}
+.nc{left:0;width:208px;text-align:center}
+.r{position:absolute}
+
+.stack{display:flex;flex-direction:column;gap:40px;padding:40px 0;background:#0e1116}
+</style></head><body><div class="stack">
+<div style="width:3016px;box-sizing:border-box;padding:0 56px;color:#e8edf5;font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif">
+<h1 style="margin:0 0 8px;font-size:44px">FITLOG Solo v2 · FR55 UI 리디자인 후보 (A / B / C)</h1>
+<p style="margin:0;font-size:18px;line-height:28px;color:#9aa4b5">상태: <b style="color:#ffff00">사용자 선택 대기</b> · 명세: docs/18-V2-UI-REDESIGN-CANDIDATES.md · UX(docs/07)와 문구는 동일하고 색·필·구분선 배치만 다름 · 워치 화면 2× 확대, 화면 안쪽은 FR55 8색만 사용 · 캡션의 Dc는 추정치(선택 후 docs/15 방식으로 정밀 증명)</p>
+</div>
+<div style="width:3016px;height:760px;box-sizing:border-box;padding:56px;background:#0e1116;color:#e8edf5;font-family:'Noto Sans KR',sans-serif;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-size:40px;line-height:52px;font-weight:700">현재 v3 <span style="color:#8d97a8;font-weight:400">— 비교 기준</span></h1>
+<p style="margin:0;font-size:18px;line-height:27px;color:#9aa4b5">docs/15 시각 명세를 같은 방식으로 다시 그린 것 · 세 후보와 나란히 비교용</p>
+</div>
+<div style="display:flex;gap:12px">
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">상태마다 색 필 헤더</span>
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">큰 숫자 CYAN</span>
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">줄마다 다른 색 (한 화면 4~5색)</span>
+</div>
+</div>
+<div style="display:flex;gap:48px">
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="x" style="top:16px;color:#00ffff">FITLOG v2</div>
+<div class="r" style="left:46px;top:38px;width:116px;height:2px;background:#0000ff"></div>
+<div class="r" style="left:18px;top:74px;width:4px;height:46px;background:#00ffff"></div>
+<div class="x ti" style="top:75px;color:#00ffff">가슴 + 등 A</div>
+<div class="x" style="top:99px;color:#ffff00">인클라인 / 랫풀 외 4</div>
+<div class="x" style="top:130px;color:#ffffff">하체 + 어깨 A</div>
+<div class="x" style="top:168px;color:#00ff00">1/8  START</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">홈 · HOME</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 6/6 · Rect 2/2 · Dc 16/18</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="r" style="left:66px;top:17px;width:76px;height:20px;background:#ffff00"></div>
+<div class="x ti" style="top:17px;line-height:20px;color:#000000">중량 1/3</div>
+<div class="x" style="top:41px;color:#ffffff">인클라인 벤치프레스</div>
+<div class="n" style="right:79px;top:62.5px;color:#00ffff">40</div>
+<div class="x u" style="left:132px;top:95px;color:#ffffff">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 40kg x 10회</div>
+<div class="x" style="top:144px;color:#00ff00">11회 추천</div>
+<div class="r" style="left:72px;top:169px;width:64px;height:19px;background:#0000ff"></div>
+<div class="x" style="top:169px;color:#ffffff">2.5kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">준비 · PREP</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 2/3 · Arc 0/1 · Dc 18/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr" style="background:#ffffff">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#00ff00" stroke-width="3"></circle></svg>
+<div class="r" style="left:66px;top:17px;width:76px;height:20px;background:#000000"></div>
+<div class="x ti" style="top:17px;line-height:20px;color:#ffffff">기록 2/4</div>
+<div class="x" style="top:41px;color:#000000">인클라인 벤치프레스</div>
+<div class="n" style="right:78px;top:62.5px;color:#000000">11</div>
+<div class="x u" style="left:133px;top:95px;color:#000000">회</div>
+<div class="x" style="top:121px;color:#000000">직전 40kg x 10회</div>
+<div class="r" style="left:54px;top:144px;width:100px;height:19px;background:#00ff00"></div>
+<div class="x" style="top:144px;color:#000000">11회 추천</div>
+<div class="r" style="left:68px;top:169px;width:72px;height:19px;background:#0000ff"></div>
+<div class="x" style="top:169px;color:#ffffff">40kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">기록 · WORK</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 3/3 · Arc 1/1 · Dc 22/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#ffff00" stroke-width="3" stroke-dasharray="380.8 1000" transform="rotate(-90 104 104)"></circle></svg>
+<div class="x ti" style="top:17px;color:#ffff00">02:18</div>
+<div class="x" style="top:41px;color:#ffffff">2/4 인클라인 벤치..</div>
+<div class="n" style="right:79px;top:62.5px;color:#00ffff">40</div>
+<div class="x u" style="left:132px;top:95px;color:#ffffff">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 40kg x 10회</div>
+<div class="x" style="top:144px;color:#00ff00">10회 추천</div>
+<div class="r" style="left:72px;top:169px;width:64px;height:19px;background:#0000ff"></div>
+<div class="x" style="top:169px;color:#ffffff">2.5kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">휴식 · REST</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 1/3 · Arc 1/1 · Dc 18/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#00ff00" stroke-width="3"></circle></svg>
+<div class="r" style="left:70px;top:17px;width:68px;height:20px;background:#ffff00"></div>
+<div class="x" style="top:17px;line-height:20px;color:#000000">+00:20</div>
+<div class="x" style="top:41px;color:#ffffff">20/20 불가리안 스플..</div>
+<div class="n" style="right:34px;top:62.5px;color:#00ffff">300.5</div>
+<div class="x u" style="left:177px;top:95px;color:#ffffff">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 132.5kg x 12회</div>
+<div class="r" style="left:33px;top:144px;width:142px;height:19px;background:#ff0000"></div>
+<div class="x" style="top:144px;color:#ffffff">직전 6회 / 감량 권장</div>
+<div class="r" style="left:72px;top:169px;width:64px;height:19px;background:#ffff00"></div>
+<div class="x" style="top:169px;color:#000000">1칸</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">휴식 최악 · 초과+감량+20세트</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 3/3 · Arc 1/1 · Dc 23/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="r" style="left:64px;top:17px;width:80px;height:20px;background:#00ff00"></div>
+<div class="x ti" style="top:17px;line-height:20px;color:#000000">운동 완료</div>
+<div class="x" style="top:41px;color:#ffffff">가슴 + 등 A</div>
+<div class="n nc" style="top:60.5px;color:#00ffff">17/17</div>
+<div class="x" style="top:118px;color:#ffffff">48분 / 8420 kg</div>
+<div class="x" style="top:141px;color:#ffff00">FIT 저장 완료</div>
+<div class="r" style="left:60px;top:169px;width:88px;height:19px;background:#00ff00"></div>
+<div class="x" style="top:169px;color:#000000">START 홈</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">완료 · SUMMARY</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 6/6 · Rect 2/2 · Dc 15/18</div></div>
+</div>
+
+</div>
+</div>
+<div style="width:3016px;height:760px;box-sizing:border-box;padding:56px;background:#0e1116;color:#e8edf5;font-family:'Noto Sans KR',sans-serif;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-size:40px;line-height:52px;font-weight:700">A · 미니멀 모노 <span style="color:#8d97a8;font-weight:400">— 차분하고 고급스럽게</span></h1>
+<p style="margin:0;font-size:18px;line-height:27px;color:#9aa4b5">벤치마크: Apple Watch 운동 앱 · Hevy / Strong 워치 앱 — 데이터는 흰색, 색은 뜻이 있을 때만</p>
+</div>
+<div style="display:flex;gap:12px">
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">큰 숫자는 항상 흰색 (기록 화면은 검정)</span>
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">상태색 1개: 헤더 글자 · 단위 · 링</span>
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">둥근 필 = 버튼이 할 일 · 추천 · 경고만</span>
+</div>
+</div>
+<div style="display:flex;gap:48px">
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="x" style="top:16px;color:#ffffff">FITLOG v2</div>
+<div class="r" style="left:16px;top:72px;width:176px;height:50px;background:#ffffff;border-radius:14px"></div>
+<div class="x ti" style="top:76px;color:#000000">가슴 + 등 A</div>
+<div class="x" style="top:99px;color:#0000ff">인클라인 / 랫풀 외 4</div>
+<div class="x" style="top:130px;color:#ffffff">하체 + 어깨 A</div>
+<div class="x" style="top:168px;color:#00ff00">1/8  START</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">홈 · HOME</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 6/6 · Rect 1/2 · Dc≈13/18</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="x ti" style="top:17px;color:#00ffff">중량 1/3</div>
+<div class="x" style="top:41px;color:#ffffff">인클라인 벤치프레스</div>
+<div class="n" style="right:79px;top:62.5px;color:#ffffff">40</div>
+<div class="x u" style="left:132px;top:98px;color:#00ffff">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 40kg x 10회</div>
+<div class="x" style="top:144px;color:#00ff00">11회 추천</div>
+<div class="r" style="left:72px;top:169px;width:64px;height:19px;background:#0000ff;border-radius:10px"></div>
+<div class="x" style="top:169px;color:#ffffff">2.5kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">준비 · PREP</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 1/3 · Arc 0/1 · Dc≈14/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr" style="background:#ffffff">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#00ff00" stroke-width="3"></circle></svg>
+<div class="x ti" style="top:17px;color:#000000">기록 2/4</div>
+<div class="x" style="top:41px;color:#000000">인클라인 벤치프레스</div>
+<div class="n" style="right:78px;top:62.5px;color:#000000">11</div>
+<div class="x u" style="left:133px;top:98px;color:#000000">회</div>
+<div class="x" style="top:121px;color:#000000">직전 40kg x 10회</div>
+<div class="r" style="left:54px;top:144px;width:100px;height:19px;background:#00ff00;border-radius:10px"></div>
+<div class="x" style="top:144px;color:#000000">11회 추천</div>
+<div class="r" style="left:68px;top:169px;width:72px;height:19px;background:#0000ff;border-radius:10px"></div>
+<div class="x" style="top:169px;color:#ffffff">40kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">기록 · WORK</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 2/3 · Arc 1/1 · Dc≈17/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#ffff00" stroke-width="3" stroke-dasharray="380.8 1000" transform="rotate(-90 104 104)"></circle></svg>
+<div class="x ti" style="top:17px;color:#ffff00">02:18</div>
+<div class="x" style="top:41px;color:#ffffff">2/4 인클라인 벤치..</div>
+<div class="n" style="right:79px;top:62.5px;color:#ffffff">40</div>
+<div class="x u" style="left:132px;top:98px;color:#ffff00">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 40kg x 10회</div>
+<div class="x" style="top:144px;color:#00ff00">10회 추천</div>
+<div class="r" style="left:72px;top:169px;width:64px;height:19px;background:#0000ff;border-radius:10px"></div>
+<div class="x" style="top:169px;color:#ffffff">2.5kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">휴식 · REST</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 1/3 · Arc 1/1 · Dc≈16/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#00ff00" stroke-width="3"></circle></svg>
+<div class="x ti" style="top:17px;color:#00ff00">+00:20</div>
+<div class="x" style="top:41px;color:#ffffff">20/20 불가리안 스플..</div>
+<div class="n" style="right:34px;top:62.5px;color:#ffffff">300.5</div>
+<div class="x u" style="left:177px;top:98px;color:#00ff00">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 132.5kg x 12회</div>
+<div class="r" style="left:33px;top:144px;width:142px;height:19px;background:#ff0000;border-radius:10px"></div>
+<div class="x" style="top:144px;color:#ffffff">직전 6회 / 감량 권장</div>
+<div class="r" style="left:72px;top:169px;width:64px;height:19px;background:#0000ff;border-radius:10px"></div>
+<div class="x" style="top:169px;color:#ffffff">1칸</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">휴식 최악 · 초과+감량+20세트</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 2/3 · Arc 1/1 · Dc≈17/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="x ti" style="top:17px;color:#00ff00">운동 완료</div>
+<div class="x" style="top:41px;color:#ffffff">가슴 + 등 A</div>
+<div class="n nc" style="top:60.5px;color:#ffffff">17/17</div>
+<div class="x" style="top:118px;color:#ffffff">48분 / 8420 kg</div>
+<div class="x" style="top:141px;color:#ffffff">FIT 저장 완료</div>
+<div class="r" style="left:60px;top:169px;width:88px;height:19px;background:#00ff00;border-radius:10px"></div>
+<div class="x" style="top:169px;color:#000000">START 홈</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">완료 · SUMMARY</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 6/6 · Rect 1/2 · Dc≈12/18</div></div>
+</div>
+
+</div>
+</div>
+<div style="width:3016px;height:760px;box-sizing:border-box;padding:56px;background:#0e1116;color:#e8edf5;font-family:'Noto Sans KR',sans-serif;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-size:40px;line-height:52px;font-weight:700">B · 볼드 캡 <span style="color:#8d97a8;font-weight:400">— 팔 뻗은 채로도 한눈에</span></h1>
+<p style="margin:0;font-size:18px;line-height:27px;color:#9aa4b5">벤치마크: Nike Training Club · WHOOP · Garmin 기본 근력 화면 — 원의 위·아래를 꽉 찬 색 면으로</p>
+</div>
+<div style="display:flex;gap:12px">
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">위쪽 색 면 = 지금 상태</span>
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">아래쪽 색 면 = BACK이 할 일</span>
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">가운데는 흑/백 바탕 + 숫자만</span>
+</div>
+</div>
+<div style="display:flex;gap:48px">
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="r" style="left:0;top:0;width:208px;height:40px;background:#ffffff"></div>
+<div class="x" style="top:16px;color:#000000">FITLOG v2</div>
+<div class="r" style="left:0;top:72px;width:208px;height:50px;background:#00ffff"></div>
+<div class="x ti" style="top:76px;color:#000000">가슴 + 등 A</div>
+<div class="x" style="top:99px;color:#000000">인클라인 / 랫풀 외 4</div>
+<div class="x" style="top:130px;color:#ffffff">하체 + 어깨 A</div>
+<div class="x" style="top:168px;color:#00ff00">1/8  START</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">홈 · HOME</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 6/6 · Rect 2/2 · Dc≈14/18</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="r" style="left:0;top:0;width:208px;height:40px;background:#00ffff"></div>
+<div class="x ti" style="top:17px;color:#000000">중량 1/3</div>
+<div class="x" style="top:44px;color:#ffffff">인클라인 벤치프레스</div>
+<div class="n" style="right:79px;top:62.5px;color:#ffffff">40</div>
+<div class="x u" style="left:132px;top:98px;color:#ffffff">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 40kg x 10회</div>
+<div class="x" style="top:144px;color:#00ff00">11회 추천</div>
+<div class="r" style="left:0;top:168px;width:208px;height:40px;background:#0000ff"></div>
+<div class="x" style="top:172px;color:#ffffff">2.5kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">준비 · PREP</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 2/3 · Arc 0/1 · Dc≈16/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr" style="background:#ffffff">
+<div class="r" style="left:0;top:0;width:208px;height:40px;background:#000000"></div>
+<div class="x ti" style="top:17px;color:#ffffff">기록 2/4</div>
+<div class="x" style="top:44px;color:#000000">인클라인 벤치프레스</div>
+<div class="n" style="right:78px;top:62.5px;color:#000000">11</div>
+<div class="x u" style="left:133px;top:98px;color:#000000">회</div>
+<div class="x" style="top:121px;color:#000000">직전 40kg x 10회</div>
+<div class="r" style="left:54px;top:144px;width:100px;height:19px;background:#00ff00"></div>
+<div class="x" style="top:144px;color:#000000">11회 추천</div>
+<div class="r" style="left:0;top:168px;width:208px;height:40px;background:#0000ff"></div>
+<div class="x" style="top:172px;color:#ffffff">40kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">기록 · WORK</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 3/3 · Arc 0/1 · Dc≈16/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="r" style="left:0;top:168px;width:208px;height:40px;background:#0000ff"></div>
+<div class="r" style="left:0;top:0;width:208px;height:40px;background:#ffff00"></div>
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#ffff00" stroke-width="3" stroke-dasharray="380.8 1000" transform="rotate(-90 104 104)"></circle></svg>
+<div class="x ti" style="top:17px;color:#000000">02:18</div>
+<div class="x" style="top:44px;color:#ffffff">2/4 인클라인 벤치..</div>
+<div class="n" style="right:79px;top:62.5px;color:#ffffff">40</div>
+<div class="x u" style="left:132px;top:98px;color:#ffffff">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 40kg x 10회</div>
+<div class="x" style="top:144px;color:#00ff00">10회 추천</div>
+<div class="x" style="top:172px;color:#ffffff">2.5kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">휴식 · REST</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 2/3 · Arc 1/1 · Dc≈18/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="r" style="left:0;top:0;width:208px;height:40px;background:#00ff00"></div>
+<div class="x ti" style="top:17px;color:#000000">+00:20</div>
+<div class="x" style="top:44px;color:#ffffff">20/20 불가리안 스플..</div>
+<div class="n" style="right:34px;top:62.5px;color:#ffffff">300.5</div>
+<div class="x u" style="left:177px;top:98px;color:#ffffff">kg</div>
+<div class="x" style="top:121px;color:#ffffff">직전 132.5kg x 12회</div>
+<div class="r" style="left:33px;top:144px;width:142px;height:19px;background:#ff0000"></div>
+<div class="x" style="top:144px;color:#ffffff">직전 6회 / 감량 권장</div>
+<div class="r" style="left:0;top:168px;width:208px;height:40px;background:#ffff00"></div>
+<div class="x" style="top:172px;color:#000000">1칸</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">휴식 최악 · 초과+감량+20세트</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 3/3 · Arc 0/1 · Dc≈17/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="r" style="left:0;top:0;width:208px;height:40px;background:#00ff00"></div>
+<div class="x ti" style="top:17px;color:#000000">운동 완료</div>
+<div class="x" style="top:44px;color:#ffffff">가슴 + 등 A</div>
+<div class="n nc" style="top:60.5px;color:#ffffff">17/17</div>
+<div class="x" style="top:118px;color:#ffffff">48분 / 8420 kg</div>
+<div class="x" style="top:141px;color:#00ff00">FIT 저장 완료</div>
+<div class="r" style="left:0;top:168px;width:208px;height:40px;background:#00ff00"></div>
+<div class="x" style="top:172px;color:#000000">START 홈</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">완료 · SUMMARY</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 6/6 · Rect 2/2 · Dc≈13/18</div></div>
+</div>
+
+</div>
+</div>
+<div style="width:3016px;height:760px;box-sizing:border-box;padding:56px;background:#0e1116;color:#e8edf5;font-family:'Noto Sans KR',sans-serif;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-size:40px;line-height:52px;font-weight:700">C · 인스트루먼트 <span style="color:#8d97a8;font-weight:400">— 계기판처럼 정돈</span></h1>
+<p style="margin:0;font-size:18px;line-height:27px;color:#9aa4b5">벤치마크: Garmin 기본 데이터 화면 · COROS · Strava — 선으로 칸을 나누고, 링은 늘 진행도</p>
+</div>
+<div style="display:flex;gap:12px">
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">외곽 링 = 늘 진행도 (세트 · 휴식)</span>
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">2px 선으로 헤더 / 숫자 / 정보 3칸 고정</span>
+<span style="font-size:16px;line-height:22px;padding:8px 16px;border:1px solid #2d3442;border-radius:999px;color:#c9d2df">필 없이 글자로, 추천·경고만 필</span>
+</div>
+</div>
+<div style="display:flex;gap:48px">
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="x" style="top:16px;color:#00ffff">FITLOG v2</div>
+<div class="r" style="left:20px;top:70px;width:168px;height:2px;background:#00ffff"></div>
+<div class="x ti" style="top:75px;color:#ffffff">가슴 + 등 A</div>
+<div class="x" style="top:99px;color:#00ffff">인클라인 / 랫풀 외 4</div>
+<div class="r" style="left:20px;top:124px;width:168px;height:2px;background:#00ffff"></div>
+<div class="x" style="top:130px;color:#ffffff">하체 + 어깨 A</div>
+<div class="x" style="top:168px;color:#00ff00">1/8  START</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">홈 · HOME</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 6/6 · Rect 2/2 · Dc≈13/18</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#00ffff" stroke-width="3" stroke-dasharray="211.5 1000" transform="rotate(-90 104 104)"></circle></svg>
+<div class="x ti" style="top:17px;color:#00ffff">중량 1/3</div>
+<div class="x" style="top:41px;color:#ffffff">인클라인 벤치프레스</div>
+<div class="r" style="left:24px;top:63px;width:160px;height:2px;background:#00ffff"></div>
+<div class="n" style="right:79px;top:60.5px;color:#ffffff">40</div>
+<div class="x u" style="left:132px;top:96px;color:#00ffff">kg</div>
+<div class="r" style="left:24px;top:116px;width:160px;height:2px;background:#00ffff"></div>
+<div class="x" style="top:122px;color:#ffffff">직전 40kg x 10회</div>
+<div class="x" style="top:145px;color:#00ff00">11회 추천</div>
+<div class="x" style="top:169px;color:#ffffff">단위 2.5kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">준비 · PREP</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 2/3 · Arc 1/1 · Dc≈16/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr" style="background:#ffffff">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#000000" stroke-width="3" stroke-dasharray="317.3 1000" transform="rotate(-90 104 104)"></circle></svg>
+<div class="x ti" style="top:17px;color:#000000">기록 2/4</div>
+<div class="x" style="top:41px;color:#000000">인클라인 벤치프레스</div>
+<div class="r" style="left:24px;top:63px;width:160px;height:2px;background:#000000"></div>
+<div class="n" style="right:78px;top:60.5px;color:#000000">11</div>
+<div class="x u" style="left:133px;top:96px;color:#000000">회</div>
+<div class="r" style="left:24px;top:116px;width:160px;height:2px;background:#000000"></div>
+<div class="x" style="top:122px;color:#000000">직전 40kg x 10회</div>
+<div class="r" style="left:54px;top:145px;width:100px;height:19px;background:#00ff00"></div>
+<div class="x" style="top:145px;color:#000000">11회 추천</div>
+<div class="x" style="top:169px;color:#0000ff">40kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">기록 · WORK</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 3/3 · Arc 1/1 · Dc≈17/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#ffff00" stroke-width="3" stroke-dasharray="380.8 1000" transform="rotate(-90 104 104)"></circle></svg>
+<div class="x ti" style="top:17px;color:#ffff00">02:18</div>
+<div class="x" style="top:41px;color:#ffffff">2/4 인클라인 벤치..</div>
+<div class="r" style="left:24px;top:63px;width:160px;height:2px;background:#ffff00"></div>
+<div class="n" style="right:79px;top:60.5px;color:#ffffff">40</div>
+<div class="x u" style="left:132px;top:96px;color:#ffff00">kg</div>
+<div class="r" style="left:24px;top:116px;width:160px;height:2px;background:#ffff00"></div>
+<div class="x" style="top:122px;color:#ffffff">직전 40kg x 10회</div>
+<div class="x" style="top:145px;color:#00ff00">10회 추천</div>
+<div class="x" style="top:169px;color:#ffffff">단위 2.5kg</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">휴식 · REST</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 2/3 · Arc 1/1 · Dc≈16/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<svg class="r" width="208" height="208" viewBox="0 0 208 208" style="left:0;top:0" aria-hidden="true"><circle cx="104" cy="104" r="101" fill="none" stroke="#00ff00" stroke-width="3"></circle></svg>
+<div class="x ti" style="top:17px;color:#00ff00">+00:20</div>
+<div class="x" style="top:41px;color:#ffffff">20/20 불가리안 스플..</div>
+<div class="r" style="left:24px;top:63px;width:160px;height:2px;background:#00ff00"></div>
+<div class="n" style="right:34px;top:60.5px;color:#ffffff">300.5</div>
+<div class="x u" style="left:177px;top:96px;color:#00ff00">kg</div>
+<div class="r" style="left:24px;top:116px;width:160px;height:2px;background:#00ff00"></div>
+<div class="x" style="top:122px;color:#ffffff">직전 132.5kg x 12회</div>
+<div class="r" style="left:33px;top:145px;width:142px;height:19px;background:#ff0000"></div>
+<div class="x" style="top:145px;color:#ffffff">직전 6회 / 감량 권장</div>
+<div class="x" style="top:169px;color:#ffffff">단위 1칸</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">휴식 최악 · 초과+감량+20세트</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 7/7 · Rect 3/3 · Arc 1/1 · Dc≈17/24</div></div>
+</div>
+
+<div style="width:444px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div class="face"><div class="scr">
+<div class="x ti" style="top:17px;color:#00ff00">운동 완료</div>
+<div class="x" style="top:41px;color:#ffffff">가슴 + 등 A</div>
+<div class="r" style="left:24px;top:63px;width:160px;height:2px;background:#00ff00"></div>
+<div class="n nc" style="top:60.5px;color:#ffffff">17/17</div>
+<div class="r" style="left:24px;top:116px;width:160px;height:2px;background:#00ff00"></div>
+<div class="x" style="top:122px;color:#ffffff">48분 / 8420 kg</div>
+<div class="x" style="top:145px;color:#00ff00">FIT 저장 완료</div>
+<div class="x" style="top:169px;color:#ffffff">START 홈</div>
+</div></div>
+<div style="text-align:center"><div style="font-size:18px;line-height:27px;font-weight:700">완료 · SUMMARY</div><div style="font-size:14px;line-height:21px;color:#8d97a8;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Text 6/6 · Rect 2/2 · Dc≈12/18</div></div>
+</div>
+
+</div>
+</div>
+</div></body></html>

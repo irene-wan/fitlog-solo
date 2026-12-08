@@ -10,3 +10,4 @@
 - `v0.1-user-guide.md` — 전신 FITLOG Solo 0.1.0의 화면·버튼 동작 요약
 - `launcher-icon.svg` — 워치 앱 런처 아이콘(35×35 SVG)
 - `design-mockups/` — 과거 포커스 UI 인터랙티브 HTML 목업 5개 (참고용; v2 UI/UX는 별도 세션에서 새로 설계 예정)
+- `v2-ui-redesign-candidates.html` — v2 UI 리디자인 후보 A/B/C + 현재 v3 비교 목업 (상태: 사용자 선택 대기, 명세는 `docs/18-V2-UI-REDESIGN-CANDIDATES.md`)
