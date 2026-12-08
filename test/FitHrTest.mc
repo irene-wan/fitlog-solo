@@ -15,15 +15,55 @@ module FitHrTest {
         Fixture.start(Fixture.BAR, 500, 12, 3);
         Dispatcher.drainEvents();
         FitSink.fake = new Method(FitHrTest, :event);
+        FitSink.enabled = true;
         FitSink.request();
         FitSink.run(false);
     }
 
     var faultMask = 0;
+    (:suiteD) var recordingCalls = 0;
 
     function allow(op as Number) as Boolean {
         if ((faultMask & 4) != 0 && op == 2) { throw new Lang.Exception(); }
         return (faultMask & (1 << op)) == 0;
+    }
+
+    (:suiteD)
+    function countRecordingCall(op as Number) as Boolean {
+        recordingCalls++;
+        return true;
+    }
+
+    (:test, :suiteD)
+    function fitDisabledByDefault(logger as Test.Logger) as Boolean {
+        Fixture.reset();
+        Fixture.fakeStorage();
+        FitSink.loadSetting();
+        recordingCalls = 0;
+        FitSink.fakeFault = new Method(FitHrTest, :countRecordingCall);
+        Persistence.loaded = true;
+        Dispatcher.visible = true;
+        Fixture.start(Fixture.BAR, 500, 12, 2);
+        Dispatcher._services();
+        Dispatcher.key(ViewModel.START);
+        if (SessionCore.phase() != PH_IN_SET) { return false; }
+        Dispatcher.frameDrawn();
+        Dispatcher.onSlot(Scheduler.S_FIT);
+        Dispatcher.key(ViewModel.START);
+        if (SessionCore.phase() != PH_REST_RUNNING) { return false; }
+        Fixture.at(10000);
+        Dispatcher.frameDrawn();
+        Dispatcher.onSlot(Scheduler.S_FIT);
+        Dispatcher.key(ViewModel.START);
+        Dispatcher.key(ViewModel.START);
+        if (SessionCore.phase() != PH_ALL_DONE) { return false; }
+        Dispatcher.key(ViewModel.START);
+        if (SessionCore.phase() != PH_FINISHING) { return false; }
+        Dispatcher.frameDrawn();
+        Dispatcher.onSlot(Scheduler.S_FIT);
+        for (var i = 0; i < 8 && Persistence.busy(); i++) { Persistence.step(); }
+        return SessionCore.phase() == PH_FINISHED && Persistence.fakeWrites > 0
+            && recordingCalls == 0 && !FitSink.enabled && !FitSink.fitWarn;
     }
 
     (:test, :suiteA)
@@ -33,6 +73,7 @@ module FitHrTest {
         Fixture.start(Fixture.BAR, 500, 12, 2);
         FitSink.fake = new Method(FitHrTest, :event);
         FitSink.fakeFault = new Method(FitHrTest, :allow);
+        FitSink.enabled = true;
         FitSink.request();
         Fixture.doSet();
         Dispatcher.drainEvents();
@@ -86,6 +127,7 @@ module FitHrTest {
     function appendedTimedStartReleasesFitDelay(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 500, 12, 1);
+        FitSink.enabled = true;
         FitSink.request();
         FitSink.run(false);
         Fixture.doSet();
@@ -163,6 +205,7 @@ module FitHrTest {
         events = [];
         Fixture.start(Fixture.TIMED, 0, 300, 2);
         FitSink.fake = new Method(FitHrTest, :event);
+        FitSink.enabled = true;
         FitSink.request();
         FitSink.run(false);
         SessionCore.apply(A_TIMED_START, 0);

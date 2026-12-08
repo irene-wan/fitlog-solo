@@ -1,0 +1,13 @@
+<resources>
+    <properties>
+        <property id="fitRecording" type="boolean">false</property>
+    </properties>
+    <strings>
+        <string id="FitRecordingTitle">FIT recording (may play watch alerts)</string>
+    </strings>
+    <settings>
+        <setting propertyKey="@Properties.fitRecording" title="@Strings.FitRecordingTitle">
+            <settingConfig type="boolean" />
+        </setting>
+    </settings>
+</resources>

@@ -87,6 +87,7 @@ module CompactionTest {
         polls = 0;
         HrSource.fakeBpm = new Method(CompactionTest, :bpm);
         FitSink.fake = new Method(CompactionTest, :fitCall);
+        FitSink.enabled = true;
         Dispatcher._services();
         Dispatcher.onSlot(Scheduler.S_FIT);
         FitSink.run(true);
@@ -215,7 +216,7 @@ module CompactionTest {
         Fixture.at(150000);
         Dispatcher.drainEvents();
         Dispatcher._effects(PH_REST_RUNNING, SessionCore.normalize());
-        if (Feedback.remaining() != 4 || !Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
+        if (Feedback.remaining() != 2 || !Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
         Dispatcher._effects(PH_REST_OVERTIME, SessionCore.dispatch(A_REST_PIN, 180));
         return SessionCore.phase() == PH_REST_RUNNING && SessionCore.restRemainMs() == 30000
             && Feedback.remaining() == 0 && !Scheduler.isActive(Scheduler.S_VIBE);

@@ -50,6 +50,7 @@ module Fixture {
         FitSink.fakeFault = null;
         FitSink.end(false);
         FitSink.fitWarn = false;
+        FitSink.enabled = false;
         HrSource.fakeBpm = null;
         HrSource.wanted = false;
         HrSource.sync();

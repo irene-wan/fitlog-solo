@@ -2,6 +2,7 @@
 // completion can be delayed, and at most one committed Undo can be queued.
 import Toybox.Activity;
 import Toybox.ActivityRecording;
+import Toybox.Application.Properties;
 import Toybox.FitContributor;
 import Toybox.Lang;
 
@@ -12,6 +13,7 @@ module FitSink {
     const SAVED = 0x40;  // Set flags: addLap succeeded in this or a previous part.
     const FINISH = 1;
     const DISCARD = 2;
+    var enabled = false; // Native recording can trigger FR55 system alerts.
     var next = 0;        // 0 means no recording is requested.
     var close = 0;
     var due = 0;
@@ -26,8 +28,12 @@ module FitSink {
     var _s as ActivityRecording.Session? = null;
     var _fields as Array<FitContributor.Field>? = null;
 
+    function loadSetting() as Void {
+        enabled = Properties.getValue("fitRecording") == true;
+    }
+
     function request() as Void {
-        if (next == 0) {
+        if (enabled && next == 0) {
             fitWarn = false;
             next = SessionCore.buf[SessionCore.H_SEQ] + 1;
             wake(0);

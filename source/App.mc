@@ -7,6 +7,7 @@ class FitApp extends Application.AppBase {
     function onStart(state as Dictionary?) as Void {}
     (:device)
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
+        FitSink.loadSetting();
         return [new MainView(), new InputAdapter()];
     }
     // The unit runner drives the same controllers with fake clocks and storage.

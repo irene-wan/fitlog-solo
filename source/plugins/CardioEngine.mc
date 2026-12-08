@@ -80,7 +80,7 @@ module CardioEngine {
                     due = Scheduler.ms() + run * 1000;
                     warning = 0;
                     showHr = false;
-                    Feedback.start(1, 120, 0);
+                    Feedback.start(1, 80, 0);
                 }
             } else { return 0; }
         } else if (state == SUMMARY) {
@@ -115,8 +115,8 @@ module CardioEngine {
             warning = 0;
         }
         var sec = seconds();
-        if (changed) { Feedback.start(2, 250, 430); }
-        else if (mode == 0 && sec <= 3 && sec != warning) { Feedback.start(1, 80, 0); }
+        if (changed) { Feedback.start(2, 140, 360); }
+        else if (mode == 0 && sec <= 3 && sec != warning) { Feedback.start(1, 60, 0); }
         warning = sec;
         return state == SUMMARY ? CM_UI : CM_TIMER;
     }

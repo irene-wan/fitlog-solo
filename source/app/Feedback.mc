@@ -1,20 +1,16 @@
-// app/Feedback.mc — 진동 (docs/10 v2.4 §1-1).
-//   EV_REST_DUE   : 여유 5회 VibeProfile(100, 600), 주기 1100ms (600 ON / 500 OFF)
-//   EV_TIMED_DONE : 차분 2회 VibeProfile(100, 500), 주기 900ms
-//   EV_SET_DONE   : 무진동 (마지막 세트 수동 완료 포함). ENTER_SET·이탈·Undo 는 남은 펄스 취소.
-// 펄스 간격은 단일 Scheduler S_VIBE 슬롯 (별도 Timer 0).
+// The FR55 motor runs at a fixed duty cycle. Short pulses keep the taps gentle.
+// Scheduler.S_VIBE spaces individual pulses without a separate timer.
 import Toybox.Attention;
 import Toybox.Lang;
 
 module Feedback {
-    const REST_ON_MS = 600;
-    const REST_PERIOD_MS = 1100;
-    const TIMED_ON_MS = 500;
-    const TIMED_PERIOD_MS = 900;
+    const REST_ON_MS = 160;
+    const TIMED_ON_MS = 180;
+    const COMPLETION_PERIOD_MS = 550;
 
     var _left = 0;
     var _on = REST_ON_MS;
-    var _period = REST_PERIOD_MS;
+    var _period = COMPLETION_PERIOD_MS;
     var _pattern as Array<Attention.VibeProfile>? = null;
 
     function cancel() as Void {
@@ -23,11 +19,11 @@ module Feedback {
     }
 
     function event(e as Number) as Void {
-        if (e == EV_ENTER_SET || e == EV_LEAVE || e == EV_SET_UNDONE) {
+        if (e == EV_ENTER_SET || e == EV_SET_DONE || e == EV_LEAVE || e == EV_SET_UNDONE) {
             cancel();
         } else if (e == EV_REST_DUE || e == EV_TIMED_DONE) {
             var rest = e == EV_REST_DUE;
-            _prepare(rest ? 5 : 2, rest ? REST_ON_MS : TIMED_ON_MS, rest ? REST_PERIOD_MS : TIMED_PERIOD_MS);
+            _prepare(rest ? 3 : 2, rest ? REST_ON_MS : TIMED_ON_MS, COMPLETION_PERIOD_MS);
             pulse();
         }
     }

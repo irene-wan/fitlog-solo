@@ -359,7 +359,7 @@ module SessionCoreTest {
             && SessionCore.dispatch(A_END_EXERCISE, 0) == CM_CONSUMED;
     }
 
-    // 여유 진동 5회 (600 ON / 1100 주기), 시간 완료 2회 (500 / 900), 마지막 세트 수동 완료 무진동.
+    // 휴식 종료 3회 (160 ON / 550 주기), 시간 완료 2회 (180 / 550), 세트 저장·세션 종료 무진동.
     (:test, :suiteF)
     function vibrationAndSilentLastSet(logger as Test.Logger) as Boolean {
         Fixture.reset();
@@ -370,8 +370,8 @@ module SessionCoreTest {
         Fixture.at(150000);
         SessionCore.normalize();
         Dispatcher.drainEvents();
-        if (Feedback.remaining() != 4 || Feedback.onMs() != 600 || Feedback.periodMs() != 1100
-            || Scheduler.dueOf(Scheduler.S_VIBE) != 151100) { return false; }
+        if (Feedback.remaining() != 2 || Feedback.onMs() != 160 || Feedback.periodMs() != 550
+            || Scheduler.dueOf(Scheduler.S_VIBE) != 150550) { return false; }
         // 감사 P1: 첫 진동 직후 150→180초 연장 → 카운트다운 복귀, 이전 만료의 남은 진동 취소.
         var m = SessionCore.dispatch(A_REST_PIN, 180);
         Dispatcher.drainEvents();
@@ -398,8 +398,14 @@ module SessionCoreTest {
             return false;
         }
         Feedback.event(EV_TIMED_DONE);
-        return Feedback.remaining() == 1 && Feedback.onMs() == 500 && Feedback.periodMs() == 900
-            && Scheduler.dueOf(Scheduler.S_VIBE) == 150900;
+        if (Feedback.remaining() != 1 || Feedback.onMs() != 180 || Feedback.periodMs() != 550
+            || Scheduler.dueOf(Scheduler.S_VIBE) != 150550) { return false; }
+        Feedback.event(EV_SET_DONE); // Saving a timed set cancels its queued reminder tap.
+        if (Feedback.remaining() != 0 || Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
+        Feedback.event(EV_TIMED_DONE);
+        SessionCore.dispatch(A_FINISH_SESSION, 0);
+        Dispatcher.drainEvents();
+        return SessionCore.phase() == PH_FINISHING && Feedback.remaining() == 0 && !Scheduler.isActive(Scheduler.S_VIBE);
     }
 
     // 화면 1프레임 (Dispatcher 와 같은 경로) → "큰 숫자|추천 줄". 다르면 실제 값을 남긴다.

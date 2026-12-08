@@ -37,7 +37,7 @@ mixedVersionSessionKeepsServicesOff
 """.split()),
     ":suiteD": frozenset("""
 progressionRepSelection progressionWeightSafety progressionConfiguration editSwapAndCommit
-editMergeAndCaps fitDelayUndoAndResume fitGapAndDiscard hrHysteresis
+editMergeAndCaps fitDelayUndoAndResume fitGapAndDiscard hrHysteresis fitDisabledByDefault
 restOvertimeAndSleep restPinElapsed timedEarlyAndCorrection timedResumeExcludesDowntime
 cardioIntervals cardioWalking
 """.split()),

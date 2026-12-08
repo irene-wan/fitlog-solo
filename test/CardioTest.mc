@@ -38,13 +38,14 @@ module CardioTest {
         c.key(ViewModel.UP);
         c.key(ViewModel.START);
         if (c.run != 65 || c.rest != 55 || c.rounds != 9 || c.seconds() != 65
-            || Feedback.onMs() != 120) { return false; }
+            || Feedback.remaining() != 1 || Feedback.onMs() != 80) { return false; }
         Fixture.at(62000);
         c.tick();
-        if (Feedback.onMs() != 80 || c.warning != 3) { return false; }
+        if (Feedback.remaining() != 1 || Feedback.onMs() != 60 || c.warning != 3) { return false; }
         Fixture.at(65000);
         c.tick();
-        if (!c.recovery || c.round != 1 || c.seconds() != 55 || Feedback.periodMs() != 430) { return false; }
+        if (!c.recovery || c.round != 1 || c.seconds() != 55 || Feedback.remaining() != 2
+            || Feedback.onMs() != 140 || Feedback.periodMs() != 360) { return false; }
         Fixture.at(120000);
         c.tick();
         return c.round == 2 && !c.recovery && c.elapsedSec() == 120 && c.seconds() == 65;
