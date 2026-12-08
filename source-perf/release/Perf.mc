@@ -12,14 +12,12 @@ module Perf {
     function inputBegin(early as Boolean) as Void {
     }
 
-    function inputEnd() as Void {
+    function inputEnd(code as Number) as Void {
     }
 
     function inputCancel() as Void {
     }
 
-    function inputAction(code as Number) as Void {
-    }
 
     function frameBegin() as Void {
     }

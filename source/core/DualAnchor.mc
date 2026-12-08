@@ -76,7 +76,7 @@ module DualAnchor {
     }
 
     // 핫패스 (클릭·프레임마다 1회): 버퍼 직접 읽기 + 캐시된 WeightModel 격자. 의미는 v2.4 결정표 그대로.
-    function derive(i as Number) as Number {
+    function derive(i as Number, ignoreReps as Boolean) as Number {
         var b = SessionStore.buf;
         var o = SessionStore.SET_OFF + i * SessionStore.SET_REC;
         var f = b[o + 1] & 0xFF;
@@ -113,7 +113,7 @@ module DualAnchor {
         var kg = manualKg ? vKg : auto;
 
         // ② 횟수: 수동 > 중량 수동 변경 Epley > 이상치 보호 > 동일 중량 미달 > 초과 달성(Dual)
-        if ((f & SF_MANUAL_REPS) != 0) {
+        if ((f & SF_MANUAL_REPS) != 0 && !ignoreReps) {
             return pack(kg, vReps, HINT_NONE);
         }
         if (!isMainSet || timed || mode == ANCHOR_OFF) {
@@ -123,7 +123,7 @@ module DualAnchor {
         if (manualKg && kg != auto) {
             var r = ref(i);
             var e = epley(ex, r & 0xFFFF, (r >> 16) & 0xFFF, kg);
-            return (e > 0) ? (pack(kg, e, HINT_NONE) | EPLEY_BIT) : pack(kg, planReps, HINT_NONE);
+            return pack(kg, e > 0 ? e : planReps, HINT_NONE) | (e > 0 ? EPLEY_BIT : 0);
         }
         var reps = planReps;
         var hint = HINT_NONE;
@@ -145,15 +145,4 @@ module DualAnchor {
         return pack(kg, reps, hint);
     }
 
-    // 「N회 추천」 기준선 = 수동 횟수를 무시한 derive. 수동 중량은 반영하므로 무게를 바꿀 때만 Epley 로 다시 계산되고,
-    // 기록 횟수 UP/DOWN 에는 움직이지 않는다. derive 복제 대신 flags 의 수동 횟수 비트를 호출 동안만 내린다 (할당·I/O 0).
-    function recommend(i as Number) as Number {
-        var b = SessionStore.buf;
-        var o = SessionStore.SET_OFF + i * SessionStore.SET_REC + 1;
-        var f = b[o] & 0xFF;
-        b[o] = f & ~SF_MANUAL_REPS;
-        var d = derive(i);
-        b[o] = f;
-        return d;
-    }
 }

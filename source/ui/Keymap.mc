@@ -68,8 +68,8 @@ module Keymap {
     // 핫패스 (누름마다): 세션 버퍼·오버레이 스택 직접 읽기 (접근자 4단 대신 호출 0회).
     function current(key as Number) as Number {
         var b = SessionStore.buf;
-        var p = ((b[SessionStore.H_KIND] & 0xFF) == SK_EMPTY)
-            ? (SessionCore.finishedView ? PH_FINISHED : PH_IDLE) : (b[SessionStore.H_PHASE] & 0xFF);
+        var p = b[SessionStore.H_PHASE] & 0xFF;
+        if (p == PH_IDLE && SessionCore.finishedView) { p = PH_FINISHED; }
         var d = UiState.depth;
         return action(key, p, (d == 0) ? 0 : (UiState._stack[d - 1] & 0xFF), SessionCore.gatePending,
             (b[SessionStore.H_UIF] & UIF_WEIGHT) != 0);

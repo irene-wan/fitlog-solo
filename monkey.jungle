@@ -3,4 +3,4 @@
 project.manifest = manifest.xml
 base.sourcePath = source;source-perf/debug
 base.resourcePath = resources
-base.excludeAnnotations = canary
+base.excludeAnnotations = canary;testSupport

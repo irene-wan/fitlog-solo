@@ -3,7 +3,7 @@ import Toybox.Test;
 import Toybox.WatchUi;
 
 module InputKeymapTest {
-    (:test, :suiteB)
+    (:test, :suiteC)
     function reservedAndHoldAlternatives(logger as Test.Logger) as Boolean {
         Fixture.reset();
         for (var phase = PH_IDLE; phase <= PH_FINISHED; phase++) {
@@ -26,7 +26,7 @@ module InputKeymapTest {
             && UiState.menuCount == 3;
     }
 
-    (:test, :suiteB)
+    (:test, :suiteC)
     function rawGuardsAndDuplicate(logger as Test.Logger) as Boolean {
         Fixture.reset();
         RawHold.begin(Keymap.BACK);
@@ -56,14 +56,14 @@ module InputKeymapTest {
         return RawHold.release(Keymap.BACK) == Keymap.HOLD_BACK && RawHold.blocks(Keymap.BACK);
     }
 
-    (:suiteB)
+    (:suiteC)
     function _ev(a as InputAdapter, k as WatchUi.Key, down as Boolean) as Boolean {
         var e = new WatchUi.KeyEvent(k, down ? WatchUi.PRESS_TYPE_DOWN : WatchUi.PRESS_TYPE_UP);
         return down ? a.onKeyPressed(e) : a.onKeyReleased(e);
     }
 
     // PREP 에서 raw 키 k 를 누르고 hold ms 경과 → 홀드 발화 여부 확인.
-    (:suiteB)
+    (:suiteC)
     function _hold(k as WatchUi.Key, hold as Number, code as Number) as InputAdapter? {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);
@@ -78,7 +78,7 @@ module InputKeymapTest {
 
     // FR55 FW 11.03: HOLD BACK 뒤 onKeyReleased(5) 미전달 → 다음 BACK 탭(오버레이 닫기)이 즉시 통과.
     // v0: 300ms 뒤, v1: DOWN 뒤, v2: STUCK_MS 정리 뒤.
-    (:test, :suiteB)
+    (:test, :suiteC)
     function fr55HoldBackWithoutRelease(logger as Test.Logger) as Boolean {
         for (var v = 0; v < 3; v++) {
             var a = _hold(WatchUi.KEY_ESC, 560, Keymap.HOLD_BACK);
@@ -96,7 +96,7 @@ module InputKeymapTest {
 
     // 시뮬레이터: 홀드 발화 뒤 늦은 onKeyReleased + 잔여 onBack/onSelect 는 짧은 입력으로 중복 발화 금지.
     // W2D: BACK 누름 즉시 U_STEP 미리보기(0→1)가 보이지만 홀드로 판명되면 원복 — 저장 표시 0.
-    (:test, :suiteB)
+    (:test, :suiteC)
     function lateReleaseNoDuplicate(logger as Test.Logger) as Boolean {
         var a = _hold(WatchUi.KEY_ESC, 560, Keymap.HOLD_BACK);
         if (a == null || Dispatcher.pendingKey != Keymap.BACK || UiState.stepIdx() != 1) { return false; }
@@ -108,7 +108,7 @@ module InputKeymapTest {
 
     // W2D 누름 즉시 반응: UP/DOWN/BACK 은 onKeyPressed 에서 값이 바뀌고(확정 전 저장 상태 무변경),
     // behavior·짧은 뗌 = 확정(중복 0) · onMenu/behavior 없는 뗌/숨김 = 무손실 원복.
-    (:suiteB)
+    (:suiteC)
     function _armed() as InputAdapter {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -119,7 +119,7 @@ module InputKeymapTest {
         return new InputAdapter();
     }
 
-    (:suiteB)
+    (:suiteC)
     function _quiet() as Void {
         Persistence.dirty = false;
         Persistence.uiDirty = false;
@@ -127,18 +127,18 @@ module InputKeymapTest {
         SessionStore.p32(SessionStore.H_LASTMUT, 0);
     }
 
-    (:suiteB)
+    (:suiteC)
     function _untouched() as Boolean {
         return !Persistence.dirty && !Persistence.uiDirty && !Scheduler.isActive(Scheduler.S_FLUSH)
             && SessionStore.h32(SessionStore.H_LASTMUT) == 0;
     }
 
-    (:suiteB)
+    (:suiteC)
     function _kg() as Number {
         return DualAnchor.kgOf(SessionCore.draft());
     }
 
-    (:test, :suiteB)
+    (:test, :suiteC)
     function pressPreviewConfirmOnBehavior(logger as Test.Logger) as Boolean {
         var a = _armed();
         Fixture.at(100);
@@ -158,7 +158,7 @@ module InputKeymapTest {
         return _kg() == 1000 && Dispatcher.pendingKey == 0;
     }
 
-    (:test, :suiteB)
+    (:test, :suiteC)
     function holdUpRollsBackThenMenu(logger as Test.Logger) as Boolean {
         var a = _armed();
         Fixture.at(100);
@@ -192,7 +192,7 @@ module InputKeymapTest {
 
     // BACK 짧은 탭 = 누름에서 단위 순환 즉시 · 뗌에서 확정. 순수 UI 플래그 → 1.2KB 저장 예약 0 (숨김에 동반).
     // 숨김 시 미확정 누름은 원복된 값으로 저장된다.
-    (:test, :suiteB)
+    (:test, :suiteC)
     function backPreviewNoSaveAndHideRollback(logger as Test.Logger) as Boolean {
         var a = _armed();
         Fixture.at(100);
@@ -214,7 +214,7 @@ module InputKeymapTest {
     }
 
     // HOLD START 삭제: raw START press 는 가로채지 않고(false) 홀드도 시작하지 않는다 → onSelect 즉시 1회 발화.
-    (:test, :suiteB)
+    (:test, :suiteC)
     function startFiresOnSelectImmediately(logger as Test.Logger) as Boolean {
         var a = _hold(WatchUi.KEY_ENTER, 620, 0);
         if (a == null || RawHold.key != 0 || _ev(a, WatchUi.KEY_ENTER, true)) { return false; }
@@ -225,7 +225,7 @@ module InputKeymapTest {
 
     // 연타 병합: 키는 상태 + 더티 비트만, 화면 모델은 onUpdate 의 prepareFrame 1회. 운동 UP/DOWN/BACK 핫패스 fit 0회.
     // 일반 저장은 그리기 대기 · 최근 입력 1초 동안 양보한다.
-    (:test, :suiteB)
+    (:test, :suiteC)
     function coalescedFrameNoFitAndSaveYield(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -257,7 +257,7 @@ module InputKeymapTest {
     }
 
     // 준비·휴식 BACK 3단 순환(●○○) + 기본 stepIdx, SCR_WORK [무게]↔[↕회] + ARG_MIN_STEP 최소단위 고정.
-    (:test, :suiteB)
+    (:test, :suiteC)
     function stepCycleAndWorkMinStep(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.PLATE, 1000, 10, 2);

@@ -9,7 +9,7 @@ module PersistenceCodecTest {
         SessionStore.hasher = null;
         Fixture.start(Fixture.BAR, 900, 8, 2);
         SessionStore.p32(SessionStore.H_GEN, 5);
-        var b = SessionStore.sealImage(SessionStore.buf);
+        var b = _legacyImage();
         if (b.size() != SessionStore.LEN_CRC || SessionStore.validate(b, 1) != SessionStore.V_OK
             || SessionStore.validate(b, 0) != SessionStore.V_PARITY || SessionStore.validate([0]b, 0) != SessionStore.V_LEN
             || SessionStore.validate("x", 0) != SessionStore.V_TYPE || SessionStore.slBadge(0) != -25) { return false; }
@@ -59,6 +59,15 @@ module PersistenceCodecTest {
         return SessionStore.validate(b, 1) == SessionStore.V_OK && Fixture.equal(b, SessionStore.buf);
     }
 
+    (:suiteB)
+    function _legacyImage() as ByteArray {
+        var b = SessionStore.buf.slice(0, SessionStore.LEN_CRC);
+        b[SessionStore.H_SCHEMA] = SessionStore.SCHEMA_CRC;
+        Bytes.put16(b, SessionStore.H_LEN, SessionStore.LEN_CRC);
+        Bytes.put16(b, SessionStore.H_CRC, SessionStore.crcOf(b));
+        return b;
+    }
+
     // schema 2 gen1 → 해시 활성 후 다음 세대만 schema 3 로 기록(직전 슬롯 보존) → 혼재 중 최신 세대 채택,
     // 새 슬롯 손상 시 schema 2 로 복귀, 해시 초기화 실패 + schema 3 존재 시 잠금·쓰기 0.
     (:test, :suiteB)
@@ -67,9 +76,9 @@ module PersistenceCodecTest {
         Fixture.fakeStorage();
         SessionStore.hasher = null;
         Fixture.start(Fixture.BAR, 900, 8, 2);
-        Persistence.dirty = true;
-        Persistence.step();
-        var old = Bytes.clone(Preloader.read(2) as ByteArray);
+        SessionStore.p32(SessionStore.H_GEN, 1);
+        var old = _legacyImage();
+        Persistence.write(2, old);
         Persistence.initHash();
         Fixture.reload();
         SessionCore.dispatch(A_ADJ_REPS, 1);
@@ -135,8 +144,7 @@ module PersistenceCodecTest {
             SessionStore.stSetStatus(i, ST_DONE);
             SessionStore.stSetVal(i, 0, pattern[i]);
         }
-        var rec = HistoryCodec.buildRecord(0, Fixture.EPOCH) as ByteArray;
-        var l2 = HistoryCodec.upsert(null, rec);
+        var l2 = HistoryCodec.upsert(null, 0, Fixture.EPOCH) as ByteArray;
         if (!HistoryCodec.l2Valid(l2) || l2.size() != 2 + 15 + 4 * 7) { return false; }
         for (var j = 0; j < pattern.size(); j++) {
             if (Bytes.u16(l2, HistoryCodec.l2SetOff(2, j) + 2) != pattern[j]) { return false; }
@@ -145,7 +153,7 @@ module PersistenceCodecTest {
         HistoryCodec.l1Update(l1, Fixture.TIMED, l2);
         return l1.size() == 4 + Catalog.count() * 9 && HistoryCodec.l1Valid(l1)
             && Bytes.u16(l1, HistoryCodec.l1Find(l1, Fixture.TIMED) + HistoryCodec.E_TOPREPS) == 300
-            && Fixture.equal(l2, HistoryCodec.upsert(l2, rec));
+            && Fixture.equal(l2, HistoryCodec.upsert(l2, 0, Fixture.EPOCH) as ByteArray);
     }
 
     (:test, :suiteB)
@@ -356,6 +364,17 @@ module PersistenceCodecTest {
                 || Preloader.read(5) != null || (m == 0 && !Fixture.equal(Preloader.read(3) as ByteArray, fut))) {
                 logger.debug("Profile fault " + m);
                 return false;
+            }
+            if (SessionStore.h8(SessionStore.H_PIN_SLOT) != Fixture.BAR
+                || SessionStore.h16(SessionStore.H_PIN_SEC) != 180) { return false; }
+            if (m != 0) {
+                Persistence.step();
+                if (Persistence.error != Persistence.ERR_FULL) { return false; }
+                Persistence.fakeFailKey = -1;
+                Persistence.step();
+                Fixture.reload();
+                Persistence.step();   // replay the EMPTY intent after power loss
+                if (Persistence.pending() || ProfileStore.pinRest(Fixture.BAR) != 180) { return false; }
             }
         }
         return true;

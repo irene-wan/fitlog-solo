@@ -9,12 +9,10 @@ module ViewModel {
     var subtitle as String = "";
     var value as String = "불러오는 중";
     var detail as String = "";
-    var hint as String = "";
     var footer as String = "";
     var status as String = "";
-    var rowUp as String = "";
-    var rowMid as String = "";
-    var rowDown as String = "";
+    var rows as Array<String> = new Array<String>[3];
+    var rowY as ByteArray = [61, 91, 128]b;
     var list = false;
     var numeric = false;
     var color = Pal.FOCUS;
@@ -53,21 +51,22 @@ module ViewModel {
     var _wTimed = false;
     var _wWeighted = false;
     var _wWarm = false;
-    var _kgV = -1;               // 큰 숫자(kg) 문자열 + 단위 x
-    var _kgS as String = "";
-    var _kgX = 0;
-    var _rV = -1;                // 큰 숫자(회)
-    var _rS as String = "";
-    var _rX = 0;
-    var _akV = -1;               // aux "40 kg"
-    var _akS as String = "";
-    var _arV = -1;               // aux "11 회"
-    var _arS as String = "";
+    var _bigKey = -1;
+    var _bigText as String = "";
+    var _bigX = 0;
+    var _auxKey = -1;
+    var _auxText as String = "";
     var _stK = -1;               // 단위 라벨 (ex << 2 | stepIdx)
     var _stS as String = "";
     var _l2K = -1;               // 추천 줄 (kg | 전략 << 16), 대상 전환 시 -1
     var _l2S as String = "";
     var _l2C = Pal.GO;
+
+    function clearNames() as Void {
+        _titleKey = -1;
+        _title = "";
+        TextCache.clear();
+    }
 
     function time(sec as Number) as String {
         return (sec / 60).format("%02d") + ":" + (sec % 60).format("%02d");
@@ -107,6 +106,7 @@ module ViewModel {
     }
 
     function refresh(mask as Number) as Boolean {
+        var state = UiState;
         if (!stale(mask)) { return false; }
         var p = SessionCore.phase();
         var sec = _second(p);
@@ -117,7 +117,6 @@ module ViewModel {
         subtitle = "";
         value = "";
         detail = "";
-        hint = "";
         footer = "";
         color = Pal.FOCUS;
         list = false;
@@ -126,7 +125,7 @@ module ViewModel {
         bg = Pal.BG;
         fg = Pal.TEXT;
         arc = 0;
-        status = _error();
+        status = _errors[Persistence.error];
         if (!Preloader.loaded || p == PH_PREPARING) {
             value = "불러오는 중";
             return true;
@@ -137,13 +136,13 @@ module ViewModel {
         }
         if (SessionCore.gatePending) {
             title = "이전 운동";
-            _list(3, UiState.gate, 0);
-        } else if (UiState.overlay() != 0) {
-            _overlay(UiState.overlay());
+            _list(3, state.gate, 0);
+        } else if (state.overlay() != 0) {
+            _overlay(state.overlay());
         } else if (p == PH_IDLE) {
             if (Catalog.routineCount() > 0) {
-                _list(Catalog.routineCount(), UiState.home, 1);
-                detail = TextCache.fit(Catalog.routinePreview(UiState.home), Graphics.FONT_XTINY, 149);
+                _list(Catalog.routineCount(), state.home, 1);
+                detail = TextCache.fit(Catalog.routinePreview(state.home), Graphics.FONT_XTINY, 149, 256 + state.home);
             }
         } else if (p == PH_ALL_DONE || p == PH_FINISHED) {
             _summary(p);
@@ -153,21 +152,16 @@ module ViewModel {
         return true;
     }
 
-    function _error() as String {
-        switch (Persistence.error) {
-            case Persistence.ERR_IO: return "저장소 오류";
-            case Persistence.ERR_FULL: return "저장 공간 부족";
-            case Persistence.ERR_FUTURE: return "새 버전 데이터";
-            case Persistence.ERR_SEED: return "데이터 불러오기 오류";
-        }
-        return "";
-    }
+    // Indexed by Persistence.ERR_*.
+    var _errors as Array<String> = ["", "저장소 오류", "저장 공간 부족", "새 버전 데이터", "데이터 불러오기 오류"];
 
     function _list(count as Number, k as Number, kind as Number) as Void {
         list = true;
-        rowUp = k > 0 ? TextCache.fit(_row(kind, k - 1), Graphics.FONT_XTINY, 61) : "";
-        rowMid = TextCache.fit(_row(kind, k), Graphics.FONT_TINY, 91);
-        rowDown = k + 1 < count ? TextCache.fit(_row(kind, k + 1), Graphics.FONT_XTINY, 128) : "";
+        for (var i = 0; i < 3; i++) {
+            var j = k + i - 1;
+            rows[i] = j < 0 || j >= count ? "" : TextCache.fit(_row(kind, j),
+                i == 1 ? Graphics.FONT_TINY : Graphics.FONT_XTINY, rowY[i] & 0xFF, (kind << 8) | j);
+        }
         footer = "▲▼   START";
     }
 
@@ -175,7 +169,7 @@ module ViewModel {
         switch (kind) {
             case 0: return i == 0 ? "이어하기" : (i == 1 ? "저장 후 종료" : "폐기");
             case 1: return Catalog.routineName(i);
-            case 2: return _menuLabel(UiState.menu[i]);
+            case 2: return _menuLabel(UiState.menu[i] & 0xFF);
             case 3:
                 var s = Bytes.u8(UiState.slots, i);
                 return (s == UiState.pinned ? "★ " : "") + Catalog.name(SessionStore.slEx(s));
@@ -209,44 +203,48 @@ module ViewModel {
     }
 
     function _overlay(screen as Number) as Void {
-        var k = UiState.cursor();
+        var store = SessionStore;
+        var state = UiState;
+        var k = state.cursor();
         if (screen == UiState.SETTINGS) {
             title = "세트 추천";
             _list(3, k, 5);
         } else if (screen == UiState.PIN) {
-            title = TextCache.fit(Catalog.name(UiState.pinEx), Graphics.FONT_XTINY, 34);
+            title = TextCache.fit(Catalog.name(state.pinEx), Graphics.FONT_XTINY, 34, state.pinEx);
             subtitle = "휴식 시간 변경";
-            value = time(UiState.pinSeconds);
+            value = time(state.pinSeconds);
             numeric = true;
             color = Pal.REST;
             detail = "앞으로도 계속 적용";
             footer = "+/-15초   START";
         } else if (screen == UiState.REORDER) {
             title = "종목 전환";
-            _list(UiState.slotCount, k, 3);
-            var slot = Bytes.u8(UiState.slots, k);
-            var set = SessionStore.firstPendingOf(slot);
-            var ex = SessionStore.slEx(slot);
+            _list(state.slotCount, k, 3);
+            var slot = Bytes.u8(state.slots, k);
+            var set = store.firstPendingOf(slot);
+            var ex = store.slEx(slot);
             var done = 0;
-            for (var i = SessionStore.slFirst(slot); i < SessionStore.slFirst(slot) + SessionStore.slN(slot); i++) {
-                if (SessionStore.isMain(i) && SessionStore.stStatus(i) == ST_DONE) { done++; }
+            var start = store.slFirst(slot);
+            var end = start + store.slN(slot);
+            for (var i = start; i < end; i++) {
+                if (store.isMain(i) && store.stStatus(i) == ST_DONE) { done++; }
             }
-            detail = TextCache.fit(done.toString() + "/" + SessionStore.mainCount(slot) + "  "
-                + measurement(ex, DualAnchor.derive(set)), Graphics.FONT_XTINY, 149);
+            detail = TextCache.fit(done.toString() + "/" + store.mainCount(slot) + "  "
+                + measurement(ex, DualAnchor.derive(set, false)), Graphics.FONT_XTINY, 149, 1536 + ex);
         } else if (screen == UiState.CONFIRM) {
             title = "운동을 끝낼까요?";
             _list(2, k, 4);
-            detail = "완료 " + SessionStore.seq() + " / 남음 " + SessionStore.countStatus(ST_PENDING);
+            detail = "완료 " + store.seq() + " / 남음 " + store.countStatus(ST_PENDING);
         } else {
             title = "설정";
-            _list(UiState.menuCount, k, 2);
-            var code = UiState.menu[k];
+            _list(state.menuCount, k, 2);
+            var code = UiState.menu[k] & 0xFF;
             if (code == A_UNDO_LAST) {
-                var t = SessionStore.setWithSeq(SessionStore.seq());
+                var t = store.setWithSeq(store.seq());
                 if (t != NO_IDX) {
-                    var ex2 = SessionStore.slEx(SessionStore.stSlot(t));
-                    detail = Catalog.isTimed(ex2) ? time(SessionStore.stVReps(t))
-                        : kg(SessionStore.stVKg(t)) + " x " + SessionStore.stVReps(t);
+                    var ex2 = store.slEx(store.stSlot(t));
+                    detail = Catalog.isTimed(ex2) ? time(store.stVReps(t))
+                        : kg(store.stVKg(t)) + " x " + store.stVReps(t);
                 }
             } else if (code == A_INSERT_SET) {
                 detail = _warmupLine();
@@ -257,7 +255,7 @@ module ViewModel {
     function _summary(p as Number) as Void {
         title = p == PH_FINISHED ? "운동 저장 완료" : "운동 완료";
         var r = Catalog.routineIndexOf(SessionCore.sumRoutine);
-        subtitle = TextCache.fit(Catalog.routineName(r), Graphics.FONT_XTINY, 58);
+        subtitle = TextCache.fit(Catalog.routineName(r), Graphics.FONT_XTINY, 58, r + 1);
         value = SessionCore.sumDone.toString() + "/" + SessionCore.sumPlanned;
         detail = SessionCore.sumMin.toString() + "분 / " + SessionCore.sumVolKg + " kg";
         color = Pal.GO;
@@ -265,41 +263,27 @@ module ViewModel {
     }
 
     // 큰 값 + 단위 (단위 위치는 글자 수 추정 — 측정 0, Phase 3 실기기에서 보정). 시간(단위 없음)은 x 계산 생략.
-    function _big(v as String, u as String) as Void {
-        value = v;
-        unit = u;
-        numeric = true;
-        if (u.length() != 0) { unitX = _ux(v); }
-    }
-
     function _ux(v as String) as Number {
         var dots = v.find(".") != null ? 1 : 0;
         return 96 + ((v.length() - dots) * 26 + dots * 10) / 2 + 3;
     }
 
-    // 큰 kg / 회: 값이 바뀐 프레임에만 문자열·단위 x 를 만든다.
-    function _bigKg(v as Number) as Void {
-        if (v != _kgV) {
-            _kgV = v;
-            _kgS = num(v);
-            _kgX = _ux(_kgS);
+    // Weight and reps share the primary value cache. Focus changes only on BACK.
+    function _bigNumber(v as Number, weight as Boolean) as Void {
+        if (v == KG_UNSET) {
+            value = "미설정";
+            numeric = false;
+            return;
         }
-        value = _kgS;
-        unit = "kg";
-        numeric = true;
-        unitX = _kgX;
-    }
-
-    function _bigReps(v as Number) as Void {
-        if (v != _rV) {
-            _rV = v;
-            _rS = v.toString();
-            _rX = _ux(_rS);
+        var key = weight ? v : v | 0x10000;
+        if (key != _bigKey) {
+            _bigKey = key;
+            _bigText = weight ? num(v) : v.toString();
+            _bigX = _ux(_bigText);
         }
-        value = _rS;
-        unit = "회";
-        numeric = true;
-        unitX = _rX;
+        value = _bigText;
+        unit = weight ? "kg" : "회";
+        unitX = _bigX;
     }
 
     // 세트 도트 (본세트만). bit k = 완료/생략.
@@ -308,7 +292,8 @@ module ViewModel {
         dotsDone = 0;
         dotsCur = -1;
         var f = SessionStore.slFirst(s);
-        for (var i = f; i < f + SessionStore.slN(s); i++) {
+        var end = f + SessionStore.slN(s);
+        for (var i = f; i < end; i++) {
             if (!SessionStore.isMain(i)) { continue; }
             if (SessionStore.stStatus(i) != ST_PENDING) { dotsDone |= 1 << dotsN; }
             if (i == t) { dotsCur = dotsN; }
@@ -346,7 +331,7 @@ module ViewModel {
         if (key != _wKey) {
             _wKey = key;
             _l2K = -1;
-            var s = b[SessionStore.SET_OFF + t * SessionStore.SET_REC] & 0xFF;
+            var s = b[SessionStore.H_CURSLOT] & 0xFF;
             var ex0 = b[SessionStore.SLOT_OFF + s * SessionStore.SLOT_REC] & 0xFF;
             _wEx = ex0;
             _wTimed = Catalog.isTimed(ex0);
@@ -356,7 +341,7 @@ module ViewModel {
             var next = rest && s != SessionStore.restOwner() ? 1 : 0;
             if ((ex0 << 1 | next) != _titleKey) {
                 _titleKey = ex0 << 1 | next;
-                _title = TextCache.fit((next != 0 ? "다음 ▶ " : "") + Catalog.name(ex0), Graphics.FONT_XTINY, 34);
+                _title = TextCache.fit((next != 0 ? "다음 ▶ " : "") + Catalog.name(ex0), Graphics.FONT_XTINY, 34, ex0);
             }
             _refLine = _wWarm ? "" : _ref(t, ex0, _wTimed);
         }
@@ -364,64 +349,51 @@ module ViewModel {
         var timed = _wTimed;
         var weighted = _wWeighted;
         var warm = _wWarm;
-        var d = DualAnchor.derive(t);
+        var d = DualAnchor.derive(t, false);
         var reps = (d >> 16) & 0xFFF;
         var dkg = d & 0xFFFF;
         var uif = b[SessionStore.H_UIF] & 0xFF;
         title = _title;
-        header = "";
-        headerColor = Pal.REST;
-        headerPill = true;
+        numeric = true;
+        var recording = p == PH_IN_SET;
+        headerColor = recording ? Pal.BG : Pal.REST;
+        headerPill = !recording && p != PH_REST_RUNNING && p != PH_TIMED_RUNNING;
         unit = "";
         aux = "";
         line1 = "";
         line2 = "";
-        line2Color = Pal.GO;
-        line2Pill = false;
+        line2Pill = recording;
         badge = "";
-        badgeColor = Pal.TEXT;
+        badgeColor = recording ? Pal.BG : Pal.TEXT;
         badgePill = false;
         stepDot = -1;
         arcColor = Pal.REST;
-        color = Pal.FOCUS;
 
-        if (p == PH_IN_SET) {
+        if (recording) {
             // ② 기록: 화이트 반전 + 「기록」, UP/DOWN = 횟수(기본) 또는 무게(최소 단위 고정).
             bg = Pal.TEXT;
             fg = Pal.BG;
             header = warm ? "웜업 기록" : "기록";
-            headerColor = Pal.BG;
-            headerPill = false;
-            if ((uif & UIF_WEIGHT) != 0) {
-                _bigKg(dkg);
-                color = Pal.ARC;
-                if (reps != _arV) {
-                    _arV = reps;
-                    _arS = reps.toString() + " 회";
+            var editingWeight = (uif & UIF_WEIGHT) != 0;
+            _bigNumber(editingWeight ? dkg : reps, editingWeight);
+            color = editingWeight ? Pal.ARC : Pal.BG;
+            if (editingWeight || weighted) {
+                var key2 = editingWeight ? reps | 0x10000 : dkg;
+                if (key2 != _auxKey) {
+                    _auxKey = key2;
+                    _auxText = editingWeight ? reps.toString() + " 회" : kg(dkg);
                 }
-                aux = _arS;
-                badge = "↕회";
-                badgeColor = Pal.REST;
-                badgePill = true;
-            } else {
-                _bigReps(reps);
-                color = Pal.BG;
-                if (weighted) {
-                    if (dkg != _akV) {
-                        _akV = dkg;
-                        _akS = kg(dkg);
-                    }
-                    aux = _akS;
-                    badge = "무게";
+                aux = _auxText;
+                badge = editingWeight ? "↕회" : "무게";
+                if (editingWeight) {
+                    badgeColor = Pal.REST;
+                    badgePill = true;
                 }
-                badgeColor = Pal.BG;
             }
-            line2Pill = true;
         } else if (p == PH_PREP || rest) {
             // ① 준비 · ③ 휴식 다크 쌍둥이. 휴식 상단 = 타이머.
             if (p == PH_REST_RUNNING) {
                 header = time(sec);
-                headerPill = false;
                 var total = (b[SessionStore.H_REST5] & 0xFF) * 5;
                 arc = sec > 0 ? MathUtil.iMax(1, 360 * sec / MathUtil.iMax(sec, total)) : 0;
             } else if (rest) {
@@ -433,36 +405,28 @@ module ViewModel {
                 headerColor = warm ? Pal.WARM : Pal.REST;
             }
             if (timed) {
-                _big(time(reps), "");
-            } else if (weighted) {
-                if (dkg == KG_UNSET) {
-                    value = "미설정";
-                } else {
-                    _bigKg(dkg);
-                }
+                value = time(reps);
             } else {
-                _bigReps(reps);
+                _bigNumber(weighted ? dkg : reps, weighted);
             }
             if (timed || weighted) {
                 badge = _step(ex, (uif & UIF_STEP_MASK) >> UIF_STEP_SHIFT);
             }
         } else {
             // 시간 운동 4상태
-            numeric = true;
             if (p == PH_TIMED_PREP) {
                 header = "시간 선택";
-                _big(time(reps), "");
+                value = time(reps);
                 badge = _step(ex, (uif & UIF_STEP_MASK) >> UIF_STEP_SHIFT);
             } else if (p == PH_TIMED_RUNNING) {
-                headerPill = false;
                 header = "진행";
-                _big(time(sec), "");
+                value = time(sec);
                 arc = MathUtil.iMax(1, 360 * sec / MathUtil.iMax(1, reps));
                 arcColor = Pal.FOCUS;
             } else {
                 header = p == PH_TIMED_DONE ? "완료" : "일시정지";
                 headerColor = p == PH_TIMED_DONE ? Pal.GO : Pal.REST;
-                _big(time(SessionCore.timedRecordSec()), "");
+                value = time(SessionCore.timedRecordSec());
                 line1 = "목표 " + time(reps);
                 badge = "5초";
             }
@@ -475,7 +439,7 @@ module ViewModel {
             if (k != _l2K) {
                 _l2K = k;
                 var manualReps = (b[SessionStore.SET_OFF + t * SessionStore.SET_REC + 1] & SF_MANUAL_REPS) != 0;
-                _line2(t, manualReps ? DualAnchor.recommend(t) : d, warm);
+                _line2(t, manualReps ? DualAnchor.derive(t, true) : d, warm);
                 _l2S = line2;
                 _l2C = line2Color;
             }
@@ -497,18 +461,14 @@ module ViewModel {
     // d = DualAnchor.recommend (수동 횟수 무시). (kg, 전략) 이 같으면 _work 가 캐시를 재사용한다.
     function _line2(t as Number, d as Number, warm as Boolean) as Void {
         var reps = DualAnchor.repsOf(d);
-        if (warm) {
-            line2 = reps.toString() + "회 추천";
-            return;
-        }
-        var h = DualAnchor.hintOf(d);
+        var h = warm ? HINT_NONE : DualAnchor.hintOf(d);
         if (h != HINT_NONE) {
             var p = SessionStore.slLastDone(SessionStore.stSlot(t));
             line2 = "직전 " + SessionStore.stVReps(p) + "회 / " + (h == HINT_MORE_ASSIST ? "보조 증가 권장" : "감량 권장");
             line2Color = Pal.DANGER;
         } else {
             line2 = reps.toString() + "회 추천";
-            line2Color = DualAnchor.isEpley(d) ? Pal.REST : Pal.GO;
+            line2Color = !warm && DualAnchor.isEpley(d) ? Pal.REST : Pal.GO;
         }
     }
 }

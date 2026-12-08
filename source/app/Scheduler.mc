@@ -13,10 +13,9 @@ module Scheduler {
     const N_SLOTS = 5;
     const MIN_DELAY = 50; // Connect IQ Timer 하한
 
-    var onTestSlot as Method? = null;
-    var fake as Boolean = false;
-    var armCount as Number = 0;
-    var stopCount as Number = 0;
+    (:testSupport) var onTestSlot as Method? = null;
+    (:testSupport) var armCount as Number = 0;
+    (:testSupport) var stopCount as Number = 0;
     var armedDelay as Number = -1;     // 마지막 무장 지연 (-1 = 정지)
     var _armedAt as Number = 0;        // 네이티브 Timer 발화 예정 시각 (armedDelay >= 0 일 때만 유효)
     var _due as Array<Number> = new Array<Number>[N_SLOTS];
@@ -29,14 +28,14 @@ module Scheduler {
     function reset() as Void {
         _active = 0;
         _inFire = false;
-        armCount = 0;
-        stopCount = 0;
+        _resetCounts();
         armedDelay = -1;
         if (_timer != null) {
             (_timer as Timer.Timer).stop();
         }
     }
 
+    (:testSupport)
     function isActive(slot as Number) as Boolean {
         return (_active & (1 << slot)) != 0;
     }
@@ -84,7 +83,7 @@ module Scheduler {
         var now = Clocks.ms();
         var snap = 0;
         for (var s = 0; s < N_SLOTS; s++) {
-            if ((_active & (1 << s)) != 0 && !Bytes.before(now, _due[s])) {
+            if ((_active & (1 << s)) != 0 && now - _due[s] >= 0) {
                 snap |= (1 << s);
             }
         }
@@ -97,11 +96,7 @@ module Scheduler {
         _active &= ~snap;
         for (var s2 = 0; s2 < N_SLOTS; s2++) {
             if ((snap & ~_edited & (1 << s2)) != 0) {
-                if (onTestSlot != null) {
-                    (onTestSlot as Method).invoke(s2);
-                } else {
-                    Dispatcher.onSlot(s2);
-                }
+                _deliver(s2);
             }
         }
         _inFire = false;
@@ -111,13 +106,8 @@ module Scheduler {
     // 단일 출구: 최신 시각 기준 최소 deadline 으로 1회만 stop/start.
     function _arm() as Void {
         if (_active == 0) {
-            if (armedDelay != -1) {
-                stopCount++;
-            }
+            _stop();
             armedDelay = -1;
-            if (!fake && _timer != null) {
-                (_timer as Timer.Timer).stop();
-            }
             return;
         }
         var now = Clocks.ms();
@@ -137,10 +127,42 @@ module Scheduler {
         }
         armedDelay = best;
         _armedAt = now + best;
-        armCount++;
-        if (fake) {
-            return;
-        }
+        _start(best);
+    }
+
+    (:device)
+    function _resetCounts() as Void {}
+
+    (:testSupport)
+    function _resetCounts() as Void {
+        armCount = 0;
+        stopCount = 0;
+    }
+
+    (:device)
+    function _deliver(slot as Number) as Void { Dispatcher.onSlot(slot); }
+
+    (:testSupport)
+    function _deliver(slot as Number) as Void {
+        var cb = onTestSlot;
+        if (cb == null) { Dispatcher.onSlot(slot); } else { cb.invoke(slot); }
+    }
+
+    (:device)
+    function _stop() as Void {
+        if (_timer != null) { (_timer as Timer.Timer).stop(); }
+    }
+
+    (:testSupport)
+    function _stop() as Void {
+        if (armedDelay != -1) { stopCount++; }
+    }
+
+    (:testSupport)
+    function _start(best as Number) as Void { armCount++; }
+
+    (:device)
+    function _start(best as Number) as Void {
         if (_timer == null) {
             _timer = new Timer.Timer();
             _cb = new Lang.Method(Scheduler, :onFire);
@@ -148,12 +170,6 @@ module Scheduler {
         var t = _timer as Timer.Timer;
         t.stop();
         t.start(_cb as Method, best, false);
-    }
-
-    // ---- 테스트 전용 -------------------------------------------------------------------
-    function useFake() as Void {
-        fake = true;
-        reset();
     }
 
 }

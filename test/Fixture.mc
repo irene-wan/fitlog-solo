@@ -42,16 +42,20 @@ module Fixture {
         catalog();
         Clocks.useFake(0, EPOCH);
         Clocks.sync();
-        Scheduler.useFake();
+        Scheduler.reset();
         Scheduler.onTestSlot = null;
         SessionStore.p32(SessionStore.H_GEN, 0);
         SessionStore.p32(SessionStore.H_UID, 0);
+        SessionStore.p16(SessionStore.H_PIN_SEC, 0);
         SessionStore.initEmpty();
         ProfileStore.setGen(0);
         ProfileStore.initDefault(SeedMeta.SEED_REV, SeedMeta.BODY_KG_X10);
         DualAnchor.mode = ANCHOR_DUAL;
         SessionCore.evN = 0;
         Persistence.reset();
+        Persistence.initHash();
+        Preloader.fakeReadFailKey = -1;
+        TaskQueue.clear();
         Persistence.fakeValues = null;
         Persistence.fakeFailKey = -1;
         Persistence.fakeWrites = 0;
@@ -118,13 +122,14 @@ module Fixture {
     function reload() as Number {
         Persistence.reset();
         SessionStore.p32(SessionStore.H_GEN, 0);
+        SessionStore.p16(SessionStore.H_PIN_SEC, 0);
         SessionStore.initEmpty();
         ProfileStore.setGen(0);
         ProfileStore.initDefault(SeedMeta.SEED_REV, SeedMeta.BODY_KG_X10);
-        Preloader.selectProfile(Preloader.read(3), 0);
-        Preloader.selectProfile(Preloader.read(5), 1);
-        Preloader.selectSession(Preloader.read(1), 0);
-        Preloader.selectSession(Preloader.read(2), 1);
+        Preloader._select(Preloader.read(3), 0, true);
+        Preloader._select(Preloader.read(5), 1, true);
+        Preloader._select(Preloader.read(1), 0, false);
+        Preloader._select(Preloader.read(2), 1, false);
         var stored = Preloader.read(Persistence.L1_KEY);
         if (HistoryCodec.l1Valid(stored)) {
             Persistence.l1 = stored as ByteArray;

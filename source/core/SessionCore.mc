@@ -27,7 +27,7 @@ module SessionCore {
     var sumRoutine as Number = 0;
 
     // 이벤트 출력 (EventBus 가 dispatch 직후 비운다)
-    var ev as Array<Number> = new Array<Number>[4];
+    var ev as ByteArray = new [4]b;
     var evN as Number = 0;
 
     function _emit(e as Number) as Void {
@@ -45,11 +45,8 @@ module SessionCore {
     // ---- 질의 --------------------------------------------------------------------------
     // 핫 질의는 SessionStore.buf 를 직접 읽는다 (FR55 호출 1회 ≈ 0.25ms, 접근자 3단 체인 제거).
     function phase() as Number {
-        var b = SessionStore.buf;
-        if ((b[SessionStore.H_KIND] & 0xFF) == SK_EMPTY) {
-            return finishedView ? PH_FINISHED : PH_IDLE;
-        }
-        return b[SessionStore.H_PHASE] & 0xFF;
+        var p = SessionStore.buf[SessionStore.H_PHASE] & 0xFF;
+        return p == PH_IDLE && finishedView ? PH_FINISHED : p;
     }
 
     function isRest(p as Number) as Boolean {
@@ -60,7 +57,7 @@ module SessionCore {
     function target() as Number {
         var b = SessionStore.buf;
         var p = b[SessionStore.H_PHASE] & 0xFF;
-        if ((b[SessionStore.H_KIND] & 0xFF) != SK_EMPTY && p >= PH_PREP && p <= PH_REST_OVERTIME_SLEEP) {
+        if (p >= PH_PREP && p <= PH_REST_OVERTIME_SLEEP) {
             return b[SessionStore.H_CURSET] & 0xFF;
         }
         return NO_IDX;
@@ -72,7 +69,7 @@ module SessionCore {
             return NO_IDX;
         }
         var b = SessionStore.buf;
-        return b[SessionStore.SLOT_OFF + (b[SessionStore.SET_OFF + t * SessionStore.SET_REC] & 0xFF) * SessionStore.SLOT_REC] & 0xFF;
+        return b[SessionStore.SLOT_OFF + (b[SessionStore.H_CURSLOT] & 0xFF) * SessionStore.SLOT_REC] & 0xFF;
     }
 
     function targetIsTimed() as Boolean {
@@ -82,7 +79,7 @@ module SessionCore {
 
     function draft() as Number {
         var t = target();
-        return (t == NO_IDX) ? 0 : DualAnchor.derive(t);
+        return (t == NO_IDX) ? 0 : DualAnchor.derive(t, false);
     }
 
     function restRemainMs() as Number {
@@ -130,27 +127,28 @@ module SessionCore {
     function warmupFor(t as Number) as Number {
         var ex = SessionStore.slEx(SessionStore.stSlot(t));
         var w = ProfileStore.warmPin(ex);
-        return (w != 0) ? w : WeightModel.warmupSpec(ex, DualAnchor.kgOf(DualAnchor.derive(t)));
+        return (w != 0) ? w : WeightModel.warmupSpec(ex, DualAnchor.kgOf(DualAnchor.derive(t, false)));
     }
 
     // W1 메뉴 노출 조건 (docs/10 §1-2): PREP/IN_SET, 본세트 1 미완료, 유효 중량, 비보조·비시간·비맨몸.
     function canWarmup() as Boolean {
+        var store = SessionStore;
         var p = phase();
-        if (!(p == PH_PREP || p == PH_IN_SET) || SessionStore.nSets() >= MAX_SETS) {
+        if (!(p == PH_PREP || p == PH_IN_SET) || store.nSets() >= MAX_SETS) {
             return false;
         }
-        var t = SessionStore.curSet();
-        if (t == NO_IDX || !SessionStore.isMain(t)) {
+        var t = store.curSet();
+        if (t == NO_IDX || !store.isMain(t)) {
             return false;
         }
-        var s = SessionStore.stSlot(t);
-        if (Catalog.isAssisted(SessionStore.slEx(s))) {
+        var s = store.stSlot(t);
+        if (Catalog.isAssisted(store.slEx(s))) {
             return false;
         }
-        var f = SessionStore.slFirst(s);
-        var e = f + SessionStore.slN(s);
+        var f = store.slFirst(s);
+        var e = f + store.slN(s);
         for (var i = f; i < e; i++) {
-            if (!SessionStore.isMain(i) || SessionStore.stStatus(i) != ST_PENDING) {
+            if (!store.isMain(i) || store.stStatus(i) != ST_PENDING) {
                 return false;   // 이미 웜업 존재 또는 본세트 수행됨
             }
         }
@@ -169,15 +167,13 @@ module SessionCore {
     // REST_RUNNING 0초 → OVERTIME(+여유 진동 5회) → +900초 → SLEEP(0Hz). 늦게 깨어 이미 900초를 넘었으면 바로 SLEEP(무진동).
     function normalize() as Number {
         var b = SessionStore.buf;
-        if ((b[SessionStore.H_KIND] & 0xFF) == SK_EMPTY) {
-            return 0;
-        }
         var p = b[SessionStore.H_PHASE] & 0xFF;
         if (p < PH_TIMED_RUNNING || p > PH_REST_OVERTIME) {
             return 0;   // 준비·기록·휴식 SLEEP 등: 시간 만료 없음 (핫패스 조기 반환)
         }
-        if ((p == PH_REST_RUNNING || p == PH_REST_OVERTIME) && !Bytes.before(nowMs, dueMs)) {
-            if (nowMs - dueMs >= OVERTIME_SLEEP_MS) {
+        var over = nowMs - dueMs;
+        if (p >= PH_REST_RUNNING && over >= 0) {
+            if (over >= OVERTIME_SLEEP_MS) {
                 SessionStore.setPhase(PH_REST_OVERTIME_SLEEP);
                 return CM_PHASE | CM_TIMER | CM_TIMERS | CM_PERSIST;
             }
@@ -223,100 +219,77 @@ module SessionCore {
     }
 
     // ---- 리듀서 ------------------------------------------------------------------------
-    function dispatch(code as Number, arg as Number) as Number {
-        var m = normalize();
+    // Dispatcher has normalized the phase before selecting the key action.
+    function apply(code as Number, arg as Number) as Number {
         var p = phase();
-        var r = 0;
         switch (code) {
-            case A_SYS_TICK:
-                return m | (needsTick() ? CM_TIMER : 0);
             case A_ADJ_REPS:
-                r = _adjReps(p, arg);
-                break;
+                return _adjReps(p, arg);
             case A_ADJ_WEIGHT:
-                r = _adjWeight(p, arg);
-                break;
-            case A_RESET_DRAFT:
-                r = _resetDraft(p);
-                break;
+                return _adjWeight(p, arg);
             case A_ENTER_SET:
-                r = (p == PH_PREP || isRest(p)) ? _enterSet() : CM_CONSUMED;
-                break;
+                return (p == PH_PREP || isRest(p)) ? _enterSet() : CM_CONSUMED;
             case A_COMPLETE_SET:
                 if (p == PH_IN_SET) {
-                    var d = DualAnchor.derive(SessionStore.curSet());
-                    r = _complete(DualAnchor.kgOf(d), DualAnchor.repsOf(d));
+                    var d = DualAnchor.derive(SessionStore.curSet(), false);
+                    return _complete(DualAnchor.kgOf(d), DualAnchor.repsOf(d));
                 } else if (p == PH_TIMED_DONE) {
-                    r = _complete(0, timedRecordSec());
+                    return _complete(0, timedRecordSec());
                 } else {
-                    r = CM_CONSUMED;
+                    return CM_CONSUMED;
                 }
-                break;
             case A_UNDO_LAST:
-                r = undoEligible() ? _undo() : CM_CONSUMED;
-                break;
+                return undoEligible() ? _undo() : CM_CONSUMED;
             case A_TIMED_START:
-                r = (p == PH_TIMED_PREP || p == PH_TIMED_PAUSED) ? _timedRun() : CM_CONSUMED;
-                break;
+                return (p == PH_TIMED_PREP || p == PH_TIMED_PAUSED) ? _timedRun() : CM_CONSUMED;
             case A_TIMED_PAUSE:
                 if (p == PH_TIMED_RUNNING) {
-                    r = _timedPause();
+                    return _timedPause();
                 } else if (p == PH_TIMED_PAUSED) {
-                    r = _timedRun();
+                    return _timedRun();
                 } else {
-                    r = CM_CONSUMED;
+                    return CM_CONSUMED;
                 }
-                break;
             case A_TIMED_FINISH:
-                r = (p == PH_TIMED_PAUSED) ? _complete(0, timedRecordSec()) : CM_CONSUMED;
-                break;
+                return (p == PH_TIMED_PAUSED) ? _complete(0, timedRecordSec()) : CM_CONSUMED;
             case A_MOVE_NEXT:
-                r = _moveNext(p, arg);
-                break;
+                return _moveNext(p, arg);
             case A_INSERT_SET:
-                r = (arg == KIND_WARMUP && canWarmup()) ? _insertW1() : CM_CONSUMED;
-                break;
+                return (arg == KIND_WARMUP && canWarmup()) ? _insertW1() : CM_CONSUMED;
             case A_REST_PIN:
-                r = _restPin(p, (arg >> 16) & 0xFF, arg & 0xFFFF);
-                break;
+                return _restPin(p, (arg >> 16) & 0xFF, arg & 0xFFFF);
             case A_END_EXERCISE:
-                r = _endExercise(p);
-                break;
+                return _endExercise(p);
             case A_PIN_WARMUP:
-                r = _pinWarmup(p);
-                break;
+                return _pinWarmup(p);
             case A_CANCEL_WARMUP:
-                r = _cancelWarmup(p);
-                break;
+                return _cancelWarmup(p);
             case A_FINISH_SESSION:
-                r = _finish(p);
-                break;
-            case A_DISCARD_SESSION:
-                r = (SessionStore.kind() != SK_EMPTY) ? discard() : CM_CONSUMED;
-                break;
+                return _finish(p);
             case A_GO_HOME:
                 if (p == PH_FINISHED) {
                     finishedView = false;
-                    r = CM_PHASE | CM_USER;
+                    return CM_PHASE | CM_USER;
                 } else {
-                    r = CM_CONSUMED;
+                    return CM_CONSUMED;
                 }
-                break;
             case A_SET_SETTING:
                 if (((arg >> 16) & 0xFF) == SETTING_ANCHOR && (arg & 0xFF) <= ANCHOR_OFF
                     && (arg & 0xFF) != DualAnchor.mode) {
                     DualAnchor.mode = arg & 0xFF;
                     ProfileStore.setStrategy(arg & 0xFF);
-                    r = CM_PROFILE | CM_DRAFT | CM_USER;
+                    return CM_PROFILE | CM_DRAFT | CM_USER;
                 } else {
-                    r = CM_CONSUMED;
+                    return CM_CONSUMED;
                 }
-                break;
             default:
-                r = CM_CONSUMED;
-                break;
+                return CM_CONSUMED;
         }
-        return m | r;
+    }
+
+    (:testSupport)
+    function dispatch(code as Number, arg as Number) as Number {
+        return normalize() | apply(code, arg);
     }
 
     // ---- draft 조절 --------------------------------------------------------------------
@@ -341,8 +314,8 @@ module SessionCore {
             return CM_CONSUMED;
         }
         var o = SessionStore.SET_OFF + t * SessionStore.SET_REC;
-        var timed = Catalog.isTimed(b[SessionStore.SLOT_OFF + (b[o] & 0xFF) * SessionStore.SLOT_REC] & 0xFF);
-        var cur = (DualAnchor.derive(t) >> 16) & 0xFFF;
+        var timed = Catalog.isTimed(b[SessionStore.SLOT_OFF + (b[SessionStore.H_CURSLOT] & 0xFF) * SessionStore.SLOT_REC] & 0xFF);
+        var cur = (DualAnchor.derive(t, false) >> 16) & 0xFFF;
         var v = cur + n;
         var lo = timed ? SEC_MIN : 0;
         var hi = timed ? SEC_MAX : REPS_MAX;
@@ -368,10 +341,10 @@ module SessionCore {
             return CM_CONSUMED;
         }
         var o = SessionStore.SET_OFF + t * SessionStore.SET_REC;
-        var ex = b[SessionStore.SLOT_OFF + (b[o] & 0xFF) * SessionStore.SLOT_REC] & 0xFF;
+        var ex = b[SessionStore.SLOT_OFF + (b[SessionStore.H_CURSLOT] & 0xFF) * SessionStore.SLOT_REC] & 0xFF;
         var a = (arg < 0) ? -arg : arg;
         // 맨몸·시간 종목은 WeightModel.step 이 cur 를 그대로 돌려준다 → CM_CONSUMED.
-        var cur = DualAnchor.derive(t) & 0xFFFF;
+        var cur = DualAnchor.derive(t, false) & 0xFFFF;
         var v = WeightModel.step(ex, cur, (arg < 0) ? -1 : 1, (a >> ARG_STEP_SHIFT) & 3, (a & ARG_MIN_STEP) != 0);
         if (v == cur) {
             return CM_CONSUMED;
@@ -382,7 +355,8 @@ module SessionCore {
         return CM_DRAFT | CM_PERSIST | CM_USER;
     }
 
-    function _resetDraft(p as Number) as Number {
+    (:testSupport)
+    function resetDraft() as Number {
         var t = target();
         if (t == NO_IDX || SessionStore.stStatus(t) != ST_PENDING) {
             return CM_CONSUMED;
@@ -402,16 +376,21 @@ module SessionCore {
 
     // 대상 i 로 커서 이동 + 준비 화면(PREP / TIMED_PREP). i == NO_IDX 면 ALL_DONE.
     function _toPrep(i as Number) as Void {
-        SessionStore.p8(SessionStore.H_CURSET, i);
-        SessionStore.p32(SessionStore.H_TEL, 0);
-        SessionStore.p16(SessionStore.H_TCORR, 0);
+        var store = SessionStore;
+        store.p8(SessionStore.H_CURSET, i);
+        _clearTime();
         if (i == NO_IDX) {
-            SessionStore.setPhase(PH_ALL_DONE);
+            store.setPhase(PH_ALL_DONE);
             _captureSummary();
             return;
         }
-        SessionStore.p8(SessionStore.H_CURSLOT, SessionStore.stSlot(i));
-        SessionStore.setPhase(_isTimedSet(i) ? PH_TIMED_PREP : PH_PREP);
+        store.p8(SessionStore.H_CURSLOT, store.stSlot(i));
+        store.setPhase(_isTimedSet(i) ? PH_TIMED_PREP : PH_PREP);
+    }
+
+    function _clearTime() as Void {
+        SessionStore.p32(SessionStore.H_TEL, 0);
+        SessionStore.p16(SessionStore.H_TCORR, 0);
     }
 
     // PREP/휴식 → 기록(IN_SET). 다음이 시간 종목이면 TIMED_PREP.
@@ -422,8 +401,7 @@ module SessionCore {
         }
         SessionStore.setSflag(SFL_UNDO, false);
         SessionStore.p8(SessionStore.H_RESTOWNER, NO_IDX);
-        SessionStore.p32(SessionStore.H_TEL, 0);
-        SessionStore.p16(SessionStore.H_TCORR, 0);
+        _clearTime();
         SessionStore.setPhase(_isTimedSet(t) ? PH_TIMED_PREP : PH_IN_SET);
         _emit(EV_ENTER_SET);
         return CM_PHASE | CM_DRAFT | CM_TIMERS | CM_EVENTS | CM_PERSIST | CM_USER;
@@ -434,34 +412,32 @@ module SessionCore {
     }
 
     function _complete(kg as Number, reps as Number) as Number {
-        var i = SessionStore.curSet();
+        var store = SessionStore;
+        var i = store.curSet();
         if (i == NO_IDX) {
             return CM_CONSUMED;
         }
-        var s = SessionStore.stSlot(i);
-        SessionStore.stSetVal(i, kg, reps);
-        SessionStore.stSetStatus(i, ST_DONE);
-        var q = SessionStore.seq() + 1;
-        SessionStore.p8(SessionStore.H_SEQ, q);
-        SessionStore.stSetSeq(i, q);
-        if (SessionStore.isMain(i)) {
-            SessionStore.p8(SessionStore._so(s) + SessionStore.SR_LASTDONE, i);
+        var s = store.stSlot(i);
+        store.stSetVal(i, kg, reps);
+        store.stSetStatus(i, ST_DONE);
+        var q = store.seq() + 1;
+        store.p8(SessionStore.H_SEQ, q);
+        store.stSetSeq(i, q);
+        if (store.isMain(i)) {
+            store.p8(store._so(s) + SessionStore.SR_LASTDONE, i);
         }
-        SessionStore.setSflag(SFL_UNDO, true);
-        SessionStore.p32(SessionStore.H_LASTDONE_EP, nowEp);
+        store.setSflag(SFL_UNDO, true);
+        store.p32(SessionStore.H_LASTDONE_EP, nowEp);
         lastCompletedAtMs = nowMs;
         hasCompletedAt = true;
-        SessionStore.p8(SessionStore.H_RESTOWNER, s);
-        SessionStore.p32(SessionStore.H_TEL, 0);
-        SessionStore.p16(SessionStore.H_TCORR, 0);
-        var nx = SessionStore.nextTarget();
+        store.p8(SessionStore.H_RESTOWNER, s);
+        var nx = store.nextTarget();
         if (nx == NO_IDX) {
-            SessionStore.p8(SessionStore.H_CURSET, NO_IDX);
-            SessionStore.setPhase(PH_ALL_DONE);
-            _captureSummary();
+            _toPrep(nx);
         } else {
-            SessionStore.p8(SessionStore.H_CURSET, nx);
-            SessionStore.p8(SessionStore.H_CURSLOT, SessionStore.stSlot(nx));
+            _clearTime();
+            store.p8(SessionStore.H_CURSET, nx);
+            store.p8(SessionStore.H_CURSLOT, store.stSlot(nx));
             _startRest(_restSecFor(i));
         }
         _emit(EV_SET_DONE);
@@ -478,6 +454,11 @@ module SessionCore {
 
     // dueMs → (dueEpoch, dueSubMs). 초과 중이면 과거 epoch (내림 나눗셈).
     function _writeDue() as Void {
+        if (restUnknown || nowEp < RTC_MIN_EPOCH) {
+            SessionStore.p32(SessionStore.H_DUE, 0);
+            SessionStore.p16(SessionStore.H_DUESUB, 0);
+            return;
+        }
         var rem = dueMs - nowMs + nowSubMs;
         var sec = rem / 1000;
         var sub = rem % 1000;
@@ -497,28 +478,29 @@ module SessionCore {
     }
 
     function _undo() as Number {
-        var q = SessionStore.seq();
-        var j = SessionStore.setWithSeq(q);
+        var store = SessionStore;
+        var q = store.seq();
+        var j = store.setWithSeq(q);
         if (j == NO_IDX) {
             return CM_CONSUMED;
         }
-        var s = SessionStore.stSlot(j);
-        var rec = SessionStore.stVReps(j);
-        SessionStore.stSetStatus(j, ST_PENDING);
-        SessionStore.stSetSeq(j, 0);
-        SessionStore.p8(SessionStore.H_SEQ, q - 1);
-        SessionStore.recomputeLastDone(s);
-        SessionStore.p8(SessionStore.H_CURSET, j);
-        SessionStore.p8(SessionStore.H_CURSLOT, s);
-        SessionStore.p8(SessionStore.H_RESTOWNER, NO_IDX);
-        SessionStore.setSflag(SFL_UNDO, false);
+        var s = store.stSlot(j);
+        var rec = store.stVReps(j);
+        store.stSetStatus(j, ST_PENDING);
+        store.stSetSeq(j, 0);
+        store.p8(SessionStore.H_SEQ, q - 1);
+        store.recomputeLastDone(s);
+        store.p8(SessionStore.H_CURSET, j);
+        store.p8(SessionStore.H_CURSLOT, s);
+        store.p8(SessionStore.H_RESTOWNER, NO_IDX);
+        store.setSflag(SFL_UNDO, false);
         hasCompletedAt = false;
-        if (Catalog.isTimed(SessionStore.slEx(s))) {
-            SessionStore.p32(SessionStore.H_TEL, rec * 1000);
-            SessionStore.p16(SessionStore.H_TCORR, 0);
-            SessionStore.setPhase(PH_TIMED_DONE);
+        if (Catalog.isTimed(store.slEx(s))) {
+            store.p32(SessionStore.H_TEL, rec * 1000);
+            store.p16(SessionStore.H_TCORR, 0);
+            store.setPhase(PH_TIMED_DONE);
         } else {
-            SessionStore.setPhase(PH_IN_SET);
+            store.setPhase(PH_IN_SET);
         }
         _emit(EV_SET_UNDONE);
         return CM_PHASE | CM_DRAFT | CM_CURSOR | CM_TIMER | CM_TIMERS | CM_EVENTS | CM_PERSIST | CM_USER;
@@ -526,18 +508,14 @@ module SessionCore {
 
     // ---- 시간 운동 ---------------------------------------------------------------------
     function _timedRun() as Number {
-        var t = SessionStore.curSet();
-        if (SessionStore.phase() == PH_TIMED_PREP) {
-            tTargetMs = DualAnchor.repsOf(DualAnchor.derive(t)) * 1000;
-            SessionStore.p32(SessionStore.H_TEL, 0);
-            SessionStore.p16(SessionStore.H_TCORR, 0);
-        } else {
-            tTargetMs = DualAnchor.repsOf(DualAnchor.derive(t)) * 1000;
-        }
-        tElBaseMs = SessionStore.h32(SessionStore.H_TEL);
+        var store = SessionStore;
+        var t = store.curSet();
+        tTargetMs = (DualAnchor.derive(t, false) >> 16 & 0xFFF) * 1000;
+        if (store.phase() == PH_TIMED_PREP) { _clearTime(); }
+        tElBaseMs = store.h32(SessionStore.H_TEL);
         tRunStartMs = nowMs;
-        SessionStore.p32(SessionStore.H_TREM, tTargetMs - tElBaseMs);
-        SessionStore.setPhase(PH_TIMED_RUNNING);
+        store.p32(SessionStore.H_TREM, tTargetMs - tElBaseMs);
+        store.setPhase(PH_TIMED_RUNNING);
         return CM_PHASE | CM_TIMER | CM_TIMERS | CM_PERSIST | CM_USER;
     }
 
@@ -552,22 +530,23 @@ module SessionCore {
     // ---- 순서 · 웜업 · 휴식 고정 ------------------------------------------------------
     // 종목 전환: 휴식 중이면 휴식 유지(다음 대상만 교체), 아니면 새 종목 준비 화면.
     function _moveNext(p as Number, slot as Number) as Number {
+        var store = SessionStore;
         if (!(p == PH_PREP || p == PH_IN_SET || p == PH_TIMED_PREP || isRest(p))) {
             return CM_CONSUMED;
         }
-        var cs = SessionStore.curSlot();
-        if (slot < 0 || slot >= SessionStore.nSlots() || slot == cs) {
+        var cs = store.curSlot();
+        if (slot < 0 || slot >= store.nSlots() || slot == cs) {
             return CM_CONSUMED;
         }
-        var i = SessionStore.firstPendingOf(slot);
+        var i = store.firstPendingOf(slot);
         if (i == NO_IDX) {
             return CM_CONSUMED;
         }
-        SessionStore.moveBefore(slot, cs);
-        SessionStore.p8(SessionStore.H_SWITCHED, (cs != NO_IDX && SessionStore.slotHasPending(cs)) ? cs : NO_IDX);
-        SessionStore.p8(SessionStore.H_CURSLOT, slot);
-        SessionStore.p8(SessionStore.H_CURSET, i);
-        SessionStore.setSflag(SFL_MODIFIED, true);
+        store.moveBefore(slot, cs);
+        store.p8(SessionStore.H_SWITCHED, (cs != NO_IDX && store.slotHasPending(cs)) ? cs : NO_IDX);
+        store.p8(SessionStore.H_CURSLOT, slot);
+        store.p8(SessionStore.H_CURSET, i);
+        store.setSflag(SFL_MODIFIED, true);
         if (!isRest(p)) {
             _toPrep(i);
         }
@@ -576,48 +555,47 @@ module SessionCore {
 
     // 이 종목 건너뛰기: 남은 세트 생략 → 다음 종목 준비 (없으면 ALL_DONE).
     function _endExercise(p as Number) as Number {
+        var store = SessionStore;
         if (!(p == PH_PREP || (p >= PH_IN_SET && p <= PH_TIMED_DONE && p != PH_TIMED_RUNNING))) {
             return CM_CONSUMED;
         }
-        var s = SessionStore.curSlot();
-        var f = SessionStore.slFirst(s);
-        var e = f + SessionStore.slN(s);
-        for (var i = f; i < e; i++) {
-            if (SessionStore.stStatus(i) == ST_PENDING) {
-                SessionStore.stSetStatus(i, ST_SKIPPED);
-            }
-        }
-        SessionStore.setSflag(SFL_MODIFIED, true);
-        _toPrep(SessionStore.nextTarget());
+        var s = store.curSlot();
+        var f = store.slFirst(s);
+        var e = f + store.slN(s);
+        _skipPending(f, e);
+        store.setSflag(SFL_MODIFIED, true);
+        _toPrep(store.nextTarget());
         return CM_ORDER | CM_CURSOR | CM_DRAFT | CM_PHASE | CM_TIMERS | CM_PERSIST | CM_USER;
     }
 
     // W1 삽입 (현실 처방 또는 프로필 고정값) → 웜업 준비 화면. 본세트 계획·앵커는 그대로.
     function _insertW1() as Number {
-        var t = SessionStore.curSet();
-        var s = SessionStore.stSlot(t);
+        var store = SessionStore;
+        var t = store.curSet();
+        var s = store.stSlot(t);
         var spec = warmupFor(t);
-        var w = SessionStore.insertSet(s, SessionStore.slFirst(s), KIND_WARMUP, spec & 0xFFFF, spec >> 16);
+        var w = store.insertSet(s, store.slFirst(s), KIND_WARMUP, spec & 0xFFFF, spec >> 16);
         if (w < 0) {
             return CM_CONSUMED;
         }
-        SessionStore.setSflag(SFL_MODIFIED, true);
+        store.setSflag(SFL_MODIFIED, true);
         _toPrep(w);
         return CM_ORDER | CM_CURSOR | CM_DRAFT | CM_PHASE | CM_PERSIST | CM_USER;
     }
 
     // 이 웜업 취소: 미완료 W1 제거 → 본세트 1 준비.
     function _cancelWarmup(p as Number) as Number {
-        var t = SessionStore.curSet();
+        var store = SessionStore;
+        var t = store.curSet();
         if (!(p == PH_PREP || p == PH_IN_SET) || !targetIsWarmup()) {
             return CM_CONSUMED;
         }
-        var s = SessionStore.stSlot(t);
-        if (!SessionStore.removeSet(t)) {
+        var s = store.stSlot(t);
+        if (!store.removeSet(t)) {
             return CM_CONSUMED;
         }
-        SessionStore.setSflag(SFL_MODIFIED, true);
-        _toPrep(SessionStore.firstPendingOf(s));
+        store.setSflag(SFL_MODIFIED, true);
+        _toPrep(store.firstPendingOf(s));
         return CM_ORDER | CM_CURSOR | CM_DRAFT | CM_PHASE | CM_PERSIST | CM_USER;
     }
 
@@ -627,7 +605,7 @@ module SessionCore {
             return CM_CONSUMED;
         }
         var t = SessionStore.curSet();
-        var d = DualAnchor.derive(t);
+        var d = DualAnchor.derive(t, false);
         if (!ProfileStore.setWarmPin(SessionStore.slEx(SessionStore.stSlot(t)), DualAnchor.kgOf(d), DualAnchor.repsOf(d))) {
             return CM_CONSUMED;
         }
@@ -635,31 +613,32 @@ module SessionCore {
     }
 
     function _restPin(p as Number, slot as Number, sec as Number) as Number {
-        if (target() == NO_IDX || slot >= SessionStore.nSlots()
-            || (SessionStore.h8(SessionStore.H_PIN_SLOT) != NO_IDX && SessionStore.h8(SessionStore.H_PIN_SLOT) != slot)
-            || sec < PIN_MIN_SEC || sec > PIN_MAX_SEC || (sec % PIN_STEP_SEC) != 0) {
+        var store = SessionStore;
+        if (target() == NO_IDX || slot >= store.nSlots()
+            || (store.h8(SessionStore.H_PIN_SLOT) != NO_IDX && store.h8(SessionStore.H_PIN_SLOT) != slot)
+            || !ProfileStore.validPin(sec)) {
             return CM_CONSUMED;
         }
-        SessionStore.slSetRest5(slot, sec / 5);
+        store.slSetRest5(slot, sec / 5);
         var m = CM_UI | CM_PERSIST | CM_PROFILE | CM_USER;
-        if (isRest(p) && SessionStore.restOwner() == slot && !restUnknown) {
-            var last = SessionStore.setWithSeq(SessionStore.seq());
-            if (last != NO_IDX && SessionStore.isMain(last)) {
+        if (isRest(p) && store.restOwner() == slot && !restUnknown) {
+            var last = store.setWithSeq(store.seq());
+            if (last != NO_IDX && store.isMain(last)) {
                 // 경과 = 원래 목표 + (now − due). 새 due = now + (new − 경과) = due + (new − 원래 목표).
-                dueMs += (sec - SessionStore.h8(SessionStore.H_REST5) * 5) * 1000;
-                SessionStore.p8(SessionStore.H_REST5, sec / 5);
+                dueMs += (sec - store.h8(SessionStore.H_REST5) * 5) * 1000;
+                store.p8(SessionStore.H_REST5, sec / 5);
                 _restPhase();
                 _writeDue();
                 m |= CM_PHASE | CM_TIMER | CM_TIMERS;
-                if (p != PH_REST_RUNNING && SessionStore.phase() == PH_REST_RUNNING) {
+                if (p != PH_REST_RUNNING && store.phase() == PH_REST_RUNNING) {
                     // 이전 만료가 무효 → 남은 여유 진동 취소 (Feedback 은 EV_ENTER_SET 을 「남은 진동 취소」로 처리).
                     _emit(EV_ENTER_SET);
                     m |= CM_EVENTS;
                 }
             }
         }
-        SessionStore.p8(SessionStore.H_PIN_SLOT, slot);
-        SessionStore.p16(SessionStore.H_PIN_SEC, sec);
+        store.p8(SessionStore.H_PIN_SLOT, slot);
+        store.p16(SessionStore.H_PIN_SEC, sec);
         return m;
     }
 
@@ -675,78 +654,83 @@ module SessionCore {
 
     // PREPARING → 첫 세트 (SYS_READY). 슬롯 0개면 홈으로.
     function ready() as Number {
-        if (SessionStore.kind() == SK_EMPTY || SessionStore.phase() != PH_PREPARING) {
+        var store = SessionStore;
+        if (store.kind() == SK_EMPTY || store.phase() != PH_PREPARING) {
             return CM_CONSUMED;
         }
-        if (SessionStore.nSlots() == 0) {
-            SessionStore.initEmpty();
+        if (store.nSlots() == 0) {
+            store.initEmpty();
             return CM_PHASE | CM_PERSIST;
         }
-        var ns = SessionStore.nSlots();
+        var ns = store.nSlots();
         for (var s = 0; s < ns; s++) {
-            var pin = ProfileStore.pinRest(SessionStore.slEx(s));
+            var pin = ProfileStore.pinRest(store.slEx(s));
             if (pin > 0) {
-                SessionStore.slSetRest5(s, pin / 5);
+                store.slSetRest5(s, pin / 5);
             }
         }
-        SessionStore.p8(SessionStore.H_CURSLOT, 0);
-        _toPrep(SessionStore.nextTarget());
+        store.p8(SessionStore.H_CURSLOT, 0);
+        _toPrep(store.nextTarget());
         return CM_PHASE | CM_DRAFT | CM_CURSOR | CM_TIMERS | CM_PERSIST;
     }
 
     function _finish(p as Number) as Number {
-        if (SessionStore.kind() == SK_EMPTY || p == PH_PREPARING || p == PH_FINISHING) {
+        var store = SessionStore;
+        if (store.kind() == SK_EMPTY || p == PH_PREPARING || p == PH_FINISHING) {
             return CM_CONSUMED;
         }
-        if (SessionStore.countStatus(ST_DONE) == 0) {
+        if (store.countStatus(ST_DONE) == 0) {
             return discard();   // 0세트 완료 = 저장 없이 폐기
         }
-        var n = SessionStore.nSets();
-        for (var i = 0; i < n; i++) {
-            if (SessionStore.stStatus(i) == ST_PENDING) {
-                SessionStore.stSetStatus(i, ST_SKIPPED);
-            }
-        }
+        _skipPending(0, store.nSets());
         _captureSummary();
-        SessionStore.p8(SessionStore.H_CURSET, NO_IDX);
-        SessionStore.setSflag(SFL_UNDO, false);
-        SessionStore.setSflag(SFL_FINISHING, true);
-        SessionStore.setPhase(PH_FINISHING);
-        SessionStore.p16(SessionStore.H_HISTMASK, 0);
+        store.p8(SessionStore.H_CURSET, NO_IDX);
+        store.setSflag(SFL_UNDO, false);
+        store.setSflag(SFL_FINISHING, true);
+        store.setPhase(PH_FINISHING);
+        store.p16(SessionStore.H_HISTMASK, 0);
         _emit(EV_LEAVE);
         return CM_PHASE | CM_TIMERS | CM_EVENTS | CM_PERSIST | CM_USER;
     }
 
+    function _skipPending(first as Number, end as Number) as Void {
+        for (var i = first; i < end; i++) {
+            if (SessionStore.stStatus(i) == ST_PENDING) {
+                SessionStore.stSetStatus(i, ST_SKIPPED);
+            }
+        }
+    }
+
     function _captureSummary() as Void {
-        var n = SessionStore.nSets();
+        var store = SessionStore;
+        var n = store.nSets();
         var done = 0;
         var planned = 0;
         var vol = 0;
         for (var i = 0; i < n; i++) {
-            if (!SessionStore.isMain(i)) {
+            if (!store.isMain(i)) {
                 continue;
             }
             planned++;
-            if (SessionStore.stStatus(i) == ST_DONE) {
+            if (store.stStatus(i) == ST_DONE) {
                 done++;
-                var ex = SessionStore.slEx(SessionStore.stSlot(i));
-                var kg = SessionStore.stVKg(i);
+                var ex = store.slEx(store.stSlot(i));
+                var kg = store.stVKg(i);
                 if (Catalog.usesWeight(ex) && !Catalog.isAssisted(ex) && kg != KG_UNSET) {
-                    vol += kg * SessionStore.stVReps(i);
+                    vol += kg * store.stVReps(i);
                 }
             }
         }
         sumDone = done;
         sumPlanned = planned;
         sumVolKg = vol / 10;
-        var st = SessionStore.h32(SessionStore.H_START);
+        var st = store.h32(SessionStore.H_START);
         sumMin = (nowEp >= st && st >= RTC_MIN_EPOCH) ? (nowEp - st) / 60 : 0;
-        sumRoutine = SessionStore.h8(SessionStore.H_ROUTINE);
+        sumRoutine = store.h8(SessionStore.H_ROUTINE);
     }
 
     // 커밋 파이프라인 종료 후 (EMPTY 저장 성공) 호출.
     function committed() as Number {
-        SessionStore.initEmpty();
         finishedView = true;
         return CM_PHASE | CM_UI;
     }
@@ -788,22 +772,22 @@ module SessionCore {
     }
 
     function _rebuildTimers() as Void {
-        var p = SessionStore.phase();
+        var store = SessionStore;
+        var p = store.phase();
         if (isRest(p)) {
             // 꺼진 동안 지난 deadline 은 진동 없이 OVERTIME/SLEEP 로 복원. RTC 무효면 SLEEP.
-            var rem = MathUtil.iClamp(SessionStore.h32(SessionStore.H_DUE) - nowEp, -100000, 1276) * 1000
-                + SessionStore.h16(SessionStore.H_DUESUB) - nowSubMs;
-            restUnknown = nowEp < RTC_MIN_EPOCH;
+            var epoch = store.h32(SessionStore.H_DUE);
+            var rem = MathUtil.iClamp(epoch - nowEp, -100000, 1276) * 1000
+                + store.h16(SessionStore.H_DUESUB) - nowSubMs;
+            restUnknown = nowEp < RTC_MIN_EPOCH || epoch < RTC_MIN_EPOCH;
             dueMs = nowMs + (restUnknown ? -OVERTIME_SLEEP_MS : rem);
             _restPhase();
-        } else if (p == PH_TIMED_RUNNING) {
-            SessionStore.setPhase(PH_TIMED_PAUSED);   // 꺼진 시간은 버틴 시간이 아니다
-            tTargetMs = DualAnchor.repsOf(DualAnchor.derive(SessionStore.curSet())) * 1000;
-        } else if (p == PH_TIMED_PAUSED) {
-            tTargetMs = DualAnchor.repsOf(DualAnchor.derive(SessionStore.curSet())) * 1000;
+        } else if (p == PH_TIMED_RUNNING || p == PH_TIMED_PAUSED) {
+            store.setPhase(PH_TIMED_PAUSED);   // 꺼진 시간은 버틴 시간이 아니다
+            tTargetMs = DualAnchor.repsOf(DualAnchor.derive(store.curSet(), false)) * 1000;
         }
-        if (SessionStore.hasSflag(SFL_UNDO)) {
-            var age = nowEp - SessionStore.h32(SessionStore.H_LASTDONE_EP);
+        if (store.hasSflag(SFL_UNDO)) {
+            var age = nowEp - store.h32(SessionStore.H_LASTDONE_EP);
             if (nowEp >= RTC_MIN_EPOCH && age >= 0 && age <= UNDO_BOOST_MS / 1000) {
                 lastCompletedAtMs = nowMs - age * 1000;
                 hasCompletedAt = true;

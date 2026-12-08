@@ -22,19 +22,20 @@ module Persistence {
     var profileDirty = false;
     var discarding = false;
     var _pinSaved = false;
+    var _pinError = ERR_NONE;
     var _passError = ERR_NONE;
     var _firstDirty = 0;
     var _finishStep = 0;
     var _indexSlot = 0;
     var l1 as ByteArray = new [0]b;
     var _checksumMs = 0;
-    var fakeValues as Dictionary<Number, Object>? = null;
-    var fakeFailKey = -1;
-    var fakeWrites = 0;
+    (:testSupport) var fakeValues as Dictionary<Number, Object>? = null;
+    (:testSupport) var fakeFailKey = -1;
+    (:testSupport) var fakeWrites = 0;
     var _hash as Cryptography.Hash? = null;
 
     // 부팅 단계 13 (Cold): 네이티브 SHA-256 1회 생성 + "abc" 벡터 자가검증 통과 시 schema 3 봉인 훅 등록.
-    // 예외·미지원·벡터 불일치면 훅을 비워 schema 2 CRC-16 으로 폴백한다.
+    // 예외·미지원·벡터 불일치면 훅을 비우고 세션 쓰기를 잠근다.
     function initHash() as Boolean {
         SessionStore.hasher = null;
         try {
@@ -68,6 +69,7 @@ module Persistence {
         profileDirty = false;
         discarding = false;
         _pinSaved = false;
+        _pinError = ERR_NONE;
         _finishStep = 0;
         _indexSlot = 0;
         l1 = HistoryCodec.l1Empty(SeedMeta.SEED_REV);
@@ -96,6 +98,12 @@ module Persistence {
         }
     }
 
+    (:device)
+    function write(key as Number, value as Object) as Boolean {
+        return _write(key, value);
+    }
+
+    (:testSupport)
     function write(key as Number, value as Object) as Boolean {
         var fake = fakeValues;
         if (fake != null) {
@@ -107,6 +115,10 @@ module Persistence {
             fakeWrites++;
             return true;
         }
+        return _write(key, value);
+    }
+
+    function _write(key as Number, value as Object) as Boolean {
         Perf.ioBegin();
         try {
             Storage.setValue(key, value);
@@ -124,44 +136,32 @@ module Persistence {
     }
 
     function _saveSession(empty as Boolean) as Boolean {
-        if (sessionLocked) {
-            error = ERR_FUTURE;
+        var store = SessionStore;
+        if (sessionLocked || store.hasher == null) {
+            error = sessionLocked ? ERR_FUTURE : ERR_IO;
             return false;
         }
-        var next = SessionStore.gen() + 1;
+        var next = store.gen() + 1;
+        var image = store.buf;
         if (empty) {
-            // Keep the FINISHING image live until the EMPTY image is durable.
-            var image = new [SessionStore.LEN]b;
-            image[0] = SessionStore.MAGIC0;
-            image[1] = SessionStore.MAGIC1;
-            image[SessionStore.H_CURSLOT] = NO_IDX;
-            image[SessionStore.H_CURSET] = NO_IDX;
-            image[SessionStore.H_RESTOWNER] = NO_IDX;
-            image[SessionStore.H_SWITCHED] = NO_IDX;
-            image[SessionStore.H_PIN_SLOT] = NO_IDX;
-            image[SessionStore.H_ROUTINE] = discarding ? NO_IDX : SessionStore.h8(SessionStore.H_ROUTINE);
-            Bytes.put32(image, SessionStore.H_GEN, next);
-            Bytes.put32(image, SessionStore.H_UID, SessionStore.h32(SessionStore.H_UID));
-            var t = Clocks.ms();
-            var sealed = SessionStore.sealImage(image);
-            _checksumMs = Clocks.ms() - t;
-            if (!write(1 + (next & 1), sealed)) {
-                return false;
-            }
-            SessionStore.adopt(sealed);
+            // Keep FINISHING live until EMPTY is durable.
+            var pin = store.h8(SessionStore.H_PIN_SLOT);
+            image = new [SessionStore.LEN]b;
+            store.emptyHeader(image, next, store.h32(SessionStore.H_UID),
+                discarding ? NO_IDX : store.h8(SessionStore.H_ROUTINE),
+                pin == NO_IDX ? NO_IDX : store.slEx(pin), pin == NO_IDX ? 0 : store.h16(SessionStore.H_PIN_SEC));
         } else {
             SessionCore.checkpoint();
-            SessionStore.p32(SessionStore.H_GEN, next);
-            var t2 = Clocks.ms();
-            // schema 3 이면 활성 버퍼 자체 (복사 0회), 폴백이면 schema 2 본문.
-            var out = SessionStore.sealImage(SessionStore.buf);
-            _checksumMs = Clocks.ms() - t2;
-            if (!write(1 + (next & 1), out)) {
-                // RAM 의 태그는 다음 봉인이 다시 쓴다: 실패 콜백에서 봉인을 두 번 돌리지 않는다.
-                SessionStore.p32(SessionStore.H_GEN, next - 1);
-                return false;
-            }
+            store.p32(SessionStore.H_GEN, next);
         }
+        var t = Clocks.ms();
+        store.sealImage(image);
+        _checksumMs = Clocks.ms() - t;
+        if (!write(1 + (next & 1), image)) {
+            if (!empty) { store.p32(SessionStore.H_GEN, next - 1); }
+            return false;
+        }
+        if (empty) { store.adopt(image); }
         dirty = false;
         uiDirty = false;
         return true;
@@ -187,7 +187,8 @@ module Persistence {
     }
 
     function pending() as Boolean {
-        return dirty || profileDirty || busy() || (SessionStore.kind() != SK_EMPTY && SessionStore.h8(SessionStore.H_PIN_SLOT) != NO_IDX);
+        return dirty || profileDirty || busy()
+            || (!profileLocked && SessionStore.h8(SessionStore.H_PIN_SLOT) != NO_IDX);
     }
 
     // One durable write per pass. Read/modify/write operates on one L2 key at a time.
@@ -208,42 +209,53 @@ module Persistence {
         error = ERR_NONE;
         var mask = _step();
         _passError = error;
-        if (error == ERR_NONE && (sticky == ERR_SEED || sticky == ERR_FUTURE)) {
-            error = sticky;
+        if (error == ERR_NONE) {
+            error = _pinError != ERR_NONE ? _pinError
+                : (sticky == ERR_SEED || sticky == ERR_FUTURE ? sticky : ERR_NONE);
         }
         return mask;
     }
 
     function _step() as Number {
-        var pin = SessionStore.kind() == SK_EMPTY ? NO_IDX : SessionStore.h8(SessionStore.H_PIN_SLOT);
-        if (pin != NO_IDX) {
-            if (!_pinSaved) {
+        var store = SessionStore;
+        var pin = store.h8(SessionStore.H_PIN_SLOT);
+        var empty = store.kind() == SK_EMPTY;
+        if (empty && pin != NO_IDX && profileLocked) {
+            _pinError = ERR_FUTURE;
+        }
+        if (pin != NO_IDX && (!busy() || _pinError == ERR_NONE) && (!empty || !profileLocked)) {
+            if (!_pinSaved && !empty) {
                 _pinSaved = _saveSession(false);
                 return 0;
             }
-            var ex = SessionStore.slEx(pin);
-            var sec = SessionStore.h16(SessionStore.H_PIN_SEC);
-            if (ProfileStore.setPin(ex, sec)) {
-                profileDirty = true;
+            if (profileLocked) {
+                _pinError = ERR_FUTURE;
+                profileDirty = false;
+                return CM_UI;
             }
-            var uid = SessionStore.h32(SessionStore.H_UID);
+            var sec = store.h16(SessionStore.H_PIN_SEC);
+            var ex = empty ? pin : store.slEx(pin);
+            var uid = store.h32(SessionStore.H_UID);
+            profileDirty = ProfileStore.setPin(ex, sec) || profileDirty;
             if (ProfileStore.lastUid() != uid) {
                 ProfileStore.setLastUid(uid);
                 profileDirty = true;
             }
-            if (profileDirty && !_saveProfile() && !busy()) {
+            if (profileDirty && !_saveProfile()) {
+                _pinError = error;
                 return 0;
             }
-            // On an exit request a failing profile key resolves the intent; profileDirty retries it later.
-            SessionStore.p8(SessionStore.H_PIN_SLOT, NO_IDX);
-            SessionStore.p16(SessionStore.H_PIN_SEC, 0);
-            dirty = true;
+            _pinError = ERR_NONE;
+            store.p8(SessionStore.H_PIN_SLOT, NO_IDX);
+            store.p16(SessionStore.H_PIN_SEC, 0);
+            // EMPTY on disk can replay an already-stored value idempotently.
+            dirty = !empty;
             _pinSaved = false;
             return CM_UI;
         }
         if (discarding) {
             // Persist pins before the session closes; a failing profile key does not block the discard.
-            if (profileDirty && _saveProfile()) {
+            if (pin == NO_IDX && profileDirty && _saveProfile()) {
                 return 0;
             }
             if (_saveSession(true)) {
@@ -264,24 +276,26 @@ module Persistence {
     }
 
     function _finishPass() as Number {
+        var store = SessionStore;
         if (_finishStep == 0) {
             if (_saveSession(false)) {
                 _finishStep = 1;
             }
             return 0;
         }
-        var ns = SessionStore.nSlots();
+        var ns = store.nSlots();
         if (_finishStep == 1) {
-            var mask = SessionStore.h16(SessionStore.H_HISTMASK);
+            var mask = store.h16(SessionStore.H_HISTMASK);
             for (var s = 0; s < ns; s++) {
                 var bit = 1 << s;
                 if ((mask & bit) == 0) {
-                    var ex = SessionStore.slEx(s);
-                    var rec = HistoryCodec.buildRecord(s, SessionStore.h32(SessionStore.H_UID));
+                    var ex = store.slEx(s);
                     var old = Preloader.history(ex);
-                    if (!Preloader.readFailed && (rec == null
-                        || write(L2_BASE + ex, HistoryCodec.upsert(old, rec)))) {
-                        SessionStore.p16(SessionStore.H_HISTMASK, mask | bit);
+                    if (!Preloader.readFailed) {
+                        var out = HistoryCodec.upsert(old, s, store.h32(SessionStore.H_UID));
+                        if (out == null || write(L2_BASE + ex, out)) {
+                            store.p16(SessionStore.H_HISTMASK, mask | bit);
+                        }
                     }
                     return 0;
                 }
@@ -290,7 +304,7 @@ module Persistence {
         }
         if (_finishStep == 2) {
             if (_indexSlot < ns) {
-                var ex2 = SessionStore.slEx(_indexSlot);
+                var ex2 = store.slEx(_indexSlot);
                 var l2 = Preloader.history(ex2);
                 if (!Preloader.readFailed) {
                     if (l2 != null) {

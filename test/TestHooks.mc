@@ -1,5 +1,7 @@
 // test/TestHooks.mc — 테스트 전용 관찰 훅. 모듈을 test/ 에서 다시 열어 release 코드 크기에서 제외한다.
 import Toybox.Lang;
+import Toybox.System;
+import Toybox.Time;
 
 module Scheduler {
     function activeMask() as Number {
@@ -55,5 +57,56 @@ module SessionStore {
 module Feedback {
     function remaining() as Number {
         return _left;
+    }
+}
+
+module Clocks {
+    var fake as Boolean = false;
+    var fakeMs as Number = 0;
+    var fakeEp as Number = 0;
+    var _fakeSub = 0;
+    var _ep0 as Number = 0;
+    var _t0 as Number = 0;
+
+    function resync() as Void {
+        if (fake) {
+            return;
+        }
+        _t0 = System.getTimer();
+        _ep0 = Time.now().value();
+    }
+
+    function ms() as Number {
+        return fake ? fakeMs : System.getTimer();
+    }
+
+    function ep() as Number {
+        if (fake) {
+            return fakeEp;
+        }
+        return _ep0 + (System.getTimer() - _t0) / 1000;
+    }
+
+    // SessionCore 에 현재 시각 주입 (dispatch/tick 직전).
+    function sync() as Void {
+        var now = ms();
+        var elapsed = now - _t0;
+        SessionCore.setClock(now, fake ? fakeEp : _ep0 + elapsed / 1000);
+        SessionCore.nowSubMs = fake ? _fakeSub : elapsed % 1000;
+    }
+
+    // ---- 테스트 전용 -------------------------------------------------------------------
+    function useFake(msV as Number, epV as Number) as Void {
+        fake = true;
+        fakeMs = msV;
+        fakeEp = epV;
+        _fakeSub = ((msV % 1000) + 1000) % 1000;
+    }
+
+    function advance(d as Number) as Void {
+        fakeMs += d;
+        _fakeSub += d;
+        fakeEp += _fakeSub / 1000;
+        _fakeSub %= 1000;
     }
 }

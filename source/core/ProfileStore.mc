@@ -72,55 +72,47 @@ module ProfileStore {
         return buf[P_NPINS] & 0xFF;
     }
 
-    // 고정된 휴식(초), 없으면 0.
-    function pinRest(ex as Number) as Number {
-        var n = nPins();
-        for (var k = 0; k < n; k++) {
-            var o = P_PINS + k * 2;
-            if ((buf[o] & 0xFF) == ex) {
-                return (buf[o + 1] & 0xFF) * 5;
-            }
+    function _find(ex as Number, start as Number, width as Number, count as Number) as Number {
+        var end = start + width * count;
+        for (var o = start; o < end; o += width) {
+            if ((buf[o] & 0xFF) == ex) { return o; }
         }
-        return 0;
+        return end;
     }
 
-    // 멱등: 이미 같은 값이면 false (쓰기 불필요).
-    function setPin(ex as Number, sec as Number) as Boolean {
-        if (ex < 0 || ex >= NO_IDX || sec < PIN_MIN_SEC || sec > PIN_MAX_SEC || sec % PIN_STEP_SEC != 0) {
-            return false;
-        }
-        var r5 = sec / 5;
+    function pinRest(ex as Number) as Number {
         var n = nPins();
-        for (var k = 0; k < n; k++) {
-            var o = P_PINS + k * 2;
-            if ((buf[o] & 0xFF) == ex) {
-                if ((buf[o + 1] & 0xFF) == r5) {
-                    return false;
-                }
-                buf[o + 1] = r5;
-                return true;
-            }
-        }
-        if (n >= MAX_PINS) {
+        var o = _find(ex, P_PINS, 2, n);
+        return o == P_PINS + n * 2 ? 0 : (buf[o + 1] & 0xFF) * 5;
+    }
+
+    function validPin(sec as Number) as Boolean {
+        return sec >= PIN_MIN_SEC && sec <= PIN_MAX_SEC && sec % PIN_STEP_SEC == 0;
+    }
+
+    function setPin(ex as Number, sec as Number) as Boolean {
+        if (ex < 0 || ex >= NO_IDX || !validPin(sec)) {
             return false;
         }
-        var p = P_PINS + n * 2;
-        buf[p] = ex;
-        buf[p + 1] = r5;
-        buf[P_NPINS] = n + 1;
+        var n = nPins();
+        var o = _find(ex, P_PINS, 2, n);
+        var r5 = sec / 5;
+        if (o == P_PINS + n * 2) {
+            if (n == MAX_PINS) { return false; }
+            buf[P_NPINS] = n + 1;
+            buf[o] = ex;
+        } else if ((buf[o + 1] & 0xFF) == r5) {
+            return false;
+        }
+        buf[o + 1] = r5;
         return true;
     }
 
     // 웜업 고정 핀: kgX10 | (reps << 16), 없으면 0.
     function warmPin(ex as Number) as Number {
         var n = buf[P_NWARM] & 0xFF;
-        for (var k = 0; k < n; k++) {
-            var o = P_WARM + k * 4;
-            if ((buf[o] & 0xFF) == ex) {
-                return Bytes.u16(buf, o + 1) | ((buf[o + 3] & 0xFF) << 16);
-            }
-        }
-        return 0;
+        var o = _find(ex, P_WARM, 4, n);
+        return o == P_WARM + n * 4 ? 0 : Bytes.u16(buf, o + 1) | ((buf[o + 3] & 0xFF) << 16);
     }
 
     // 멱등: 같은 값이면 false. 가득 차면 거절 (교체 정책 없음, ≤16종목).
@@ -130,20 +122,14 @@ module ProfileStore {
             return false;
         }
         var n = buf[P_NWARM] & 0xFF;
-        var k = 0;
-        while (k < n && (buf[P_WARM + k * 4] & 0xFF) != ex) {
-            k++;
+        var o = _find(ex, P_WARM, 4, n);
+        if (o == LEN) { return false; }
+        if (o == P_WARM + n * 4) {
+            buf[P_NWARM] = n + 1;
+            buf[o] = ex;
         }
-        if (k >= MAX_WARM) {
-            return false;
-        }
-        var o = P_WARM + k * 4;
-        buf[o] = ex;
         Bytes.put16(buf, o + 1, kg);
         buf[o + 3] = reps;
-        if (k == n) {
-            buf[P_NWARM] = n + 1;
-        }
         return true;
     }
 
@@ -179,27 +165,24 @@ module ProfileStore {
         if ((b[P_NPINS] & 0xFF) > MAX_PINS || (b[P_STRATEGY] & 0xFF) > ANCHOR_OFF || (b[P_NWARM] & 0xFF) > MAX_WARM) {
             return SessionStore.V_BOUNDS;
         }
-        var seen = new [255]b;
+        var seen = new [64]b;
         var nw = Bytes.u8(b, P_NWARM);
         for (var w = 0; w < nw; w++) {
             var o = P_WARM + w * 4;
             var wx = Bytes.u8(b, o);
             var wk = Bytes.u16(b, o + 1);
             var wr = Bytes.u8(b, o + 3);
-            if (wx == NO_IDX || seen[wx] != 0 || wk == 0 || wk == KG_UNSET || wr < 1 || wr > REPS_MAX) {
+            if (wx == NO_IDX || Bytes.seenSet(seen, wx) || wk == 0 || wk == KG_UNSET || wr < 1 || wr > REPS_MAX) {
                 return SessionStore.V_BOUNDS;
             }
-            seen[wx] = 1;
         }
-        seen = new [255]b;
         var n = Bytes.u8(b, P_NPINS);
         for (var i = 0; i < n; i++) {
             var ex = Bytes.u8(b, P_PINS + i * 2);
             var sec = Bytes.u8(b, P_PINS + i * 2 + 1) * 5;
-            if (ex == NO_IDX || seen[ex] != 0 || sec < PIN_MIN_SEC || sec > PIN_MAX_SEC || sec % PIN_STEP_SEC != 0) {
+            if (ex == NO_IDX || Bytes.seenSet(seen, ex + 256) || !validPin(sec)) {
                 return SessionStore.V_BOUNDS;
             }
-            seen[ex] = 1;
         }
         return SessionStore.V_OK;
     }

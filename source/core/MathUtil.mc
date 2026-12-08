@@ -11,10 +11,6 @@ module MathUtil {
         return (a > b) ? a : b;
     }
 
-    function iAbs(a as Number) as Number {
-        return (a < 0) ? -a : a;
-    }
-
     function iClamp(v as Number, lo as Number, hi as Number) as Number {
         if (v < lo) {
             return lo;

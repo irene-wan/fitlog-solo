@@ -15,34 +15,36 @@ KNOWN_BUGGY = "e1a6f9018b0c2f7552e25a41b7a6e621e4322bda6916bfd7177e9f7538c385c8"
 TIMEOUT = 180
 MAX_ATTEMPTS = 3
 CANARY = "intentionalCanaryFailure"
-# The FR55 128KB limit splits the roster into two PRGs: test.jungle runs :suiteA, test-b.jungle runs :suiteB.
-# canary.jungle runs :suiteB plus the canary.
+# Three FR55 PRGs keep each foreground within its regression budget.
 SUITES = {
     ":suiteA": frozenset("""
 crcVector integerPatterns sparseCatalog cycleStepsAndMinStep unsetAndOffGrid warmupSpecs
-dispatcherHomeToWorkout firstSetAndPreparation restOvertimeAndSleep restPinElapsed
-timedEarlyAndCorrection gatesAndUndoBoost reorderPinAndRestOwner capacityAndInsertion
-timedResumeExcludesDowntime endExerciseAndFallbackMenu vibrationAndSilentLastSet
-repeatedFinalUndo randomizedInvariants snapshotAndSingleRearm lazyRearmOnLaterDue wrapAndDelayedTick
-workRepsKeepRecommendation
+firstSetAndPreparation restOvertimeAndSleep restPinElapsed timedEarlyAndCorrection gatesAndUndoBoost
+reorderPinAndRestOwner timedResumeExcludesDowntime endExerciseAndFallbackMenu repeatedFinalUndo randomizedInvariants
+snapshotAndSingleRearm lazyRearmOnLaterDue wrapAndDelayedTick epleyVectorsAndAnchor
 """.split()),
     ":suiteB": frozenset("""
-decisionTable epleyVectorsAndAnchor warmupAndHistoryIsolation warmupPinAndCancel
 sessionValidation sha256Seal schemaMigration abDamageAndDiscard historyWidths
 finishPowerLossBoundaries pinIntentAndProfileRecovery profileWarmPins thirtyCheckpointRestarts debounceAndRetry
-warmupOnlyFinishKeepsHistory finishSurvivesProfileFaults
+warmupOnlyFinishKeepsHistory finishSurvivesProfileFaults capacityAndInsertion planBlocksUnreadableHistory
+unknownRestRemainsAsleep decisionTable warmupAndHistoryIsolation warmupPinAndCancel
+""".split()),
+    ":suiteC": frozenset("""
 reservedAndHoldAlternatives rawGuardsAndDuplicate fr55HoldBackWithoutRelease lateReleaseNoDuplicate
 startFiresOnSelectImmediately coalescedFrameNoFitAndSaveYield stepCycleAndWorkMinStep
 pressPreviewConfirmOnBehavior holdUpRollsBackThenMenu backPreviewNoSaveAndHideRollback
+dispatcherHomeToWorkout vibrationAndSilentLastSet workRepsKeepRecommendation unsetWorkWeightPreview
+opposingDirectionBeforeHoldUp profileCancelsNoOpInput restPinCancelsExpiryPulses
 """.split()),
 }
-EXPECTED = SUITES[":suiteA"] | SUITES[":suiteB"]
-# mode → (suite tag, artifact name, includes canary)
+EXPECTED = frozenset().union(*SUITES.values())
+# mode → (suite tag, artifact name)
 RUNS = {
-    "test": (":suiteA", "FITSOLO2T.prg", False),
-    "test-b": (":suiteB", "FITSOLO2TB.prg", False),
-    "canary": (":suiteB", "FITSOLO2C.prg", True),
+    "test": (":suiteA", "FITSOLO2T.prg"),
+    "test-b": (":suiteB", "FITSOLO2TB.prg"),
+    "test-c": (":suiteC", "FITSOLO2TC.prg"),
 }
+CANARY_PRG = "FITSOLO2C.prg"
 
 TEST = re.compile(r"\(([^()]+)\)\s*function\s+(\w+)\s*\(")
 ROW = re.compile(r"^\s*(?:[A-Za-z_]\w*\.)*(\w+)\s+(PASS|FAIL|ERROR)\s*$")
@@ -170,10 +172,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--canary", action="store_true")
     args = parser.parse_args()
-    modes = ["canary"] if args.canary else ["test", "test-b"]
+    modes = ["canary"] if args.canary else list(RUNS)
     mode = modes[0]
     try:
-        everything = annotated_tests(":suiteA", False) + annotated_tests(":suiteB", False)
+        everything = [name for suite in SUITES for name in annotated_tests(suite, False)]
         if len(everything) != len(EXPECTED) or set(everything) != EXPECTED:
             raise ValueError("Test annotations differ from the fixed regression roster")
         sdk_path = Path.home() / "Library/Application Support/Garmin/ConnectIQ/current-sdk.cfg"
@@ -181,8 +183,9 @@ def main():
         with (sdk / "bin/monkeybrains.jar").open("rb") as jar:
             digest = hashlib.file_digest(jar, "sha256").hexdigest()
         for mode in modes:
-            suite, prg, canary = RUNS[mode]
-            regular = SUITES[suite]
+            canary = mode == "canary"
+            suite, prg = (None, CANARY_PRG) if canary else RUNS[mode]
+            regular = frozenset() if canary else SUITES[suite]
             names = annotated_tests(suite, canary)
             if set(names) != regular | ({CANARY} if canary else set()):
                 raise ValueError(f"{suite} annotations differ from its roster")
@@ -192,7 +195,7 @@ def main():
             print(output, end="" if output.endswith("\n") else "\n")
             verify(output, code, digest, regular, canary)
             if canary:
-                print(f"Canary detected: {CANARY}; all {len(regular)} {suite} tests passed.")
+                print(f"Canary detected: {CANARY} failed as expected.")
             else:
                 if code == 1:
                     print("Accepted the SDK 9.3.0 exit-code bug after verifying every result and the exact jar SHA-256.")

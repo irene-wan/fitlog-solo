@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FITLOG Solo v2 — FR55 (208×208 8색 MIP) Visual UI Spec v3 Review Tool</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #141923;
+    --panel-2: #1b2230;
+    --border: #283246;
+    --text: #e8eef7;
+    --muted: #8b98b0;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --yellow: #facc15;
+    --red: #ef4444;
+    --magenta: #e879f9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px 20px 36px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "NanumGothic", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+  }
+  header {
+    max-width: 1420px;
+    margin: 0 auto 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  header h1 span { color: var(--accent); }
+  .subtitle { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .palette-strip {
+    display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted);
+    background: var(--panel); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+  }
+  .swatch { width: 13px; height: 13px; border-radius: 2px; border: 1px solid #4b5563; display: inline-block; }
+  .mode-switch {
+    display: inline-flex; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px; gap: 3px;
+  }
+  .mode-btn {
+    border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
+    padding: 6px 12px; border-radius: 6px; cursor: pointer;
+  }
+  .mode-btn.active { background: #1e3a5f; color: #fff; }
+
+  .wrap { max-width: 1420px; margin: 0 auto; }
+
+  /* Screen Family Tabs */
+  .tabs-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
+  }
+  .tab-btn {
+    border: 1px solid #2e394f; background: var(--panel-2); color: #cbd5e1;
+    font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 8px; cursor: pointer;
+    transition: all 0.12s;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: #fff; }
+  .tab-btn.active { background: #12334b; border-color: var(--accent); color: #fff; }
+  .tab-btn .tag {
+    display: inline-block; font-size: 10px; padding: 1px 4px; border-radius: 4px; margin-left: 4px;
+    background: #0f172a; color: var(--muted); font-family: ui-monospace, Menlo, monospace;
+  }
+  .tab-btn.active .tag { background: #0ea5e9; color: #000; font-weight: 800; }
+
+  /* Sub-state Pills + Global Toggles */
+  .sub-bar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 12px;
+  }
+  .sub-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sub-pill {
+    border: 1px solid #334155; background: #1a2130; color: #cbd5e1;
+    font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .sub-pill:hover { border-color: var(--yellow); color: #fff; }
+  .sub-pill.active { background: #2c2612; border-color: var(--yellow); color: #fde047; }
+  .sub-pill.stress { border-color: #7f1d1d; color: #fca5a5; }
+  .sub-pill.stress.active { background: #450a0a; border-color: var(--red); color: #fff; }
+
+  .toggles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chk-pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600;
+    background: #1a2130; border: 1px solid #334155; border-radius: 999px; padding: 4px 10px;
+    cursor: pointer; user-select: none; color: #dbe5f3;
+  }
+  .chk-pill input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+  .chk-pill.hr-on { border-color: var(--red); background: #3b1218; color: #fecaca; }
+
+  /* Main Inspection Stage */
+  .inspect-grid {
+    display: grid;
+    grid-template-columns: minmax(760px, 1.35fr) minmax(350px, 0.85fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1180px) { .inspect-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 13px; font-weight: 800; color: var(--accent);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Side-by-side 2x and 1:1 watches */
+  .watches-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 26px;
+    padding: 12px 6px 8px;
+  }
+  .watch-unit { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .watch-caption {
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+    background: #0e131b; border: 1px solid var(--border); padding: 3px 10px; border-radius: 999px;
+  }
+  .watch-caption strong { color: var(--text); }
+
+  .watch-shell {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 26px 88px;
+  }
+  .watch-shell.actual { padding: 14px; }
+
+  .bezel {
+    position: relative; border-radius: 50%;
+    background: radial-gradient(circle at 30% 22%, #3a4252 0%, #1d222b 58%, #0e1117 100%);
+    padding: 18px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.14), inset 0 -3px 8px rgba(0,0,0,0.75);
+    border: 2px solid #40495b;
+  }
+  .bezel.small { padding: 12px; }
+  .bezel-ring-mark {
+    position: absolute; inset: 5px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.08);
+    pointer-events: none;
+  }
+  .screen-frame {
+    position: relative; border-radius: 50%; overflow: hidden; background: #000;
+    box-shadow: inset 0 0 0 2px #050505;
+  }
+  .screen-frame canvas {
+    display: block; image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  .screen-frame .overlay-cv {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .screen-frame.mip-daylight::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.01) 45%, rgba(0,0,0,0.08) 100%);
+    mix-blend-mode: screen;
+  }
+
+  /* Physical FR55 5-Button Labels */
+  .hw-btn {
+    position: absolute; font-size: 11px; font-weight: 800; padding: 6px 8px; border-radius: 8px;
+    border: 1px solid #455068; background: #1d2433; color: #f8fafc; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.45); text-align: center; min-width: 82px; user-select: none;
+    transition: transform 0.06s, border-color 0.1s;
+  }
+  .hw-btn:active { transform: scale(0.95); }
+  .hw-btn small { display: block; font-size: 9.5px; font-weight: 600; color: #94a3b8; margin-top: 1px; }
+  .hw-btn.b-light { left: 0; top: 16%; opacity: 0.48; border-style: dashed; cursor: not-allowed; }
+  .hw-btn.b-up { left: -6px; top: 47%; transform: translateY(-50%); border-color: var(--accent); }
+  .hw-btn.b-down { left: 0; top: 75%; border-color: #64748b; }
+  .hw-btn.b-down small { color: #f87171; }
+  .hw-btn.b-start { right: -2px; top: 23%; border-color: var(--green); background: #102a1c; }
+  .hw-btn.b-back { right: -2px; top: 71%; border-color: var(--yellow); background: #2c2410; }
+
+  .quick-bar {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 10px;
+    padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .qbtn {
+    border: 1px solid #354158; background: #1a2130; color: var(--text); font-size: 11.5px; font-weight: 700;
+    padding: 5px 10px; border-radius: 7px; cursor: pointer;
+  }
+  .qbtn:hover { border-color: var(--accent); }
+  .qbtn.yel { border-color: var(--yellow); color: #fde047; }
+  .qbtn.mag { border-color: var(--magenta); color: #f5d0fe; }
+
+  /* Dc Budget Meter */
+  .pass-badge {
+    font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; letter-spacing: 0.4px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .pass-badge.pass { background: #14532d; color: #4ade80; border: 1px solid #22c55e; }
+  .pass-badge.fail { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+
+  .budget-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .meter-row { display: flex; flex-direction: column; gap: 3px; }
+  .meter-head {
+    display: flex; justify-content: space-between; font-size: 11.5px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .meter-head .k { color: var(--muted); font-family: inherit; font-weight: 600; }
+  .meter-head .v { font-weight: 800; }
+  .meter-head .v.ok { color: #4ade80; }
+  .meter-head .v.warn { color: #fde047; }
+  .meter-head .v.bad { color: #f87171; }
+  .meter-track { height: 7px; background: #0c1018; border-radius: 99px; overflow: hidden; border: 1px solid #232c3d; }
+  .meter-fill { height: 100%; border-radius: 99px; transition: width 0.15s; }
+
+  .font-pills {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;
+  }
+  .fpill {
+    background: #0e131c; border: 1px solid #242e42; border-radius: 8px; padding: 6px 8px; text-align: center;
+  }
+  .fpill .fl { font-size: 10px; color: var(--muted); }
+  .fpill .fv { font-size: 12.5px; font-weight: 800; font-family: ui-monospace, Menlo, monospace; margin-top: 2px; }
+
+  .spec-note {
+    background: #0e131c; border: 1px solid #242e42; border-radius: 9px; padding: 9px 11px;
+    font-size: 11.5px; color: #cbd5e1; margin-bottom: 12px;
+  }
+  .spec-note strong { color: var(--yellow); }
+
+  .trace-box {
+    background: #090c12; border: 1px solid #222b3d; border-radius: 8px; padding: 8px 10px;
+    max-height: 220px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; color: #9fb2cc; line-height: 1.5;
+  }
+  .trace-line { border-bottom: 1px dotted #192130; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trace-line .idx { color: #475569; display: inline-block; width: 22px; }
+  .trace-line .op { color: #38bdf8; font-weight: 700; }
+  .trace-line .draw { color: #4ade80; font-weight: 700; }
+
+  /* Overview Grid Mode */
+  .overview-summary {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    background: #0f2419; border: 1px solid #22c55e; border-radius: 12px; padding: 10px 14px;
+    margin-bottom: 14px; font-size: 13px; font-weight: 700; color: #bbf7d0;
+  }
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(254px, 1fr));
+    gap: 14px;
+  }
+  .ov-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer;
+    transition: border-color 0.12s, transform 0.12s;
+  }
+  .ov-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .ov-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .ov-title { font-size: 12px; font-weight: 800; color: var(--text); }
+  .ov-sub { font-size: 10.5px; color: var(--muted); width: 100%; text-align: left; margin-top: -5px; }
+  .ov-metrics {
+    width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 10px; color: #94a3b8;
+    background: #0d1119; border: 1px solid #222b3d; border-radius: 7px; padding: 5px 7px;
+    display: flex; justify-content: space-between;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>FITLOG Solo v2 — <span>FR55 208×208 8색 MIP</span> 시각 디자인 명세 v3</h1>
+    <p class="subtitle">Zero-Overlap · 원형 Safe-8 여백(≥8px) · 8색 순수 양자화 · 실시간 Dc 예산 계측기(활성 ≤24 / 목록 ≤18) · HOLD START 제거</p>
+  </div>
+  <div class="top-right">
+    <div class="palette-strip" title="FR55 하드웨어 8색 팔레트 (회색·알파 없음)">
+      <span>FR55 8색:</span>
+      <span class="swatch" style="background:#000000" title="BLACK #000000"></span>
+      <span class="swatch" style="background:#FFFFFF" title="WHITE #FFFFFF"></span>
+      <span class="swatch" style="background:#FF0000" title="RED #FF0000"></span>
+      <span class="swatch" style="background:#00FF00" title="GREEN #00FF00"></span>
+      <span class="swatch" style="background:#0000FF" title="BLUE #0000FF"></span>
+      <span class="swatch" style="background:#FFFF00" title="YELLOW #FFFF00"></span>
+      <span class="swatch" style="background:#00FFFF" title="CYAN #00FFFF"></span>
+      <span class="swatch" style="background:#FF00FF" title="MAGENTA #FF00FF"></span>
+    </div>
+    <div class="mode-switch">
+      <button id="btnModeInspect" class="mode-btn active" onclick="setViewMode('inspect')">🔍 정밀 검수 (1:1 + 2×)</button>
+      <button id="btnModeGrid" class="mode-btn" onclick="setViewMode('grid')">⊞ 전체 화면 그리드 (Sign-off)</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- INSPECT MODE -->
+  <div id="viewInspect">
+    <div class="tabs-bar" id="familyTabs"></div>
+
+    <div class="sub-bar">
+      <div class="sub-pills" id="subPills"></div>
+      <div class="toggles">
+        <label class="chk-pill" id="lblSafeZone">
+          <input type="checkbox" id="chkSafeZone" onchange="renderCurrent()" />
+          📐 Safe Zone (8px)
+        </label>
+        <label class="chk-pill">
+          <input type="checkbox" id="chkQuant" checked onchange="renderCurrent()" />
+          🎛️ 8색 MIP 양자화
+        </label>
+        <label class="chk-pill">
+          <input type="checkbox" id="chkDaylight" onchange="renderCurrent()" />
+          ☀️ 반사형 MIP
+        </label>
+        <label class="chk-pill" id="lblHighHr">
+          <input type="checkbox" id="chkHighHr" onchange="toggleHrOverride()" />
+          ❤️ 고심박 (HR 172)
+        </label>
+      </div>
+    </div>
+
+    <div class="inspect-grid">
+      <!-- Left: Watches 2x + 1:1 -->
+      <section class="card">
+        <h2>
+          <span id="stageTitle">SCR_PREP — 운동 전 무게 준비</span>
+          <span style="font-size:11px; color:var(--muted); font-weight:600;">물리 버튼 클릭으로 실시간 조작 가능</span>
+        </h2>
+
+        <div class="watches-row">
+          <!-- 2x Inspection View (416px) -->
+          <div class="watch-unit">
+            <div class="watch-caption"><strong>2× 정밀 검수</strong> (416 × 416 px)</div>
+            <div class="watch-shell">
+              <button class="hw-btn b-light" title="FR55 OS 독점 (앱 미전달)">LIGHT<small>OS 독점</small></button>
+              <button class="hw-btn b-up" onclick="pressHw('UP')">UP<small>HOLD=설정</small></button>
+              <button class="hw-btn b-down" onclick="pressHw('DOWN')">DOWN<small>HOLD=음악✕</small></button>
+              <button class="hw-btn b-start" onclick="pressHw('START')">START<small>진입/완료</small></button>
+              <button class="hw-btn b-back" onclick="pressHw('BACK')">BACK<small>HOLD=종목</small></button>
+              <div class="bezel">
+                <div class="bezel-ring-mark"></div>
+                <div class="screen-frame" id="frame2x" style="width:416px;height:416px;">
+                  <canvas id="cv2x" width="208" height="208" style="width:416px;height:416px;"></canvas>
+                  <canvas id="ov2x" class="overlay-cv" width="416" height="416" style="width:416px;height:416px;"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1:1 Actual Watch Size (208px) -->
+          <div class="watch-unit">
+            <div class="watch-caption"><strong>1:1 실제 워치 크기</strong> (208 × 208 px)</div>
+            <div class="watch-shell actual">
+              <div class="bezel small">
+                <div class="bezel-ring-mark"></div>
+                <div class="screen-frame" id="frame1x" style="width:208px;height:208px;">
+                  <canvas id="cv1x" width="208" height="208" style="width:208px;height:208px;"></canvas>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:11px; color:var(--muted); text-align:center; max-width:230px;">
+              FR55 실제 1.04″ 반사형 MIP 시인성 확인용<br/>
+              <span style="color:#64748b;">(No Gray · No Alpha · No BufferedBitmap)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-bar">
+          <button class="qbtn" onclick="pressHw('UP')">▲ UP (값+/위)</button>
+          <button class="qbtn" onclick="pressHw('DOWN')">▼ DOWN (값-/아래)</button>
+          <button class="qbtn" onclick="pressHw('START')">▶ START (확인/진입)</button>
+          <button class="qbtn yel" onclick="pressHw('BACK')">↺ BACK (단위/무게↔회)</button>
+          <button class="qbtn" onclick="jumpFamily('settings')">☰ HOLD UP (설정)</button>
+          <button class="qbtn mag" onclick="jumpFamily('switch')">↕ HOLD BACK (종목 전환)</button>
+        </div>
+      </section>
+
+      <!-- Right: Live Instrumented Dc Budget Meter & Trace -->
+      <section class="card">
+        <h2>
+          <span>실시간 Dc 예산 계측기 <small id="budgetKindLbl" style="color:var(--muted);font-weight:600;"></small></span>
+          <span id="passBadge" class="pass-badge pass">PASS</span>
+        </h2>
+
+        <div class="budget-list" id="budgetMeters"></div>
+
+        <div class="font-pills" id="fontPills"></div>
+
+        <div class="spec-note" id="specNote"></div>
+
+        <h2 style="margin-top:4px;">
+          <span>실행된 Monkey C Dc 호출 트레이스</span>
+          <span id="clearanceSummary" style="font-size:11px; color:#4ade80; font-family:ui-monospace,Menlo,monospace;"></span>
+        </h2>
+        <div class="trace-box" id="traceBox"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- OVERVIEW GRID MODE -->
+  <div id="viewGrid" class="hidden">
+    <div class="overview-summary" id="overviewSummary"></div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+ * FITLOG Solo v2 — FR55 208x208 8-Color MIP Design Spec v3 Renderer
+ * Strict Hardware Palette + CFT-Calibrated Metrics + Live Dc Instrumentation
+ * ============================================================================ */
+
+const PAL = {
+  BLACK:   '#000000',
+  WHITE:   '#FFFFFF',
+  RED:     '#FF0000',
+  GREEN:   '#00FF00',
+  BLUE:    '#0000FF',
+  YELLOW:  '#FFFF00',
+  CYAN:    '#00FFFF',
+  MAGENTA: '#FF00FF'
+};
+
+const PAL_RGB = [
+  [0, 0, 0], [255, 255, 255], [255, 0, 0], [0, 255, 0],
+  [0, 0, 255], [255, 255, 0], [0, 255, 255], [255, 0, 255]
+];
+
+const PAL_NAME = {
+  '#000000': 'BLACK', '#FFFFFF': 'WHITE', '#FF0000': 'RED', '#00FF00': 'GREEN',
+  '#0000FF': 'BLUE', '#FFFF00': 'YELLOW', '#00FFFF': 'CYAN', '#FF00FF': 'MAGENTA'
+};
+
+// Exact FR55 apac_kor CFT font specs (decoded from SDK Fonts/*.cft)
+const FONTS = {
+  XTINY: {
+    name: 'FONT_XTINY',
+    css: '700 14.5px "NanumGothic", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif',
+    h: 19, inkH: 14, korW: 14, digW: 9
+  },
+  TINY: {
+    name: 'FONT_TINY',
+    css: '800 16.5px "NanumGothic", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif',
+    h: 21, inkH: 16, korW: 16, digW: 10
+  },
+  NUM_MED: {
+    name: 'FONT_NUMBER_MEDIUM',
+    css: '900 48px "Roboto", "Arial Black", "Helvetica Neue", sans-serif',
+    h: 44, inkH: 44, digW: 35, dotW: 18, slashW: 21
+  }
+};
+
+function hasKorean(str) {
+  return /[\uAC00-\uD7A3\u3131-\u318E]/.test(str);
+}
+
+// Exact CFT pixel width calculator (100% matching docs/15 .cft binary extraction)
+function cftWidth(str, fontKey) {
+  if (!str) return 0;
+  let w = 0;
+  if (fontKey === 'NUM_MED') {
+    for (const ch of str) {
+      if (ch >= '0' && ch <= '9') w += 35;
+      else if (ch === '.' || ch === ':') w += 18;
+      else if (ch === '/') w += 21;
+      else if (ch === '-') w += 27;
+      else if (ch === '+') w += 32;
+      else if (ch === ' ') w += 15;
+      else w += 35;
+    }
+    return w;
+  }
+  const tiny = (fontKey === 'TINY');
+  for (const ch of str) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0xAC00 && cp <= 0xD7A3) w += tiny ? 16 : 14;
+    else if (ch >= '0' && ch <= '9') w += tiny ? 10 : 9;
+    else if (ch === ' ' || ch === '.') w += tiny ? 5 : 4;
+    else if (ch === ':' || ch === '-' || ch === '/' || ch === '(' || ch === ')' || ch === '[' || ch === ']') w += tiny ? 6 : 5;
+    else if (ch === 'x') w += tiny ? 8 : 7;
+    else if (ch === 'k' || ch === '>') w += tiny ? 9 : 8;
+    else if (ch === 'g' || ch === 'R' || ch === '*') w += tiny ? 10 : 9;
+    else if (ch === '+') w += tiny ? 11 : 10;
+    else if (ch === 'H' || ch === 'W' || ch === 'M') w += tiny ? 12 : 11;
+    else if (ch >= 'A' && ch <= 'Z') w += tiny ? 11 : 10;
+    else w += tiny ? 9 : 8;
+  }
+  return w;
+}
+
+// TextCache.fit emulation using ASCII ".." (never missing "…")
+function fitText(str, fontKey, maxW) {
+  if (cftWidth(str, fontKey) <= maxW) return str;
+  const dotsW = cftWidth('..', fontKey);
+  let out = '';
+  for (const ch of str) {
+    if (cftWidth(out + ch, fontKey) + dotsW > maxW) break;
+    out += ch;
+  }
+  return out.trimEnd() + '..';
+}
+
+// O(1) Monkey C splitX helper (docs/15 §1-2)
+function calcSplitX(numStr, unitStr) {
+  const dots = numStr.includes('.') ? 1 : 0;
+  const nw = (numStr.length - dots) * 35 + dots * 18;
+  const uw = (unitStr === 'kg') ? 17 : 14;
+  return nw >= 145 ? 174 : Math.round(104 + (nw - uw - 3) / 2);
+}
+
+function chordHalf(y, R = 104) {
+  const dy = y - 104;
+  return Math.abs(dy) >= R ? 0 : Math.sqrt(R * R - dy * dy);
+}
+
+/* ============================================================================
+ * Instrumented FR55Dc — Counts EVERY Monkey C dc.* call honestly on draw!
+ * ============================================================================ */
+class FR55Dc {
+  constructor(ctx, isActiveScreen) {
+    this.ctx = ctx;
+    this.isActive = isActiveScreen;
+    this.caps = isActiveScreen
+      ? { dc: 24, draws: 16, text: 7, rect: 3, arc: 1, tiny: 1, korXtiny: 4, num: 1 }
+      : { dc: 18, draws: 11, text: 6, rect: 2, arc: 0, tiny: 1, korXtiny: 4, num: 1 };
+    this.fg = PAL.WHITE;
+    this.bg = PAL.BLACK;
+    this.penW = 1;
+    this.counts = { dc: 0, draws: 0, clear: 0, text: 0, rect: 0, arc: 0, tiny: 0, korXtiny: 0, num: 0 };
+    this.trace = [];
+    this.boxes = []; // recorded visual boxes for Safe Zone overlay & min-margin verification
+    this.hasArc = false;
+  }
+
+  _log(op, detail, isDraw = false) {
+    this.counts.dc++;
+    if (isDraw) this.counts.draws++;
+    this.trace.push({ idx: this.counts.dc, op, detail, isDraw });
+  }
+
+  setColor(fg, bg = 'T') {
+    this.fg = fg;
+    if (bg !== 'T') this.bg = bg;
+    this._log('setColor', `${PAL_NAME[fg] || fg}, ${bg === 'T' ? 'TRANSPARENT' : (PAL_NAME[bg] || bg)}`, false);
+  }
+
+  setPenWidth(w) {
+    this.penW = w;
+    this._log('setPenWidth', `${w}`, false);
+  }
+
+  clear() {
+    this.counts.clear++;
+    this._log('clear', `bg=${PAL_NAME[this.bg] || this.bg}`, true);
+    this.ctx.fillStyle = this.bg;
+    this.ctx.fillRect(0, 0, 208, 208);
+  }
+
+  fillRectangle(x, y, w, h) {
+    this.counts.rect++;
+    this._log('fillRectangle', `x=${x}, y=${y}, w=${w}, h=${h} [${PAL_NAME[this.fg]}]`, true);
+    this.ctx.fillStyle = this.fg;
+    this.ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    this.boxes.push({ kind: 'rect', x1: x, y1: y, x2: x + w, y2: y + h, label: `R(${w}x${h})` });
+  }
+
+  drawCircle(cx, cy, r) {
+    this.counts.arc++;
+    this.hasArc = true;
+    this._log('drawCircle', `cx=${cx}, cy=${cy}, r=${r}, w=${this.penW} [${PAL_NAME[this.fg]}]`, true);
+    this.ctx.strokeStyle = this.fg;
+    this.ctx.lineWidth = this.penW;
+    this.ctx.beginPath();
+    this.ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    this.ctx.stroke();
+  }
+
+  drawArc(cx, cy, r, sweepDeg) {
+    this.counts.arc++;
+    this.hasArc = true;
+    this._log('drawArc', `cx=${cx}, cy=${cy}, r=${r}, sweep=${sweepDeg}deg [${PAL_NAME[this.fg]}]`, true);
+    this.ctx.strokeStyle = this.fg;
+    this.ctx.lineWidth = this.penW;
+    const startRad = -Math.PI / 2;
+    const endRad = startRad + (Math.max(1, Math.min(360, sweepDeg)) * Math.PI) / 180;
+    this.ctx.beginPath();
+    this.ctx.arc(cx, cy, r, startRad, endRad, false);
+    this.ctx.stroke();
+  }
+
+  drawText(x, y, fontKey, str, justify = 'C') {
+    if (!str || str.length === 0) return;
+    this.counts.text++;
+    if (fontKey === 'TINY') this.counts.tiny++;
+    else if (fontKey === 'NUM_MED') this.counts.num++;
+    else if (fontKey === 'XTINY' && hasKorean(str)) this.counts.korXtiny++;
+
+    this._log('drawText', `(${x},${y}) ${FONTS[fontKey].name} "${str}" [${justify}]`, true);
+
+    const f = FONTS[fontKey];
+    const targetW = cftWidth(str, fontKey);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = this.fg;
+    ctx.font = f.css;
+
+    const isVC = justify.includes('VC');
+    const align = justify.startsWith('R') ? 'right' : (justify.startsWith('L') ? 'left' : 'center');
+    ctx.textAlign = align;
+    ctx.textBaseline = isVC ? 'middle' : 'top';
+
+    // Scale horizontally slightly if host browser font differs from exact FR55 .cft advance
+    const measured = ctx.measureText(str).width || targetW;
+    const sx = measured > 1 ? Math.min(1.06, Math.max(0.76, targetW / measured)) : 1.0;
+
+    const drawY = isVC ? y + (fontKey === 'NUM_MED' ? 2 : 1) : y + 2;
+    ctx.translate(x, drawY);
+    ctx.scale(sx, 1);
+    ctx.fillText(str, 0, 0);
+    ctx.restore();
+
+    // Record exact CFT bounding box for Safe-Zone verification
+    const x1 = align === 'center' ? x - targetW / 2 : (align === 'right' ? x - targetW : x);
+    const x2 = x1 + targetW;
+    const y1 = isVC ? y - f.h / 2 : y;
+    const y2 = y1 + f.h;
+    this.boxes.push({ kind: 'text', x1, y1, x2, y2, label: str });
+  }
+
+  evaluate() {
+    const c = this.counts, cap = this.caps;
+    let minBezelPad = 999;
+    let minArcPad = 999;
+    for (const b of this.boxes) {
+      for (const yy of [b.y1, b.y2]) {
+        const hw = chordHalf(yy, 104);
+        minBezelPad = Math.min(minBezelPad, b.x1 - (104 - hw), (104 + hw) - b.x2);
+        if (this.hasArc) {
+          const ahw = chordHalf(yy, 99.5);
+          minArcPad = Math.min(minArcPad, b.x1 - (104 - ahw), (104 + ahw) - b.x2);
+        }
+      }
+    }
+    const pass =
+      c.dc <= cap.dc &&
+      c.draws <= cap.draws &&
+      c.clear === 1 &&
+      c.text <= cap.text &&
+      c.rect <= cap.rect &&
+      c.arc <= cap.arc &&
+      c.tiny <= cap.tiny &&
+      c.korXtiny <= cap.korXtiny &&
+      c.num <= cap.num &&
+      minBezelPad >= 8.0 &&
+      (!this.hasArc || minArcPad >= 4.0);
+    return { pass, minBezelPad, minArcPad };
+  }
+}
+
+// Strict 8-color hardware MIP quantizer (eliminates ALL browser canvas anti-aliasing grays!)
+function quantize8ColorMIP(ctx) {
+  const img = ctx.getImageData(0, 0, 208, 208);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    // Snap each channel to 0 or 255 (exact 3-bit RGB cube = FR55 8 colors!)
+    d[i]     = r >= 128 ? 255 : 0;
+    d[i + 1] = g >= 128 ? 255 : 0;
+    d[i + 2] = b >= 128 ? 255 : 0;
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* ============================================================================
+ * Screen Rendering Functions — 1:1 with docs/15-V2-UI-VISUAL-SPEC.md
+ * ============================================================================ */
+
+function drawListTemplate(dc, cfg) {
+  // MainView clear
+  dc.setColor(PAL.WHITE, PAL.BLACK);
+  dc.clear();
+
+  const accent = cfg.accent || PAL.CYAN;
+  const headerCol = cfg.headerColor || accent;
+  const divCol = cfg.divColor || PAL.BLUE;
+
+  // Color-batched header + bar + selected title when same color!
+  dc.setColor(headerCol);
+  dc.drawText(104, 16, 'XTINY', fitText(cfg.header, 'XTINY', 90), 'C');
+
+  if (accent === headerCol) {
+    dc.fillRectangle(18, 74, 4, 46);
+    dc.drawText(104, 75, 'TINY', fitText(cfg.rowMid, 'TINY', 158), 'C');
+  } else {
+    dc.setColor(accent);
+    dc.fillRectangle(18, 74, 4, 46);
+    dc.drawText(104, 75, 'TINY', fitText(cfg.rowMid, 'TINY', 158), 'C');
+  }
+
+  // Divider
+  dc.setColor(divCol);
+  dc.fillRectangle(46, 38, 116, 2);
+
+  // Unselected rows batched in WHITE
+  if (cfg.rowUp || cfg.rowDown) {
+    dc.setColor(PAL.WHITE);
+    if (cfg.rowUp) dc.drawText(104, 46, 'XTINY', fitText(cfg.rowUp, 'XTINY', 150), 'C');
+    if (cfg.rowDown) dc.drawText(104, 130, 'XTINY', fitText(cfg.rowDown, 'XTINY', 150), 'C');
+  }
+
+  // Preview / Detail line
+  if (cfg.preview) {
+    dc.setColor(cfg.previewColor || PAL.YELLOW);
+    dc.drawText(104, 99, 'XTINY', fitText(cfg.preview, 'XTINY', 158), 'C');
+  }
+
+  // Footer (pure ASCII)
+  if (cfg.footer) {
+    dc.setColor(cfg.footerColor || PAL.GREEN);
+    dc.drawText(104, 168, 'XTINY', cfg.footer, 'C');
+  }
+}
+
+function drawValueEditor(dc, cfg) {
+  dc.setColor(PAL.WHITE, PAL.BLACK);
+  dc.clear();
+
+  dc.setColor(cfg.accent || PAL.YELLOW);
+  dc.drawText(104, 16, 'XTINY', cfg.header, 'C');
+  dc.fillRectangle(46, 38, 116, 2);
+  if (cfg.footer) dc.drawText(104, 166, 'XTINY', cfg.footer, 'C');
+
+  dc.setColor(PAL.WHITE);
+  dc.drawText(104, 44, 'XTINY', fitText(cfg.title, 'XTINY', 148), 'C');
+
+  dc.setColor(PAL.CYAN);
+  dc.drawText(104, 92, 'NUM_MED', cfg.value, 'C|VC');
+
+  dc.setColor(PAL.GREEN);
+  dc.drawText(104, 124, 'XTINY', cfg.detail, 'C');
+}
+
+function drawStepPill(dc, label, stepTier) {
+  if (!label) return;
+  const bg = stepTier === 2 ? PAL.YELLOW : (stepTier === 1 ? PAL.CYAN : PAL.BLUE);
+  const fg = stepTier === 0 ? PAL.WHITE : PAL.BLACK;
+  const pw = Math.max(64, cftWidth(label, 'XTINY') + 16);
+  dc.setColor(bg);
+  dc.fillRectangle(Math.round(104 - pw / 2), 169, pw, 19);
+  dc.setColor(fg);
+  dc.drawText(104, 178, 'XTINY', label, 'C|VC');
+}
+
+function drawPrepScreen(dc, s) {
+  dc.setColor(PAL.WHITE, PAL.BLACK);
+  dc.clear();
+
+  const hrOn = s.highHr > 0;
+  // B1: Top status pill
+  const b1Bg = hrOn ? PAL.RED : (s.warmup ? PAL.MAGENTA : PAL.YELLOW);
+  const b1Fg = hrOn ? PAL.WHITE : PAL.BLACK;
+  const b1Txt = hrOn ? `HR ${s.highHr}` : (s.warmup ? 'W1 웜업' : (s.bodyweight ? `횟수 ${s.setLabel}` : `중량 ${s.setLabel}`));
+  const b1Font = (hrOn || s.unset) ? 'XTINY' : 'TINY';
+  const b1W = hrOn ? 68 : Math.min(90, Math.max(76, cftWidth(b1Txt, b1Font) + 10));
+  dc.setColor(b1Bg);
+  dc.fillRectangle(Math.round(104 - b1W / 2), 17, b1W, 20);
+  dc.setColor(b1Fg);
+  dc.drawText(104, 27, b1Font, b1Txt, 'C|VC');
+
+  // WHITE batch: B2 title + B4 unit + B5 refLine
+  const titleStr = fitText(s.title, 'XTINY', 148);
+  const splitX = (!s.unset && s.unit) ? calcSplitX(s.value, s.unit) : 104;
+  dc.setColor(PAL.WHITE);
+  dc.drawText(104, 41, 'XTINY', titleStr, 'C');
+  if (!s.unset && s.unit) {
+    dc.drawText(splitX + 3, 95, 'XTINY', s.unit, 'L');
+  }
+  if (s.refLine) {
+    dc.drawText(104, 121, 'XTINY', s.refLine, 'C');
+  }
+
+  // B4 hero number (or 미설정)
+  dc.setColor(s.warmup ? PAL.MAGENTA : PAL.CYAN);
+  if (s.unset) {
+    dc.drawText(104, 92, 'TINY', '미설정', 'C|VC');
+  } else {
+    dc.drawText(s.unit ? splitX : 104, 92, 'NUM_MED', s.value, s.unit ? 'R|VC' : 'C|VC');
+  }
+
+  // B6 recommendation / deload
+  if (s.deload) {
+    dc.setColor(PAL.RED);
+    dc.fillRectangle(33, 144, 142, 19);
+    dc.setColor(PAL.WHITE);
+    dc.drawText(104, 153, 'XTINY', s.recLine, 'C|VC');
+  } else if (s.recLine) {
+    dc.setColor(s.warmup ? PAL.MAGENTA : (s.isEpley ? PAL.YELLOW : PAL.GREEN));
+    dc.drawText(104, 153, 'XTINY', s.recLine, 'C|VC');
+  }
+
+  // B7 step pill
+  if (!s.bodyweight && s.stepLabel) {
+    drawStepPill(dc, s.stepLabel, s.stepTier || 0);
+  }
+}
+
+function drawWorkScreen(dc, s) {
+  // White-inverted theme!
+  dc.setColor(PAL.BLACK, PAL.WHITE);
+  dc.clear();
+
+  const hrOn = s.highHr > 0;
+  const weightEdit = !!s.weightEdit;
+  const ringCol = hrOn ? PAL.RED : (s.warmup ? PAL.MAGENTA : (weightEdit ? PAL.BLUE : PAL.GREEN));
+
+  // B0 Outer ring (+ batch B1-R if same color!)
+  const b1Bg = hrOn ? PAL.RED : (s.warmup ? PAL.MAGENTA : (weightEdit ? PAL.BLUE : PAL.BLACK));
+  const b1Fg = (b1Bg === PAL.MAGENTA) ? PAL.BLACK : PAL.WHITE;
+  const b1Txt = hrOn ? `HR ${s.highHr}`
+    : (s.warmup ? '웜업 기록' : (weightEdit ? `무게 ${s.minStep}` : `기록 ${s.setLabel}`));
+  const b1Font = (hrOn || (weightEdit && s.unset)) ? 'XTINY' : 'TINY';
+  const b1W = hrOn ? 68 : Math.min(88, Math.max(76, cftWidth(b1Txt, b1Font) + 8));
+
+  dc.setColor(ringCol);
+  dc.setPenWidth(3);
+  dc.drawCircle(104, 104, 101);
+  if (b1Bg === ringCol) {
+    dc.fillRectangle(Math.round(104 - b1W / 2), 17, b1W, 20);
+  } else {
+    dc.setColor(b1Bg);
+    dc.fillRectangle(Math.round(104 - b1W / 2), 17, b1W, 20);
+  }
+  dc.setColor(b1Fg);
+  dc.drawText(104, 27, b1Font, b1Txt, 'C|VC');
+
+  // Exercise title (with prefix if HR alert took B1)
+  const rawTitle = hrOn
+    ? (weightEdit ? `${s.minStep} ${s.title}` : `${s.setLabel} ${s.title}`)
+    : s.title;
+  const titleStr = fitText(rawTitle, 'XTINY', 142);
+
+  if (weightEdit) {
+    // BLACK batch: title + refLine
+    dc.setColor(PAL.BLACK);
+    dc.drawText(104, 41, 'XTINY', titleStr, 'C');
+    if (s.refLine) dc.drawText(104, 121, 'XTINY', s.refLine, 'C');
+
+    // BLUE hero weight
+    dc.setColor(PAL.BLUE);
+    if (s.unset) {
+      dc.drawText(104, 92, 'TINY', '미설정', 'C|VC');
+    } else {
+      const splitX = calcSplitX(s.weightVal, 'kg');
+      dc.drawText(splitX, 92, 'NUM_MED', s.weightVal, 'R|VC');
+      dc.drawText(splitX + 3, 95, 'XTINY', 'kg', 'L');
+    }
+  } else {
+    // BLACK batch: title + hero reps + unit "회" + refLine (4 draws in ONE setColor!)
+    const splitX = calcSplitX(s.repsVal, '회');
+    dc.setColor(PAL.BLACK);
+    dc.drawText(104, 41, 'XTINY', titleStr, 'C');
+    dc.drawText(splitX, 92, 'NUM_MED', s.repsVal, 'R|VC');
+    dc.drawText(splitX + 3, 95, 'XTINY', '회', 'L');
+    if (s.refLine) dc.drawText(104, 121, 'XTINY', s.refLine, 'C');
+  }
+
+  // B6 Recommendation pill (ALWAYS filled on white bg!)
+  if (s.recLine) {
+    const pBg = s.deload ? PAL.RED : (s.warmup ? PAL.MAGENTA : (s.isEpley ? PAL.YELLOW : PAL.GREEN));
+    const pFg = s.deload ? PAL.WHITE : PAL.BLACK;
+    const pw = s.deload ? 142 : Math.min(142, Math.max(100, cftWidth(s.recLine, 'XTINY') + 16));
+    dc.setColor(pBg);
+    dc.fillRectangle(Math.round(104 - pw / 2), 144, pw, 19);
+    dc.setColor(pFg);
+    dc.drawText(104, 153, 'XTINY', s.recLine, 'C|VC');
+  }
+
+  // B7 Bottom BACK action pill
+  if (!s.bodyweight) {
+    if (weightEdit) {
+      const lbl = `${s.repsVal}회 복귀`;
+      const pw = Math.max(76, cftWidth(lbl, 'XTINY') + 16);
+      dc.setColor(PAL.YELLOW);
+      dc.fillRectangle(Math.round(104 - pw / 2), 169, pw, 19);
+      dc.setColor(PAL.BLACK);
+      dc.drawText(104, 178, 'XTINY', lbl, 'C|VC');
+    } else {
+      const lbl = s.unset ? '0kg' : `${s.weightVal}kg`; // Pure ASCII -> keeps Kor XTINY <= 4!
+      const pw = Math.max(68, cftWidth(lbl, 'XTINY') + 18);
+      dc.setColor(PAL.BLUE);
+      dc.fillRectangle(Math.round(104 - pw / 2), 169, pw, 19);
+      dc.setColor(PAL.WHITE);
+      dc.drawText(104, 178, 'XTINY', lbl, 'C|VC');
+    }
+  }
+}
+
+function drawRestScreen(dc, s) {
+  dc.setColor(PAL.WHITE, PAL.BLACK);
+  dc.clear();
+
+  const hrOn = s.highHr > 0;
+  const isOver = s.mode === 'overtime' || s.mode === 'sleep';
+  const arcCol = isOver ? PAL.GREEN : PAL.YELLOW;
+
+  // B0 Outer arc / full circle
+  dc.setColor(arcCol);
+  dc.setPenWidth(3);
+  if (isOver) {
+    dc.drawCircle(104, 104, 101);
+  } else {
+    dc.drawArc(104, 104, 101, s.arcDeg || 240);
+  }
+
+  // B1 Timer or Overtime/Sleep/HR Pill
+  if (hrOn) {
+    dc.setColor(PAL.RED);
+    dc.fillRectangle(70, 17, 68, 20);
+    dc.setColor(PAL.WHITE);
+    dc.drawText(104, 27, 'XTINY', `HR ${s.highHr}`, 'C|VC');
+  } else if (s.mode === 'countdown') {
+    // Already YELLOW! Zero extra setColor!
+    dc.drawText(104, 27, 'TINY', s.timerTxt, 'C|VC');
+  } else if (s.mode === 'overtime') {
+    const pillBg = s.overtimeRed ? PAL.RED : PAL.YELLOW;
+    const pillFg = s.overtimeRed ? PAL.WHITE : PAL.BLACK;
+    dc.setColor(pillBg);
+    dc.fillRectangle(68, 17, 72, 20);
+    dc.setColor(pillFg);
+    dc.drawText(104, 27, 'XTINY', s.timerTxt, 'C|VC');
+  } else { // sleep +15:00+
+    // Already GREEN! Zero extra setColor!
+    dc.fillRectangle(65, 17, 78, 20);
+    dc.setColor(PAL.BLACK);
+    dc.drawText(104, 27, 'XTINY', '+15:00+', 'C|VC');
+  }
+
+  // B2 Title (with live timer prefix when HR alert is on, or GREEN "다음> " on transition!)
+  const splitX = calcSplitX(s.value, s.unit || 'kg');
+  let b2Txt = s.nextEx ? `다음> ${s.title}` : `${s.setLabel} ${s.title}`;
+  if (hrOn) b2Txt = `${s.timerTxt} ${s.nextEx ? '다음> ' : ''}${s.title}`;
+  b2Txt = fitText(b2Txt, 'XTINY', 142);
+
+  if (hrOn) {
+    dc.setColor(PAL.YELLOW);
+    dc.drawText(104, 41, 'XTINY', b2Txt, 'C');
+    dc.setColor(PAL.WHITE);
+  } else if (s.nextEx) {
+    dc.setColor(PAL.GREEN);
+    dc.drawText(104, 41, 'XTINY', b2Txt, 'C');
+    dc.setColor(PAL.WHITE);
+  } else {
+    dc.setColor(PAL.WHITE);
+    dc.drawText(104, 41, 'XTINY', b2Txt, 'C');
+  }
+  // WHITE batch: unit + refLine
+  if (s.unit) dc.drawText(splitX + 3, 95, 'XTINY', s.unit, 'L');
+  if (s.refLine) dc.drawText(104, 121, 'XTINY', s.refLine, 'C');
+
+  // B4 Hero weight
+  dc.setColor(PAL.CYAN);
+  dc.drawText(s.unit ? splitX : 104, 92, 'NUM_MED', s.value, s.unit ? 'R|VC' : 'C|VC');
+
+  // B6 Rec / Deload
+  if (s.deload) {
+    dc.setColor(PAL.RED);
+    dc.fillRectangle(33, 144, 142, 19);
+    dc.setColor(PAL.WHITE);
+    dc.drawText(104, 153, 'XTINY', s.recLine, 'C|VC');
+  } else if (s.recLine) {
+    dc.setColor(s.isEpley ? PAL.YELLOW : PAL.GREEN);
+    dc.drawText(104, 153, 'XTINY', s.recLine, 'C|VC');
+  }
+
+  // B7 Step pill
+  if (s.stepLabel) {
+    drawStepPill(dc, s.stepLabel, s.stepTier || 0);
+  }
+}
+
+function drawTimedScreen(dc, s) {
+  dc.setColor(PAL.WHITE, PAL.BLACK);
+  dc.clear();
+
+  const hrOn = s.highHr > 0;
+  const st = s.phase; // PREP | RUNNING | PAUSED | DONE
+  const ringCol = st === 'RUNNING' ? PAL.CYAN : (st === 'PAUSED' ? PAL.YELLOW : (st === 'DONE' ? PAL.GREEN : null));
+  const pillBg = hrOn ? PAL.RED : (st === 'PREP' ? PAL.YELLOW : ringCol);
+  const pillFg = hrOn ? PAL.WHITE : PAL.BLACK;
+  const pillTxt = hrOn ? `HR ${s.highHr}`
+    : (st === 'PREP' ? `시간 ${s.setLabel}` : (st === 'RUNNING' ? `진행 ${s.setLabel}` : (st === 'PAUSED' ? '일시정지' : `완료 ${s.setLabel}`)));
+  const pillFont = hrOn ? 'XTINY' : 'TINY';
+  const pw = hrOn ? 68 : 76;
+
+  if (ringCol) {
+    dc.setColor(ringCol);
+    dc.setPenWidth(3);
+    if (st === 'DONE') dc.drawCircle(104, 104, 101);
+    else dc.drawArc(104, 104, 101, s.arcDeg || 225);
+    if (pillBg === ringCol) {
+      dc.fillRectangle(Math.round(104 - pw / 2), 17, pw, 20);
+    } else {
+      dc.setColor(pillBg);
+      dc.fillRectangle(Math.round(104 - pw / 2), 17, pw, 20);
+    }
+  } else {
+    dc.setColor(pillBg);
+    dc.fillRectangle(Math.round(104 - pw / 2), 17, pw, 20);
+  }
+  dc.setColor(pillFg);
+  dc.drawText(104, 27, pillFont, pillTxt, 'C|VC');
+
+  // WHITE batch: title + (hero if RUNNING) + (B5 if white)
+  const heroCol = st === 'PREP' ? PAL.CYAN : (st === 'RUNNING' ? PAL.WHITE : (st === 'PAUSED' ? PAL.YELLOW : PAL.GREEN));
+  const b5Col = st === 'RUNNING' ? PAL.CYAN : PAL.WHITE;
+  dc.setColor(PAL.WHITE);
+  dc.drawText(104, 41, 'XTINY', fitText(s.title, 'XTINY', 142), 'C');
+  if (heroCol === PAL.WHITE) dc.drawText(104, 92, 'NUM_MED', s.timeVal, 'C|VC');
+  if (b5Col === PAL.WHITE && s.line1) dc.drawText(104, 121, 'XTINY', s.line1, 'C');
+
+  if (heroCol !== PAL.WHITE) {
+    dc.setColor(heroCol);
+    dc.drawText(104, 92, 'NUM_MED', s.timeVal, 'C|VC');
+  }
+  if (b5Col !== PAL.WHITE && s.line1) {
+    dc.setColor(b5Col);
+    dc.drawText(104, 121, 'XTINY', s.line1, 'C');
+  }
+
+  // B6
+  if (st === 'DONE') {
+    dc.setColor(PAL.GREEN);
+    dc.fillRectangle(54, 144, 100, 19);
+    dc.setColor(PAL.BLACK);
+    dc.drawText(104, 153, 'XTINY', 'START 다음', 'C|VC');
+  } else {
+    dc.setColor(st === 'RUNNING' ? PAL.YELLOW : PAL.GREEN);
+    dc.drawText(104, 153, 'XTINY', st === 'PREP' ? 'START 시작' : (st === 'RUNNING' ? 'START 일시정지' : 'START 재개'), 'C|VC');
+  }
+
+  // B7
+  if (st === 'PREP') {
+    drawStepPill(dc, s.stepLabel || '5초', s.stepTier || 0);
+  } else if (st === 'PAUSED') {
+    dc.setColor(PAL.YELLOW);
+    dc.fillRectangle(62, 169, 84, 19);
+    dc.setColor(PAL.BLACK);
+    dc.drawText(104, 178, 'XTINY', 'BACK 완료', 'C|VC');
+  }
+}
+
+function drawCardioScreen(dc, s) {
+  dc.setColor(PAL.WHITE, PAL.BLACK);
+  dc.clear();
+
+  const phaseCol = s.paused ? PAL.YELLOW
+    : (s.kind === 'incline' ? PAL.CYAN : (s.sprint ? PAL.RED : PAL.GREEN));
+  const pillFg = (phaseCol === PAL.RED) ? PAL.WHITE : PAL.BLACK;
+  const pillTxt = s.paused ? '일시정지'
+    : (s.kind === 'incline' ? '인클라인' : (s.sprint ? `질주 ${s.round}` : `회복 ${s.round}`));
+
+  // B0 + B1 batched with same color!
+  dc.setColor(phaseCol);
+  dc.setPenWidth(3);
+  dc.drawArc(104, 104, 101, s.arcDeg || 250);
+  dc.fillRectangle(66, 17, 76, 20);
+  dc.setColor(pillFg);
+  dc.drawText(104, 27, 'TINY', pillTxt, 'C|VC');
+
+  // B2 + B4 + B5 + B6
+  const heroCol = s.kind === 'incline' && !s.paused ? PAL.WHITE : phaseCol;
+  dc.setColor(PAL.WHITE);
+  dc.drawText(104, 41, 'XTINY', s.subtitle, 'C');
+  if (heroCol === PAL.WHITE) dc.drawText(104, 92, 'NUM_MED', s.timeVal, 'C|VC');
+  if (s.kind === 'interval') {
+    dc.drawText(104, 121, 'XTINY', s.elapsedLine, 'C');
+  } else {
+    dc.drawText(104, 144, 'XTINY', s.elapsedLine, 'C');
+  }
+
+  if (heroCol !== PAL.WHITE) {
+    dc.setColor(heroCol);
+    dc.drawText(104, 92, 'NUM_MED', s.timeVal, 'C|VC');
+  }
+
+  // HR line
+  if (s.kind === 'interval') {
+    if (s.highHr >= 165) {
+      dc.setColor(PAL.RED);
+      dc.fillRectangle(70, 144, 68, 19);
+      dc.setColor(PAL.WHITE);
+      dc.drawText(104, 153, 'XTINY', `HR ${s.highHr}`, 'C|VC');
+    } else {
+      dc.setColor(s.sprint ? PAL.RED : PAL.GREEN);
+      dc.drawText(104, 153, 'XTINY', `HR ${s.hr} bpm`, 'C|VC');
+    }
+  } else {
+    if (s.showHr) {
+      dc.setColor(s.hr >= 165 ? PAL.RED : PAL.RED);
+      dc.drawText(104, 121, 'XTINY', `HR ${s.hr} bpm`, 'C');
+    } else {
+      dc.setColor(PAL.CYAN);
+      dc.drawText(104, 121, 'XTINY', '심박 숨김 (UP/DN)', 'C');
+    }
+  }
+
+  // B7 footer
+  if (s.paused) {
+    dc.setColor(PAL.RED);
+    dc.fillRectangle(62, 169, 84, 19);
+    dc.setColor(PAL.WHITE);
+    dc.drawText(104, 178, 'XTINY', 'BACK 종료', 'C|VC');
+  } else {
+    dc.setColor(PAL.YELLOW);
+    dc.drawText(104, 178, 'XTINY', 'START 정지', 'C|VC');
+  }
+}
+
+function drawSummaryScreen(dc, s) {
+  // List/Summary cap: Dc <= 18, Draws <= 11, Text <= 6, Rect <= 2, Arc = 0!
+  dc.setColor(PAL.WHITE, PAL.BLACK);
+  dc.clear();
+
+  if (!s.modified) {
+    // Batch GREEN rects (top + bottom pills = 2 rects!)
+    dc.setColor(PAL.GREEN);
+    dc.fillRectangle(64, 17, 80, 20);
+    dc.fillRectangle(60, 169, 88, 19);
+    // Batch BLACK texts
+    dc.setColor(PAL.BLACK);
+    dc.drawText(104, 27, 'TINY', '운동 완료', 'C|VC');
+    dc.drawText(104, 178, 'XTINY', 'START 홈', 'C|VC');
+    // Batch WHITE texts
+    dc.setColor(PAL.WHITE);
+    dc.drawText(104, 41, 'XTINY', fitText(s.routine, 'XTINY', 148), 'C');
+    dc.drawText(104, 118, 'XTINY', s.volumeLine, 'C');
+    // Hero sets
+    dc.setColor(PAL.CYAN);
+    dc.drawText(104, 90, 'NUM_MED', s.setsDone, 'C|VC');
+    // FIT note
+    dc.setColor(PAL.YELLOW);
+    dc.drawText(104, 141, 'XTINY', 'FIT 저장 완료', 'C');
+  } else {
+    const selUpdate = (s.cursor === 0);
+    // Top GREEN pill (+ Opt0 GREEN pill if selected -> batched!)
+    dc.setColor(PAL.GREEN);
+    dc.fillRectangle(64, 17, 80, 20);
+    if (selUpdate) {
+      dc.fillRectangle(36, 139, 136, 19);
+    } else {
+      dc.drawText(104, 148, 'XTINY', '기본 루틴 업데이트', 'C|VC');
+    }
+
+    if (!selUpdate) {
+      dc.setColor(PAL.CYAN);
+      dc.fillRectangle(48, 163, 112, 19);
+      dc.drawText(104, 86, 'NUM_MED', s.setsDone, 'C|VC');
+    } else {
+      dc.setColor(PAL.CYAN);
+      dc.drawText(104, 86, 'NUM_MED', s.setsDone, 'C|VC');
+    }
+
+    // BLACK text on pills (batched!)
+    dc.setColor(PAL.BLACK);
+    dc.drawText(104, 27, 'TINY', '운동 완료', 'C|VC');
+    if (selUpdate) dc.drawText(104, 148, 'XTINY', '기본 루틴 업데이트', 'C|VC');
+    else dc.drawText(104, 172, 'XTINY', '홈으로 (오늘만)', 'C|VC');
+
+    // WHITE batch
+    dc.setColor(PAL.WHITE);
+    dc.drawText(104, 41, 'XTINY', fitText(s.routine, 'XTINY', 148), 'C');
+    dc.drawText(104, 114, 'XTINY', s.volumeLine, 'C');
+    if (selUpdate) dc.drawText(104, 172, 'XTINY', '홈으로 (오늘만)', 'C|VC');
+  }
+}
+
+/* ============================================================================
+ * All 10 Screen Families + Sub-States + Worst-Case Stress Presets
+ * ============================================================================ */
+const FAMILIES = [
+  {
+    id: 'home', label: '1. 홈', capTag: '≤18', isActive: false,
+    note: '<strong>SCR_HOME</strong>: 3행 루틴 목록 + 1줄 대표 종목 미리보기(<code>인클라인 / 랫풀 외 4</code>). 하단에 유산소 2종(인터벌 러닝·인클라인 워킹) 배치. 외곽 아크 0, <code>Dc ≤ 16</code>.',
+    states: [
+      {
+        id: 'strength', label: '근력 루틴',
+        render: (dc, dyn) => {
+          const items = [
+            { n: '가슴 + 등 A', p: '인클라인 / 랫풀 외 4', c: PAL.CYAN },
+            { n: '하체 + 어깨 A', p: '레그프레스 / 핵스쿼트 외 2', c: PAL.CYAN },
+            { n: '가슴 + 등 B', p: '인클라인 / 어시풀업 외 3', c: PAL.CYAN },
+            { n: '하체 + 어깨 B', p: '레그프레스 / 불가리안 외 4', c: PAL.CYAN },
+            { n: '선택 / 팔과 코어', p: '이두 / 삼두 / 해머컬 / 플랭크', c: PAL.CYAN },
+            { n: '플랭크 + 매달리기', p: '플랭크 / 매달리기', c: PAL.CYAN },
+            { n: '인터벌 러닝', p: '질주 / 회복 반복 타이머', c: PAL.RED },
+            { n: '인클라인 워킹', p: '목표 시간 / 선택 심박', c: PAL.GREEN }
+          ];
+          const k = ((dyn.cursor || 0) % items.length + items.length) % items.length;
+          drawListTemplate(dc, {
+            header: 'FITLOG v2', headerColor: PAL.CYAN, divColor: PAL.BLUE, accent: items[k].c,
+            rowUp: k > 0 ? items[k - 1].n : '',
+            rowMid: items[k].n,
+            preview: items[k].p,
+            rowDown: k + 1 < items.length ? items[k + 1].n : '',
+            footer: `${k + 1}/${items.length}  START`
+          });
+        }
+      },
+      {
+        id: 'cardio_interval', label: '유산소: 인터벌',
+        init: { cursor: 6 },
+        render: (dc, dyn) => FAMILIES[0].states[0].render(dc, dyn)
+      },
+      {
+        id: 'cardio_incline', label: '유산소: 인클라인',
+        init: { cursor: 7 },
+        render: (dc, dyn) => FAMILIES[0].states[0].render(dc, dyn)
+      }
+    ]
+  },
+  {
+    id: 'resume', label: '2. 이어하기', capTag: '≤18', isActive: false,
+    note: '<strong>SCR_RESUME_GATE</strong>: 30분 이상 이탈 시 비파괴 선택 게이트. 기본 커서 0(<code>이어하기</code> GREEN), <code>폐기</code> 선택 시에만 RED 경고 강조로 실수 방지.',
+    states: [
+      {
+        id: 'continue', label: '이어하기 (기본)',
+        init: { cursor: 0 },
+        render: (dc, dyn) => {
+          const opts = [
+            { n: '이어하기', p: '가슴+등 A  8/17 완료', c: PAL.GREEN, pc: PAL.CYAN, fc: PAL.GREEN },
+            { n: '저장 후 종료', p: '완료 8세트 저장 후 홈', c: PAL.YELLOW, pc: PAL.WHITE, fc: PAL.YELLOW },
+            { n: '폐기', p: '기록 삭제 (복구 불가)', c: PAL.RED, pc: PAL.RED, fc: PAL.RED }
+          ];
+          const k = ((dyn.cursor || 0) % 3 + 3) % 3;
+          drawListTemplate(dc, {
+            header: '이전 운동', headerColor: PAL.YELLOW, divColor: PAL.YELLOW, accent: opts[k].c,
+            rowUp: k > 0 ? opts[k - 1].n : '',
+            rowMid: opts[k].n,
+            preview: opts[k].p, previewColor: opts[k].pc,
+            rowDown: k < 2 ? opts[k + 1].n : '',
+            footer: `${k + 1}/3  START`, footerColor: opts[k].fc
+          });
+        }
+      },
+      { id: 'save_exit', label: '저장 후 종료', init: { cursor: 1 }, render: (dc, dyn) => FAMILIES[1].states[0].render(dc, dyn) },
+      { id: 'discard', label: '폐기 (RED 경고)', init: { cursor: 2 }, render: (dc, dyn) => FAMILIES[1].states[0].render(dc, dyn) }
+    ]
+  },
+  {
+    id: 'prep', label: '3. 준비 (PREP)', capTag: '≤24', isActive: true,
+    note: '<strong>SCR_PREP (다크 · 0Hz · 무아크)</strong>: 외곽 링 없이 순수 다크 배경으로 휴식 화면과 구분. 상단 <code>중량 1/3</code> 필, 중앙 <code>splitX</code> 분할 숫자+단위, 하단 색상 스텝 필(<code>BLUE</code>→<code>CYAN</code>→<code>YELLOW</code>).',
+    states: [
+      {
+        id: 'normal', label: '일반 중량',
+        init: { weight: 40, stepTier: 0 },
+        render: (dc, dyn, hr) => {
+          const steps = [2.5, 5, 10];
+          const t = (dyn.stepTier || 0) % 3;
+          const w = dyn.weight ?? 40;
+          const isEpley = w !== 40;
+          const rec = isEpley ? Math.max(1, Math.min(18, Math.round(30 * ((40 * (1 + 10/30)) / Math.max(5, w) - 1)))) : 11;
+          drawPrepScreen(dc, {
+            highHr: hr, setLabel: '1/3', title: '인클라인 벤치프레스',
+            value: Number.isInteger(w) ? String(w) : w.toFixed(1), unit: 'kg',
+            refLine: '직전 40kg x 10회', recLine: `${rec}회 추천`, isEpley,
+            stepLabel: `${steps[t]}kg`, stepTier: t
+          });
+        }
+      },
+      {
+        id: 'warmup', label: '웜업 (W1)',
+        init: { weight: 20, stepTier: 0 },
+        render: (dc, dyn, hr) => drawPrepScreen(dc, {
+          highHr: hr, warmup: true, title: '인클라인 벤치프레스',
+          value: String(dyn.weight ?? 20), unit: 'kg',
+          refLine: '', recLine: '12회 추천', stepLabel: '2.5kg', stepTier: (dyn.stepTier || 0) % 3
+        })
+      },
+      {
+        id: 'unset', label: '미설정 (첫 기록)',
+        init: { stepTier: 2 },
+        render: (dc, dyn, hr) => drawPrepScreen(dc, {
+          highHr: hr, unset: true, setLabel: '1/3', title: '핵스쿼트',
+          refLine: '', recLine: '첫 기록 / 6-10회', stepLabel: '10kg', stepTier: 2
+        })
+      },
+      {
+        id: 'bodyweight', label: '맨몸 (딥스)',
+        render: (dc, dyn, hr) => drawPrepScreen(dc, {
+          highHr: hr, bodyweight: true, setLabel: '1/3', title: '딥스',
+          value: '10', unit: '회', refLine: '직전 10회', recLine: '11회 추천'
+        })
+      },
+      {
+        id: 'stress_300', label: '🔥 스트레스: 300.5kg · 20세트 · 긴이름', stress: true,
+        render: (dc, dyn, hr) => drawPrepScreen(dc, {
+          highHr: hr, setLabel: '20/20', title: '불가리안 스플릿 스쿼트',
+          value: '300.5', unit: 'kg', refLine: '직전 132.5kg x 12회',
+          recLine: '직전 6회 / 감량 권장', deload: true,
+          stepLabel: '1칸', stepTier: 1
+        })
+      }
+    ]
+  },
+  {
+    id: 'work', label: '4. 기록 (WORK)', capTag: '≤24', isActive: true,
+    note: '<strong>SCR_WORK (화이트 반전 · 0Hz)</strong>: 0.2초 만에 "횟수 기록 중" 즉각 인식. 백색 배경에 <code>BLACK</code>/<code>BLUE</code>/채움 필만 사용해 반사형 MIP 시인성 극대화. <code>BACK</code>으로 <code>40kg</code>↔<code>무게 2.5kg</code>(최소단위 고정) 전환.',
+    states: [
+      {
+        id: 'reps', label: '횟수 모드 (화이트)',
+        init: { reps: 11, weight: 40, weightEdit: false },
+        render: (dc, dyn, hr) => drawWorkScreen(dc, {
+          highHr: hr, weightEdit: !!dyn.weightEdit, setLabel: '2/4', minStep: '2.5kg',
+          title: '인클라인 벤치프레스',
+          repsVal: String(dyn.reps ?? 11),
+          weightVal: Number.isInteger(dyn.weight ?? 40) ? String(dyn.weight ?? 40) : (dyn.weight ?? 40).toFixed(1),
+          refLine: '직전 40kg x 10회',
+          recLine: (dyn.weight ?? 40) === 40 ? '11회 추천' : '8회 추천',
+          isEpley: (dyn.weight ?? 40) !== 40
+        })
+      },
+      {
+        id: 'weight_edit', label: '무게 수정 (BACK)',
+        init: { reps: 11, weight: 42.5, weightEdit: true },
+        render: (dc, dyn, hr) => FAMILIES[3].states[0].render(dc, dyn, hr)
+      },
+      {
+        id: 'work_unset', label: '무게 수정 (미설정)',
+        render: (dc, dyn, hr) => drawWorkScreen(dc, {
+          highHr: hr, weightEdit: true, unset: true, setLabel: '1/3', minStep: '2.5kg',
+          title: '핵스쿼트', repsVal: '8', weightVal: '0',
+          refLine: '', recLine: '첫 기록 / 6-10회'
+        })
+      },
+      {
+        id: 'work_warmup', label: '웜업 기록 (W1)',
+        render: (dc, dyn, hr) => drawWorkScreen(dc, {
+          highHr: hr, warmup: true, setLabel: 'W1', minStep: '2.5kg',
+          title: '인클라인 벤치프레스', repsVal: '12', weightVal: '20',
+          refLine: '', recLine: '12회 추천'
+        })
+      },
+      {
+        id: 'work_hr', label: '❤️ 고심박 (HR 172)', stress: true,
+        forceHr: 172,
+        render: (dc, dyn, hr) => drawWorkScreen(dc, {
+          highHr: hr || 172, setLabel: '2/4', minStep: '2.5kg',
+          title: '인클라인 벤치프레스', repsVal: '11', weightVal: '40',
+          refLine: '직전 40kg x 10회', recLine: '11회 추천'
+        })
+      },
+      {
+        id: 'work_stress', label: '🔥 스트레스: 99회 · 20세트 · 감량', stress: true,
+        render: (dc, dyn, hr) => drawWorkScreen(dc, {
+          highHr: hr, setLabel: '20/20', minStep: '2.5kg',
+          title: '불가리안 스플릿 스쿼트', repsVal: '99', weightVal: '300.5',
+          refLine: '직전 132.5kg x 12회', recLine: '직전 6회 / 감량 권장', deload: true
+        })
+      }
+    ]
+  },
+  {
+    id: 'rest', label: '5. 휴식 (REST)', capTag: '≤24', isActive: true,
+    note: '<strong>SCR_REST (다크 쌍둥이 + 외곽 아크 · 1Hz→0Hz)</strong>: 카운트다운 아크(1회) + 초과 <code>+00:20</code> / 절전 <code>+15:00+</code>. 고심박 <code>HR 172</code> 활성 시 타이머를 <code>B2</code>로 이동해 비충돌 동시 표시.',
+    states: [
+      {
+        id: 'countdown', label: '카운트다운',
+        init: { weight: 40, stepTier: 0 },
+        render: (dc, dyn, hr) => drawRestScreen(dc, {
+          highHr: hr, mode: 'countdown', arcDeg: 252, timerTxt: '02:18',
+          setLabel: '2/4', title: '인클라인 벤치프레스',
+          value: String(dyn.weight ?? 40), unit: 'kg',
+          refLine: '직전 40kg x 10회', recLine: '10회 추천',
+          stepLabel: ['2.5kg', '5kg', '10kg'][(dyn.stepTier || 0) % 3], stepTier: (dyn.stepTier || 0) % 3
+        })
+      },
+      {
+        id: 'overtime', label: '초과 (+00:20)',
+        render: (dc, dyn, hr) => drawRestScreen(dc, {
+          highHr: hr, mode: 'overtime', timerTxt: '+00:20',
+          setLabel: '2/4', title: '인클라인 벤치프레스',
+          value: '40', unit: 'kg', refLine: '직전 40kg x 10회', recLine: '10회 추천',
+          stepLabel: '2.5kg', stepTier: 0
+        })
+      },
+      {
+        id: 'sleep', label: '절전 (+15:00+)',
+        render: (dc, dyn, hr) => drawRestScreen(dc, {
+          highHr: hr, mode: 'sleep', timerTxt: '+15:00+',
+          setLabel: '2/4', title: '인클라인 벤치프레스',
+          value: '40', unit: 'kg', refLine: '직전 40kg x 10회', recLine: '10회 추천',
+          stepLabel: '2.5kg', stepTier: 0
+        })
+      },
+      {
+        id: 'next_ex', label: '다음 종목 전환',
+        render: (dc, dyn, hr) => drawRestScreen(dc, {
+          highHr: hr, mode: 'countdown', arcDeg: 210, timerTxt: '02:08',
+          nextEx: true, setLabel: '1/3', title: '랫풀다운',
+          value: '39', unit: 'kg', refLine: '직전 39kg x 12회', recLine: '12회 추천',
+          stepLabel: '1kg', stepTier: 0
+        })
+      },
+      {
+        id: 'deload', label: '감량 권장 (RED)',
+        render: (dc, dyn, hr) => drawRestScreen(dc, {
+          highHr: hr, mode: 'countdown', arcDeg: 280, timerTxt: '02:24',
+          setLabel: '2/3', title: '인클라인 벤치프레스',
+          value: '40', unit: 'kg', refLine: '직전 40kg x 10회',
+          recLine: '직전 6회 / 감량 권장', deload: true,
+          stepLabel: '2.5kg', stepTier: 0
+        })
+      },
+      {
+        id: 'rest_hr', label: '❤️ 고심박 + 타이머', stress: true,
+        forceHr: 172,
+        render: (dc, dyn, hr) => drawRestScreen(dc, {
+          highHr: hr || 172, mode: 'countdown', arcDeg: 240, timerTxt: '02:18',
+          nextEx: true, setLabel: '1/3', title: '랫풀다운',
+          value: '39', unit: 'kg', refLine: '직전 39kg x 12회', recLine: '12회 추천',
+          stepLabel: '1kg', stepTier: 0
+        })
+      },
+      {
+        id: 'rest_worst', label: '🔥 최악 조합 (초과+감량+20세트+300.5)', stress: true,
+        render: (dc, dyn, hr) => drawRestScreen(dc, {
+          highHr: hr, mode: 'overtime', timerTxt: '+00:20',
+          setLabel: '20/20', title: '불가리안 스플릿 스쿼트',
+          value: '300.5', unit: 'kg', refLine: '직전 132.5kg x 12회',
+          recLine: '직전 6회 / 감량 권장', deload: true,
+          stepLabel: '1칸', stepTier: 2
+        })
+      }
+    ]
+  },
+  {
+    id: 'timed', label: '6. 시간 (TIMED)', capTag: '≤24', isActive: true,
+    note: '<strong>SCR_TIMED (4상태)</strong>: 플랭크·매달리기 전용. <code>PREP</code>에서 <code>BACK</code> 초 단위 순환(<code>5초→10초→1초</code>), <code>RUNNING</code> 1Hz 아크, <code>PAUSED</code>에서 <code>UP/DOWN</code> 5초 보정 & <code>BACK</code> 조기 완료.',
+    states: [
+      {
+        id: 't_prep', label: 'TIMED_PREP',
+        init: { stepTier: 0 },
+        render: (dc, dyn, hr) => drawTimedScreen(dc, {
+          highHr: hr, phase: 'PREP', setLabel: '1/2', title: '플랭크', timeVal: '00:45',
+          line1: '직전 45초', stepLabel: ['5초', '10초', '1초'][(dyn.stepTier || 0) % 3], stepTier: (dyn.stepTier || 0) % 3
+        })
+      },
+      {
+        id: 't_run', label: 'TIMED_RUNNING',
+        render: (dc, dyn, hr) => drawTimedScreen(dc, {
+          highHr: hr, phase: 'RUNNING', arcDeg: 224, setLabel: '1/2', title: '플랭크',
+          timeVal: '00:28', line1: '목표 00:45'
+        })
+      },
+      {
+        id: 't_pause', label: 'TIMED_PAUSED',
+        render: (dc, dyn, hr) => drawTimedScreen(dc, {
+          highHr: hr, phase: 'PAUSED', arcDeg: 104, setLabel: '1/2', title: '플랭크',
+          timeVal: '00:32', line1: '목표 00:45  5초 보정'
+        })
+      },
+      {
+        id: 't_done', label: 'TIMED_DONE',
+        render: (dc, dyn, hr) => drawTimedScreen(dc, {
+          highHr: hr, phase: 'DONE', setLabel: '1/2', title: '플랭크',
+          timeVal: '00:45', line1: '목표 00:45  5초 보정'
+        })
+      }
+    ]
+  },
+  {
+    id: 'settings', label: '7. 설정 (HOLD UP)', capTag: '≤18', isActive: false,
+    note: '<strong>HOLD UP 설정 오버레이</strong>: 종목 전환과 중복 0%. 상황별 최우선 <code>#1</code> 항목(준비→웜업 추가, 웜업→루틴 고정, 휴식 10초 내→되돌리기)만 3~4개 초간결 배치. <code>Dc ≤ 16</code>, <code>Arc = 0</code>.',
+    states: [
+      {
+        id: 'set_prep', label: '준비 중 (#1 웜업)',
+        init: { cursor: 0 },
+        render: (dc, dyn) => {
+          const items = [
+            { n: '웜업 1세트 추가', p: '빈봉 20kg x 12회', c: PAL.MAGENTA },
+            { n: '세트 수 변경', p: '현재 3세트', c: PAL.CYAN },
+            { n: '이 종목 건너뛰기', p: '남은 3세트 생략', c: PAL.YELLOW },
+            { n: '운동 종료', p: '완료 기록 저장 확인', c: PAL.RED }
+          ];
+          const k = ((dyn.cursor || 0) % items.length + items.length) % items.length;
+          drawListTemplate(dc, {
+            header: '설정', headerColor: PAL.CYAN, divColor: PAL.BLUE, accent: items[k].c,
+            rowUp: k > 0 ? items[k - 1].n : '', rowMid: items[k].n, preview: items[k].p,
+            rowDown: k + 1 < items.length ? items[k + 1].n : '', footer: `${k + 1}/${items.length}  START`
+          });
+        }
+      },
+      {
+        id: 'set_rest_undo', label: '휴식 10초 내 (#1 되돌리기)',
+        init: { cursor: 0 },
+        render: (dc, dyn) => {
+          const items = [
+            { n: '방금 완료 되돌리기', p: '40kg x 10회 취소', c: PAL.YELLOW },
+            { n: '휴식 시간 변경', p: '현재 02:30 (영구 고정)', c: PAL.CYAN },
+            { n: '세트 수 변경', p: '현재 3세트', c: PAL.CYAN },
+            { n: '운동 종료', p: '완료 기록 저장 확인', c: PAL.RED }
+          ];
+          const k = ((dyn.cursor || 0) % items.length + items.length) % items.length;
+          drawListTemplate(dc, {
+            header: '설정', headerColor: PAL.CYAN, divColor: PAL.BLUE, accent: items[k].c,
+            rowUp: k > 0 ? items[k - 1].n : '', rowMid: items[k].n, preview: items[k].p,
+            rowDown: k + 1 < items.length ? items[k + 1].n : '', footer: `${k + 1}/${items.length}  START`
+          });
+        }
+      },
+      {
+        id: 'edit_rest', label: '휴식 시간 편집',
+        render: (dc) => drawValueEditor(dc, {
+          header: '휴식 시간', accent: PAL.YELLOW, title: '인클라인 벤치프레스',
+          value: '02:00', detail: '즉시 차감 / 영구 고정', footer: '15초  START'
+        })
+      },
+      {
+        id: 'confirm_end', label: '종료 확인',
+        render: (dc) => drawListTemplate(dc, {
+          header: '운동 종료', headerColor: PAL.RED, divColor: PAL.RED, accent: PAL.RED,
+          rowUp: '완료 8 / 남음 9', rowMid: '운동 종료', preview: '완료 8세트 저장 후 종료',
+          previewColor: PAL.YELLOW, rowDown: '계속 운동', footer: '1/2  START', footerColor: PAL.RED
+        })
+      }
+    ]
+  },
+  {
+    id: 'switch', label: '8. 종목 (HOLD BACK)', capTag: '≤18', isActive: false,
+    note: '<strong>HOLD BACK 종목 전환 스위트</strong>: 직전 미완료 종목 최상단 <code>*</code> 핀(순수 ASCII, <code>★</code> 제거), 유사 운동 대체 Top 3~4, 부위별 2단 추가(오늘 루틴 부위 <code>*</code> 상단 고정). 전 화면 <code>Dc = 16</code>, <code>Arc = 0</code>.',
+    states: [
+      {
+        id: 'reorder', label: '순서 변경 (* 핀)',
+        init: { cursor: 0 },
+        render: (dc, dyn) => {
+          const items = [
+            { n: '* 랫풀다운', p: '1/3  39 kg (직전 종목)', c: PAL.YELLOW },
+            { n: '시티드로우', p: '0/3  50 kg', c: PAL.CYAN },
+            { n: '덤벨로우', p: '0/3  15 kg', c: PAL.CYAN },
+            { n: '현재 운동 대체', p: '유사 Top 3-4 선택', c: PAL.MAGENTA },
+            { n: '다른 종목 추가', p: '부위별 2단 선택', c: PAL.GREEN }
+          ];
+          const k = ((dyn.cursor || 0) % items.length + items.length) % items.length;
+          drawListTemplate(dc, {
+            header: '종목 전환', headerColor: PAL.YELLOW, divColor: PAL.YELLOW, accent: items[k].c,
+            rowUp: k > 0 ? items[k - 1].n : '', rowMid: items[k].n, preview: items[k].p,
+            rowDown: k + 1 < items.length ? items[k + 1].n : '', footer: `${k + 1}/${items.length}  START`
+          });
+        }
+      },
+      {
+        id: 'swap', label: '운동 대체 (Top 4)',
+        init: { cursor: 0 },
+        render: (dc, dyn) => {
+          const items = [
+            { n: '인클라인 덤벨 프레스', p: '최근 16kg x 10회' },
+            { n: '머신 체스트프레스', p: '최근 40kg x 10회' },
+            { n: '벤치프레스', p: '최근 50kg x 8회' },
+            { n: '딥스', p: '맨몸 x 10회' }
+          ];
+          const k = ((dyn.cursor || 0) % items.length + items.length) % items.length;
+          drawListTemplate(dc, {
+            header: '운동 대체', headerColor: PAL.MAGENTA, divColor: PAL.MAGENTA, accent: PAL.MAGENTA,
+            rowUp: k > 0 ? items[k - 1].n : '', rowMid: items[k].n, preview: items[k].p,
+            rowDown: k + 1 < items.length ? items[k + 1].n : '', footer: `${k + 1}/${items.length}  START`
+          });
+        }
+      },
+      {
+        id: 'add_group', label: '추가 1/2 (부위)',
+        init: { cursor: 0 },
+        render: (dc, dyn) => {
+          const items = [
+            { n: '* 가슴', p: '오늘 루틴 / 8종' },
+            { n: '* 등', p: '오늘 루틴 / 9종' },
+            { n: '하체', p: '전체 / 10종' },
+            { n: '어깨', p: '전체 / 8종' },
+            { n: '팔', p: '전체 / 8종' },
+            { n: '코어', p: '전체 / 6종' }
+          ];
+          const k = ((dyn.cursor || 0) % items.length + items.length) % items.length;
+          drawListTemplate(dc, {
+            header: '부위 1/2', headerColor: PAL.GREEN, divColor: PAL.GREEN, accent: PAL.GREEN,
+            rowUp: k > 0 ? items[k - 1].n : '', rowMid: items[k].n, preview: items[k].p,
+            rowDown: k + 1 < items.length ? items[k + 1].n : '', footer: `${k + 1}/${items.length}  START`
+          });
+        }
+      },
+      {
+        id: 'add_ex', label: '추가 2/2 (종목)',
+        init: { cursor: 0 },
+        render: (dc, dyn) => {
+          const items = [
+            { n: '벤치프레스', p: '최근 50kg x 8회' },
+            { n: '인클라인 덤벨 프레스', p: '최근 16kg x 10회' },
+            { n: '머신 체스트프레스', p: '최근 40kg x 10회' },
+            { n: '펙덱 플라이', p: '최근 32kg x 13회' },
+            { n: '딥스', p: '맨몸 x 10회' }
+          ];
+          const k = ((dyn.cursor || 0) % items.length + items.length) % items.length;
+          drawListTemplate(dc, {
+            header: '가슴 2/2', headerColor: PAL.GREEN, divColor: PAL.GREEN, accent: PAL.GREEN,
+            rowUp: k > 0 ? items[k - 1].n : '', rowMid: items[k].n, preview: items[k].p,
+            rowDown: k + 1 < items.length ? items[k + 1].n : '', footer: `${k + 1}/${items.length}  START`
+          });
+        }
+      }
+    ]
+  },
+  {
+    id: 'cardio', label: '9. 유산소 (CARDIO)', capTag: '≤24', isActive: true,
+    note: '<strong>SCR_CARDIO (인터벌 러닝 · 인클라인 워킹)</strong>: 구간 색상(질주 <code>RED</code> / 회복 <code>GREEN</code> / 워킹 <code>CYAN</code> / 정지 <code>YELLOW</code>)을 외곽 아크·상단 필·대형 시간에 일관 적용.',
+    states: [
+      {
+        id: 'int_sprint', label: '인터벌 질주',
+        render: (dc, dyn, hr) => drawCardioScreen(dc, {
+          kind: 'interval', sprint: true, round: '2/5', arcDeg: 306,
+          subtitle: '표준 2:1', timeVal: '01:42', elapsedLine: '누적 05:18', hr: 158, highHr: hr
+        })
+      },
+      {
+        id: 'int_rec', label: '인터벌 회복',
+        render: (dc, dyn, hr) => drawCardioScreen(dc, {
+          kind: 'interval', sprint: false, round: '2/5', arcDeg: 264,
+          subtitle: '표준 2:1', timeVal: '00:44', elapsedLine: '누적 07:16', hr: 138, highHr: hr
+        })
+      },
+      {
+        id: 'int_pause', label: '인터벌 정지',
+        render: (dc, dyn, hr) => drawCardioScreen(dc, {
+          kind: 'interval', sprint: true, paused: true, round: '2/5', arcDeg: 306,
+          subtitle: '표준 2:1', timeVal: '01:42', elapsedLine: '누적 05:18', hr: 146, highHr: hr
+        })
+      },
+      {
+        id: 'inc_hr', label: '인클라인 (심박 ON)',
+        render: (dc) => drawCardioScreen(dc, {
+          kind: 'incline', arcDeg: 221, subtitle: '목표 30:00',
+          timeVal: '18:24', elapsedLine: '누적 11:36', showHr: true, hr: 134
+        })
+      },
+      {
+        id: 'inc_nohr', label: '인클라인 (심박 OFF)',
+        render: (dc) => drawCardioScreen(dc, {
+          kind: 'incline', arcDeg: 221, subtitle: '목표 30:00',
+          timeVal: '18:24', elapsedLine: '누적 11:36', showHr: false, hr: 134
+        })
+      }
+    ]
+  },
+  {
+    id: 'summary', label: '10. 완료 (SUMMARY)', capTag: '≤18', isActive: false,
+    note: '<strong>SCR_SUMMARY (요약 상한 Dc ≤ 18, Arc = 0 엄수)</strong>: 외곽 원/아크 없이 <code>GREEN</code> 필로 완료 강조. 오늘 루틴 구성 변경 시 <code>기본 루틴 업데이트</code>(넓은 상단 현) + <code>홈으로 (오늘만)</code> 1클릭 선택 노출.',
+    states: [
+      {
+        id: 'sum_std', label: '기본 완료 요약',
+        render: (dc) => drawSummaryScreen(dc, {
+          modified: false, routine: '가슴 + 등 A', setsDone: '17/17', volumeLine: '48분 / 8420 kg'
+        })
+      },
+      {
+        id: 'sum_mod_upd', label: '루틴 업데이트 선택',
+        init: { cursor: 0 },
+        render: (dc, dyn) => drawSummaryScreen(dc, {
+          modified: true, cursor: ((dyn.cursor || 0) % 2 + 2) % 2,
+          routine: '가슴 + 등 A', setsDone: '17/17', volumeLine: '48분 / 8420 kg'
+        })
+      },
+      {
+        id: 'sum_mod_once', label: '오늘만 저장 선택',
+        init: { cursor: 1 },
+        render: (dc, dyn) => drawSummaryScreen(dc, {
+          modified: true, cursor: ((dyn.cursor || 0) % 2 + 2) % 2,
+          routine: '가슴 + 등 A', setsDone: '17/17', volumeLine: '48분 / 8420 kg'
+        })
+      }
+    ]
+  }
+];
+
+/* ============================================================================
+ * UI State & Interactive Controller
+ * ============================================================================ */
+let currentFamilyIdx = 2; // Start on SCR_PREP (iconic dark weight screen)
+let currentStateIdx = 0;
+let dynState = {};
+let viewMode = 'inspect';
+
+function getFamily() { return FAMILIES[currentFamilyIdx]; }
+function getSubState() { return getFamily().states[currentStateIdx]; }
+
+function buildFamilyTabs() {
+  const bar = document.getElementById('familyTabs');
+  bar.innerHTML = FAMILIES.map((f, i) => `
+    <button class="tab-btn ${i === currentFamilyIdx ? 'active' : ''}" onclick="selectFamily(${i})">
+      ${f.label}<span class="tag">${f.capTag}</span>
+    </button>
+  `).join('');
+}
+
+function buildSubPills() {
+  const f = getFamily();
+  const box = document.getElementById('subPills');
+  box.innerHTML = f.states.map((st, i) => `
+    <button class="sub-pill ${st.stress ? 'stress' : ''} ${i === currentStateIdx ? 'active' : ''}" onclick="selectSubState(${i})">
+      ${st.label}
+    </button>
+  `).join('');
+}
+
+function selectFamily(idx) {
+  currentFamilyIdx = idx;
+  currentStateIdx = 0;
+  resetDynState();
+  buildFamilyTabs();
+  buildSubPills();
+  renderCurrent();
+}
+
+function jumpFamily(id) {
+  const idx = FAMILIES.findIndex(f => f.id === id);
+  if (idx >= 0) selectFamily(idx);
+}
+
+function selectSubState(idx) {
+  currentStateIdx = idx;
+  resetDynState();
+  buildSubPills();
+  renderCurrent();
+}
+
+function resetDynState() {
+  const st = getSubState();
+  dynState = Object.assign({}, st.init || {});
+  const chkHr = document.getElementById('chkHighHr');
+  if (st.forceHr) {
+    chkHr.checked = true;
+  } else {
+    chkHr.checked = false;
+  }
+  document.getElementById('lblHighHr').classList.toggle('hr-on', chkHr.checked);
+}
+
+function toggleHrOverride() {
+  document.getElementById('lblHighHr').classList.toggle('hr-on', document.getElementById('chkHighHr').checked);
+  renderCurrent();
+}
+
+function pressHw(key) {
+  const f = getFamily();
+  if (!f.isActive) {
+    if (key === 'UP') dynState.cursor = (dynState.cursor || 0) - 1;
+    else if (key === 'DOWN') dynState.cursor = (dynState.cursor || 0) + 1;
+    else if (key === 'START' && f.id === 'home') { selectFamily(2); return; }
+    else if (key === 'BACK' && f.id !== 'home') { selectFamily(2); return; }
+  } else if (f.id === 'prep' || f.id === 'rest') {
+    const steps = [2.5, 5, 10];
+    const step = steps[(dynState.stepTier || 0) % 3];
+    if (key === 'UP') dynState.weight = Math.min(300.5, (dynState.weight ?? 40) + step);
+    else if (key === 'DOWN') dynState.weight = Math.max(0, (dynState.weight ?? 40) - step);
+    else if (key === 'BACK') dynState.stepTier = ((dynState.stepTier || 0) + 1) % 3;
+    else if (key === 'START') { selectFamily(3); return; }
+  } else if (f.id === 'work') {
+    if (key === 'BACK') dynState.weightEdit = !dynState.weightEdit;
+    else if (key === 'UP') {
+      if (dynState.weightEdit) dynState.weight = Math.min(300.5, (dynState.weight ?? 40) + 2.5);
+      else dynState.reps = Math.min(99, (dynState.reps ?? 11) + 1);
+    } else if (key === 'DOWN') {
+      if (dynState.weightEdit) dynState.weight = Math.max(0, (dynState.weight ?? 40) - 2.5);
+      else dynState.reps = Math.max(1, (dynState.reps ?? 11) - 1);
+    } else if (key === 'START') { selectFamily(4); return; }
+  } else if (f.id === 'timed') {
+    if (key === 'BACK') dynState.stepTier = ((dynState.stepTier || 0) + 1) % 3;
+    else if (key === 'START') { selectSubState((currentStateIdx + 1) % f.states.length); return; }
+  } else if (f.id === 'cardio') {
+    if (key === 'START') { selectSubState((currentStateIdx + 1) % f.states.length); return; }
+  }
+  renderCurrent();
+}
+
+function drawSafeZoneOverlay(ovCtx, dc) {
+  ovCtx.clearRect(0, 0, 416, 416);
+  if (!document.getElementById('chkSafeZone').checked) return;
+
+  ovCtx.save();
+  ovCtx.scale(2, 2);
+
+  // Outer Bezel R=104 (cyan dashed)
+  ovCtx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+  ovCtx.lineWidth = 0.75;
+  ovCtx.beginPath(); ovCtx.arc(104, 104, 103.5, 0, Math.PI * 2); ovCtx.stroke();
+
+  // Inner 8px Safe-Margin Guide R=96 (green dashed)
+  ovCtx.strokeStyle = 'rgba(74, 222, 128, 0.75)';
+  ovCtx.setLineDash([3, 2]);
+  ovCtx.beginPath(); ovCtx.arc(104, 104, 96, 0, Math.PI * 2); ovCtx.stroke();
+
+  // Horizontal band rulers
+  const ys = dc.isActive ? [17, 37, 41, 60, 70, 114, 121, 140, 144, 163, 169, 188]
+                         : [16, 35, 46, 65, 75, 96, 99, 118, 130, 149, 168, 187];
+  ovCtx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+  ovCtx.setLineDash([2, 2]);
+  for (const y of ys) {
+    const hw = Math.max(0, chordHalf(y, 104) - 8);
+    ovCtx.beginPath(); ovCtx.moveTo(104 - hw, y); ovCtx.lineTo(104 + hw, y); ovCtx.stroke();
+  }
+
+  // Element bounding boxes
+  ovCtx.setLineDash([]);
+  for (const b of dc.boxes) {
+    ovCtx.strokeStyle = b.kind === 'rect' ? 'rgba(232, 121, 249, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+    ovCtx.lineWidth = 0.6;
+    ovCtx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+  }
+  ovCtx.restore();
+}
+
+function renderToCanvas(canvasEl, family, stateObj, dyn, hrVal, quantize) {
+  const ctx = canvasEl.getContext('2d', { willReadFrequently: true });
+  ctx.save();
+  ctx.fillStyle = PAL.BLACK;
+  ctx.fillRect(0, 0, 208, 208);
+  ctx.beginPath();
+  ctx.arc(104, 104, 104, 0, Math.PI * 2);
+  ctx.clip();
+
+  const dc = new FR55Dc(ctx, family.isActive);
+  stateObj.render(dc, dyn, hrVal);
+  ctx.restore();
+
+  if (quantize) quantize8ColorMIP(ctx);
+  return dc;
+}
+
+function renderCurrent() {
+  const f = getFamily(), st = getSubState();
+  const quant = document.getElementById('chkQuant').checked;
+  const daylight = document.getElementById('chkDaylight').checked;
+  const hrVal = document.getElementById('chkHighHr').checked ? 172 : 0;
+
+  document.getElementById('frame2x').classList.toggle('mip-daylight', daylight);
+  document.getElementById('frame1x').classList.toggle('mip-daylight', daylight);
+  document.getElementById('stageTitle').textContent = `${f.label} — ${st.label}`;
+
+  const cv2x = document.getElementById('cv2x');
+  const cv1x = document.getElementById('cv1x');
+  const dc = renderToCanvas(cv2x, f, st, dynState, hrVal, quant);
+
+  // Copy identical pixel buffer to 1:1 watch
+  const ctx1x = cv1x.getContext('2d');
+  ctx1x.clearRect(0, 0, 208, 208);
+  ctx1x.drawImage(cv2x, 0, 0);
+
+  // Safe zone overlay on 2x
+  drawSafeZoneOverlay(document.getElementById('ov2x').getContext('2d'), dc);
+
+  // Update Dc Budget Meter
+  updateBudgetPanel(dc, f);
+}
+
+function updateBudgetPanel(dc, family) {
+  const c = dc.counts, cap = dc.caps;
+  const ev = dc.evaluate();
+
+  document.getElementById('budgetKindLbl').textContent = family.isActive ? '(활성 운동 상한)' : '(목록/요약 상한)';
+  const badge = document.getElementById('passBadge');
+  badge.textContent = ev.pass ? 'PASS' : 'FAIL';
+  badge.className = `pass-badge ${ev.pass ? 'pass' : 'fail'}`;
+
+  const rows = [
+    ['Total Dc Calls (MainView 포함)', c.dc, cap.dc],
+    ['Pixel Draw Ops (clear 포함)', c.draws, cap.draws],
+    ['drawText 호출', c.text, cap.text],
+    ['fillRectangle 호출', c.rect, cap.rect],
+    ['drawArc / drawCircle', c.arc, cap.arc]
+  ];
+
+  document.getElementById('budgetMeters').innerHTML = rows.map(([lbl, v, max]) => {
+    const ok = v <= max;
+    const pct = max === 0 ? (v === 0 ? 0 : 100) : Math.min(100, Math.round((v / max) * 100));
+    const col = !ok ? '#ef4444' : (pct >= 90 ? '#facc15' : '#22c55e');
+    const cls = !ok ? 'bad' : (pct >= 90 ? 'warn' : 'ok');
+    return `
+      <div class="meter-row">
+        <div class="meter-head">
+          <span class="k">${lbl}</span>
+          <span class="v ${cls}">${v} / ${max}</span>
+        </div>
+        <div class="meter-track"><div class="meter-fill" style="width:${pct}%;background:${col}"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  const fp = [
+    ['FONT_TINY', `${c.tiny} / ${cap.tiny}`, c.tiny <= cap.tiny],
+    ['한글 XTINY', `${c.korXtiny} / ${cap.korXtiny}`, c.korXtiny <= cap.korXtiny],
+    ['NUM_MEDIUM', `${c.num} / ${cap.num}`, c.num <= cap.num]
+  ];
+  document.getElementById('fontPills').innerHTML = fp.map(([l, v, ok]) => `
+    <div class="fpill">
+      <div class="fl">${l}</div>
+      <div class="fv" style="color:${ok ? '#4ade80' : '#f87171'}">${v}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('specNote').innerHTML = family.note;
+
+  const arcTxt = dc.hasArc ? ` · 아크 ≥${ev.minArcPad.toFixed(1)}px` : '';
+  document.getElementById('clearanceSummary').textContent = `베젤 ≥${ev.minBezelPad.toFixed(1)}px${arcTxt}`;
+  document.getElementById('clearanceSummary').style.color = (ev.minBezelPad >= 8.0 && (!dc.hasArc || ev.minArcPad >= 4.0)) ? '#4ade80' : '#f87171';
+
+  document.getElementById('traceBox').innerHTML = dc.trace.map(t => `
+    <div class="trace-line">
+      <span class="idx">${t.idx}.</span>
+      <span class="${t.isDraw ? 'draw' : 'op'}">dc.${t.op}</span>(${t.detail})
+    </div>
+  `).join('');
+}
+
+/* ============================================================================
+ * Overview Grid Builder — Live Verification Across ALL Screens & Stress Cases
+ * ============================================================================ */
+function buildOverviewGrid() {
+  const grid = document.getElementById('overviewGrid');
+  grid.innerHTML = '';
+  let total = 0, passed = 0;
+
+  FAMILIES.forEach((f, fIdx) => {
+    f.states.forEach((st, sIdx) => {
+      total++;
+      const card = document.createElement('div');
+      card.className = 'ov-card';
+      card.onclick = () => {
+        setViewMode('inspect');
+        selectFamily(fIdx);
+        selectSubState(sIdx);
+      };
+
+      const cv = document.createElement('canvas');
+      cv.width = 208; cv.height = 208;
+      cv.style.width = '208px'; cv.style.height = '208px';
+      const dyn = Object.assign({}, st.init || {});
+      const dc = renderToCanvas(cv, f, st, dyn, st.forceHr || 0, true);
+      const ev = dc.evaluate();
+      if (ev.pass) passed++;
+
+      const head = document.createElement('div');
+      head.className = 'ov-head';
+      head.innerHTML = `
+        <span class="ov-title">${f.label}</span>
+        <span class="pass-badge ${ev.pass ? 'pass' : 'fail'}">${ev.pass ? 'PASS' : 'FAIL'}</span>
+      `;
+
+      const sub = document.createElement('div');
+      sub.className = 'ov-sub';
+      sub.textContent = st.label;
+
+      const bezel = document.createElement('div');
+      bezel.className = 'bezel small';
+      const frame = document.createElement('div');
+      frame.className = 'screen-frame';
+      frame.style.width = '208px'; frame.style.height = '208px';
+      frame.appendChild(cv);
+      bezel.appendChild(frame);
+
+      const met = document.createElement('div');
+      met.className = 'ov-metrics';
+      met.innerHTML = `
+        <span>Dc ${dc.counts.dc}/${dc.caps.dc}</span>
+        <span>Drw ${dc.counts.draws}/${dc.caps.draws}</span>
+        <span>Txt ${dc.counts.text}/${dc.caps.text}</span>
+        <span>R ${dc.counts.rect}/${dc.caps.rect}</span>
+        <span>Pad ${ev.minBezelPad.toFixed(0)}px</span>
+      `;
+
+      card.append(head, sub, bezel, met);
+      grid.appendChild(card);
+    });
+  });
+
+  const sum = document.getElementById('overviewSummary');
+  sum.style.borderColor = passed === total ? '#22c55e' : '#ef4444';
+  sum.style.background = passed === total ? '#0f2419' : '#3b1218';
+  sum.style.color = passed === total ? '#bbf7d0' : '#fecaca';
+  sum.innerHTML = `
+    <span>✅ 전체 ${total}개 화면/스트레스 상태 실시간 Dc &amp; 원형 안전 여백 검증: <strong>${passed} / ${total} PASS</strong> (위반 ${total - passed}건)</span>
+    <span style="font-size:11.5px; opacity:0.85;">카드를 클릭하면 2× 정밀 검수 화면으로 이동합니다</span>
+  `;
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.getElementById('btnModeInspect').classList.toggle('active', mode === 'inspect');
+  document.getElementById('btnModeGrid').classList.toggle('active', mode === 'grid');
+  document.getElementById('viewInspect').classList.toggle('hidden', mode !== 'inspect');
+  document.getElementById('viewGrid').classList.toggle('hidden', mode !== 'grid');
+  if (mode === 'grid') buildOverviewGrid();
+}
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if (viewMode !== 'inspect') return;
+  if (e.key === 'ArrowUp') { e.preventDefault(); pressHw('UP'); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); pressHw('DOWN'); }
+  else if (e.key === 'Enter') { e.preventDefault(); pressHw('START'); }
+  else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); pressHw('BACK'); }
+});
+
+// Boot
+buildFamilyTabs();
+buildSubPills();
+resetDynState();
+renderCurrent();
+</script>
+</body>
+</html>

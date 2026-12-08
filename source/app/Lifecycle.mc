@@ -5,10 +5,10 @@ module Lifecycle {
         switch (code) {
             case A_START_SESSION:
                 if (!Preloader.available || Persistence.sessionLocked || SessionCore.phase() != PH_IDLE
+                    || SessionStore.h8(SessionStore.H_PIN_SLOT) != NO_IDX
                     || arg < 0 || arg >= Catalog.routineCount()) {
                     return CM_CONSUMED;
                 }
-                TaskQueue.sessionRevision++;
                 var uid = MathUtil.iMax(3, MathUtil.iMax(Clocks.ep(),
                     MathUtil.iMax(SessionStore.h32(SessionStore.H_UID), ProfileStore.lastUid()) + 1));
                 var m = SessionCore.beginPrep(arg, uid);
@@ -31,11 +31,11 @@ module Lifecycle {
                 if (!_mainDone()) {
                     return discard();
                 }
-                return SessionCore.dispatch(code, arg);
+                return SessionCore.apply(code, arg);
             case A_DISCARD_SESSION:
                 return discard();
         }
-        return SessionCore.dispatch(code, arg);
+        return SessionCore.apply(code, arg);
     }
 
     function _mainDone() as Boolean {
@@ -51,7 +51,7 @@ module Lifecycle {
         if (SessionStore.kind() == SK_EMPTY) {
             return CM_CONSUMED;
         }
-        TaskQueue.sessionRevision++;
+        TaskQueue.clear();
         Persistence.discarding = true;
         SessionCore.gatePending = false;
         SessionCore._emit(EV_LEAVE);

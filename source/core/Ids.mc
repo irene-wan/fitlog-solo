@@ -90,8 +90,6 @@ const A_UNDO_LAST = 0x07;
 const A_TIMED_START = 0x0A;
 const A_TIMED_PAUSE = 0x0B;       // RUNNING ↔ PAUSED 토글
 const A_TIMED_FINISH = 0x0C;      // PAUSED 조기 확정
-const A_RESET_DRAFT = 0x0E;
-const A_SYS_TICK = 0x10;
 const A_MOVE_NEXT = 0x20;         // arg = slot
 const A_INSERT_SET = 0x24;        // arg = kind (Phase 1: KIND_WARMUP)
 const A_REST_PIN = 0x27;          // arg = (slot << 16) | sec

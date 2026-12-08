@@ -54,7 +54,7 @@ module DualAnchorTest {
             SessionStore.stSetFlags(1, flags);
             for (var mode = ANCHOR_DUAL; mode <= ANCHOR_OFF; mode++) {
                 DualAnchor.mode = mode;
-                var d = DualAnchor.derive(1);
+                var d = DualAnchor.derive(1, false);
                 var epl = (i == 10 || i == 20) && mode != ANCHOR_OFF;
                 if (DualAnchor.kgOf(d) != v[9] || DualAnchor.repsOf(d) != v[10 + mode]
                     || DualAnchor.hintOf(d) != (mode == ANCHOR_DUAL ? v[13] : 0) || DualAnchor.isEpley(d) != epl) {
@@ -71,7 +71,7 @@ module DualAnchorTest {
     }
 
     // Epley 정수 벡터 (docs/07 §2-2) + 신선/미달 앵커 전환 + SCR_PREP 1세트 즉시 환산.
-    (:test, :suiteB)
+    (:test, :suiteA)
     function epleyVectorsAndAnchor(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var B = Fixture.BAR;
@@ -105,7 +105,7 @@ module DualAnchorTest {
         SessionCore.dispatch(A_ADJ_WEIGHT, -1);
         d = SessionCore.draft();
         if (DualAnchor.kgOf(d) != 350 || DualAnchor.repsOf(d) != 11 || !DualAnchor.isEpley(d)
-            || DualAnchor.hintOf(d) != HINT_NONE || DualAnchor.kgOf(DualAnchor.derive(2)) != 400) { return false; }
+            || DualAnchor.hintOf(d) != HINT_NONE || DualAnchor.kgOf(DualAnchor.derive(2, false)) != 400) { return false; }
         // 덤벨로우 직전 13×12 · 15×12 · 15×12 → 1세트 13kg ±1 = 14kg (17.5 없음), 같은 세트 13×12 기준 9회
         Fixture.reset();
         Fixture.start(Fixture.DB, 130, 12, 3);
@@ -129,7 +129,7 @@ module DualAnchorTest {
             || SessionStore.mainNo(1) != 1 || SessionCore.phase() != PH_PREP || !SessionCore.targetIsWarmup()
             || SessionCore.canWarmup()) { return false; }
         SessionCore.dispatch(A_ADJ_WEIGHT, 1);   // 웜업 무게 수정 → 본세트 전파 금지
-        if (DualAnchor.kgOf(SessionCore.draft()) != 500 || DualAnchor.kgOf(DualAnchor.derive(1)) != 900
+        if (DualAnchor.kgOf(SessionCore.draft()) != 500 || DualAnchor.kgOf(DualAnchor.derive(1, false)) != 900
             || DualAnchor.repsOf(SessionCore.draft()) != 10) { return false; }
         if ((SessionCore.dispatch(A_PIN_WARMUP, 0) & CM_PROFILE) == 0 || ProfileStore.warmPin(Fixture.BAR) != 500 + (10 << 16)
             || SessionCore.dispatch(A_PIN_WARMUP, 0) != CM_CONSUMED) { return false; }
@@ -138,12 +138,11 @@ module DualAnchorTest {
         if (SessionCore.restRemainMs() != 60000 || SessionStore.slLastDone(0) != NO_IDX
             || DualAnchor.kgOf(SessionCore.draft()) != 900 || SessionStore.slRestSec(0) != 120) { return false; }
         Fixture.doSet();
-        var rec = HistoryCodec.buildRecord(0, Fixture.EPOCH) as ByteArray;
-        var l2 = HistoryCodec.upsert(null, rec);
+        var l2 = HistoryCodec.upsert(null, 0, Fixture.EPOCH) as ByteArray;
         var l1 = HistoryCodec.l1Empty(SeedMeta.SEED_REV);
         HistoryCodec.l1Update(l1, Fixture.BAR, l2);
         var o = HistoryCodec.l1Find(l1, Fixture.BAR);
-        return rec.size() == 15 + 2 * 7 && Bytes.u16(l1, o + HistoryCodec.E_TOPKG) == 900
+        return l2.size() == 2 + 15 + 2 * 7 && Bytes.u16(l1, o + HistoryCodec.E_TOPKG) == 900
             && l1[o + HistoryCodec.E_NMAIN] == 1 && SessionStore.slLastDone(0) == 1;
     }
 
@@ -159,7 +158,7 @@ module DualAnchorTest {
         Fixture.doSet();
         SessionStore.stSetStatus(1, ST_DONE);
         SessionStore.stSetVal(1, 1000, 8);
-        var l2 = HistoryCodec.upsert(null, HistoryCodec.buildRecord(0, Fixture.EPOCH) as ByteArray);
+        var l2 = HistoryCodec.upsert(null, 0, Fixture.EPOCH) as ByteArray;
         ProfileStore.setWarmPin(Fixture.BAR, 475, 10);
         SessionCore.beginPrep(0, Fixture.EPOCH + 1);
         if (Planner.planItem(0, 0, l2) != 0 || SessionStore.nSets() != 3 || SessionStore.stKind(0) != KIND_WARMUP
@@ -183,7 +182,7 @@ module DualAnchorTest {
         SessionCore.dispatch(A_ADJ_WEIGHT, 1 | ARG_MIN_STEP);
         var d = SessionCore.draft();
         if (DualAnchor.kgOf(d) != 925 || DualAnchor.repsOf(d) != 9) { return false; }
-        SessionCore.dispatch(A_RESET_DRAFT, 0);
+        SessionCore.resetDraft();
         Fixture.doSet();
         for (var k = 0; k < 4; k++) {
             SessionCore.dispatch(A_ADJ_WEIGHT, -(1 | ARG_MIN_STEP));

@@ -29,7 +29,7 @@ module UiState {
     var pinSlot = NO_IDX;
     var pinEx = NO_IDX;
     var pinSeconds = PIN_MIN_SEC;
-    var menu as Array<Number> = new Array<Number>[8];
+    var menu as ByteArray = new [8]b;
     var menuCount = 0;
     var slots as ByteArray = new [MAX_SLOTS]b;
     var slotCount = 0;
@@ -58,6 +58,7 @@ module UiState {
         }
     }
 
+    (:testSupport)
     function weight() as Boolean {
         return (SessionStore.buf[SessionStore.H_UIF] & UIF_WEIGHT) != 0;
     }
@@ -143,18 +144,19 @@ module UiState {
 
     // 종목 전환 후보: 직전 미완료 종목 ★ 1번 핀 + slotOrder 순 미완료 종목 (현재 제외).
     function _collectSlots() as Boolean {
-        var current = SessionStore.curSlot();
-        var candidate = SessionStore.h8(SessionStore.H_SWITCHED);
+        var store = SessionStore;
+        var current = store.curSlot();
+        var candidate = store.h8(SessionStore.H_SWITCHED);
         slotCount = 0;
         pinned = NO_IDX;
-        if (candidate < SessionStore.nSlots() && candidate != current && SessionStore.slotHasPending(candidate)) {
+        if (candidate < store.nSlots() && candidate != current && store.slotHasPending(candidate)) {
             pinned = candidate;
             slots[slotCount] = candidate;
             slotCount++;
         }
-        for (var i = 0; i < SessionStore.nSlots(); i++) {
-            var s = SessionStore.orderAt(i);
-            if (s != current && s != pinned && SessionStore.slotHasPending(s)) {
+        for (var i = 0; i < store.nSlots(); i++) {
+            var s = store.orderAt(i);
+            if (s != current && s != pinned && store.slotHasPending(s)) {
                 slots[slotCount] = s;
                 slotCount++;
             }
@@ -197,7 +199,7 @@ module UiState {
                 }
                 return CM_UI;
             case U_PAUSE_MENU:
-                var m = SessionCore.dispatch(A_TIMED_PAUSE, 0);
+                var m = SessionCore.apply(A_TIMED_PAUSE, 0);
                 openMenu();
                 return m | CM_UI;
             case U_BACK:
@@ -234,9 +236,6 @@ module UiState {
 
     // 순수 UI 플래그 (단위 순환·포커스): 1.2KB 저장을 예약하지 않는다 (CM_UIF → 다음 저장·숨김에 동반, W2D).
     function _setFlags(flags as Number) as Number {
-        if (flags == (SessionStore.buf[SessionStore.H_UIF] & 0xFF)) {
-            return CM_CONSUMED;
-        }
         SessionStore.buf[SessionStore.H_UIF] = flags;
         return CM_UI | CM_UIF;
     }
@@ -260,10 +259,10 @@ module UiState {
         var k = cursor();
         if (screen == SETTINGS) {
             pop();
-            return CM_UI | SessionCore.dispatch(A_SET_SETTING, (SETTING_ANCHOR << 16) | k);
+            return CM_UI | SessionCore.apply(A_SET_SETTING, (SETTING_ANCHOR << 16) | k);
         }
         if (screen == MENU) {
-            var code = menu[k];
+            var code = menu[k] & 0xFF;
             if (code == U_END && SessionStore.seq() == 0) {
                 return Lifecycle.discard();   // 메뉴 「운동 종료」 선택 자체가 확인: 기록 0 → 저장 없이 폐기
             }
@@ -272,15 +271,15 @@ module UiState {
             }
             pop();
             return CM_UI | (code >= A_UI_BASE ? action(code, 0)
-                : SessionCore.dispatch(code, code == A_INSERT_SET ? KIND_WARMUP : 0));
+                : SessionCore.apply(code, code == A_INSERT_SET ? KIND_WARMUP : 0));
         }
         if (screen == PIN) {
             depth = 0;
-            return CM_UI | SessionCore.dispatch(A_REST_PIN, (pinSlot << 16) | pinSeconds);
+            return CM_UI | SessionCore.apply(A_REST_PIN, (pinSlot << 16) | pinSeconds);
         }
         if (screen == REORDER) {
             depth = 0;
-            return CM_UI | SessionCore.dispatch(A_MOVE_NEXT, Bytes.u8(slots, k));
+            return CM_UI | SessionCore.apply(A_MOVE_NEXT, Bytes.u8(slots, k));
         }
         pop();
         return CM_UI | (k == 0 ? Lifecycle.action(A_FINISH_SESSION, 0) : 0);

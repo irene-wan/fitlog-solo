@@ -38,7 +38,7 @@ module UndoInvariantTest {
                 if (p == PH_IN_SET) {
                     if (action < 4) { SessionCore.dispatch(A_ADJ_WEIGHT, (action & 1) == 0 ? 1 : -1); }
                     else if (action < 7) { SessionCore.dispatch(A_ADJ_REPS, action == 4 ? -1 : 1); }
-                    else if (action == 10) { SessionCore.dispatch(A_RESET_DRAFT, 0); }
+                    else if (action == 10) { SessionCore.resetDraft(); }
                     else { SessionCore.dispatch(A_COMPLETE_SET, 0); }
                 } else if (p == PH_ALL_DONE || action < 6) {
                     SessionCore.dispatch(A_UNDO_LAST, 0);
@@ -65,8 +65,8 @@ module UndoInvariantTest {
         var seq = 0;
         for (var j = 0; j < SessionStore.nSets(); j++) {
             if (SessionStore.isMain(j) && (SessionStore.stPKg(j) != 413 || SessionStore.stPReps(j) != 8)) { return false; }
-            var d = DualAnchor.derive(j);
-            if (d != DualAnchor.derive(j)) { return false; }
+            var d = DualAnchor.derive(j, false);
+            if (d != DualAnchor.derive(j, false)) { return false; }
             var f = SessionStore.stFlags(j);
             if ((f & SF_MANUAL_KG) != 0 && DualAnchor.kgOf(d) != SessionStore.stVKg(j)) { return false; }
             if ((f & SF_MANUAL_REPS) != 0 && DualAnchor.repsOf(d) != SessionStore.stVReps(j)) { return false; }

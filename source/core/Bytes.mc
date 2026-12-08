@@ -3,7 +3,7 @@
 import Toybox.Lang;
 
 module Bytes {
-    var _crcTbl as Array<Number> = new Array<Number>[0];   // 256 × u16, Preloader 단계 13 에서 1회 계산
+    var _crcTbl as ByteArray = new [0]b;   // 256 × u16, Preloader 단계 13 에서 1회 계산
 
     function u8(b as ByteArray, o as Number) as Number {
         return b[o] & 0xFF;
@@ -38,16 +38,15 @@ module Bytes {
 
     // CRC 표 선계산: Preloader 부팅 단계 13 (Cold). 선형성 T[p+k] = T[p] ^ T[k] 로 ~255회 XOR.
     function crcInit() as Void {
-        if (_crcTbl.size() == 256) {
+        if (_crcTbl.size() == 512) {
             return;
         }
-        var t = new Array<Number>[256];
-        t[0] = 0;
+        var t = new [512]b;
         var c = 0x1021;
         for (var p = 1; p < 256; p *= 2) {
-            t[p] = c;
+            put16(t, p * 2, c);
             for (var k = 1; k < p; k++) {
-                t[p + k] = c ^ t[k];
+                put16(t, (p + k) * 2, c ^ u16(t, k * 2));
             }
             c = ((c << 1) ^ ((c & 0x8000) != 0 ? 0x1021 : 0)) & 0xFFFF;
         }
@@ -63,20 +62,22 @@ module Bytes {
         return _crcRun(b, crc, skipTo > from ? skipTo : from, to) & 0xFFFF;
     }
 
-    // 분기 없는 4바이트 언롤. crc 상위 비트는 버려도 하위 16비트가 정확하므로 마스크는 색인 1회뿐이다.
     function _crcRun(b as ByteArray, crc as Number, i as Number, to as Number) as Number {
         var t = _crcTbl;
-        for (var n = to - 3; i < n; i += 4) {
-            crc = (crc << 8) ^ t[((crc >> 8) ^ b[i]) & 0xFF];
-            crc = (crc << 8) ^ t[((crc >> 8) ^ b[i + 1]) & 0xFF];
-            crc = (crc << 8) ^ t[((crc >> 8) ^ b[i + 2]) & 0xFF];
-            crc = (crc << 8) ^ t[((crc >> 8) ^ b[i + 3]) & 0xFF];
-        }
         while (i < to) {
-            crc = (crc << 8) ^ t[((crc >> 8) ^ b[i]) & 0xFF];
+            var k = (((crc >> 8) ^ b[i]) & 0xFF) << 1;
+            crc = (crc << 8) ^ ((t[k] & 0xFF) | ((t[k + 1] & 0xFF) << 8));
             i++;
         }
         return crc;
+    }
+
+    function seenSet(seen as ByteArray, index as Number) as Boolean {
+        var i = index >> 3;
+        var bit = 1 << (index & 7);
+        var prior = seen[i] & 0xFF;
+        seen[i] = prior | bit;
+        return (prior & bit) != 0;
     }
 
     // 세대 비교: 32비트 모듈러, 반 범위 이내에서 a가 b보다 최신인가.
@@ -85,6 +86,7 @@ module Bytes {
     }
 
     // getTimer() 전용 모듈러 시각 비교 (epoch 에 혼용 금지).
+    (:testSupport)
     function before(a as Number, b as Number) as Boolean {
         return (a - b) < 0;
     }
@@ -94,14 +96,16 @@ module Bytes {
         if (n <= 0 || src == dst) {
             return;
         }
+        var step = 1;
         if (dst > src) {
-            for (var i = n - 1; i >= 0; i--) {
-                b[dst + i] = b[src + i];
-            }
-        } else {
-            for (var j = 0; j < n; j++) {
-                b[dst + j] = b[src + j];
-            }
+            src += n - 1;
+            dst += n - 1;
+            step = -1;
+        }
+        for (var k = 0; k < n; k++) {
+            b[dst] = b[src];
+            dst += step;
+            src += step;
         }
     }
 
@@ -117,6 +121,7 @@ module Bytes {
         }
     }
 
+    (:testSupport)
     function clone(src as ByteArray) as ByteArray {
         var n = src.size();
         var d = new [n]b;

@@ -2,26 +2,31 @@ import Toybox.Lang;
 import Toybox.Test;
 
 module SessionCoreTest {
-    (:test, :suiteA)
+    (:test, :suiteC)
     function dispatcherHomeToWorkout(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
+        Dispatcher.frameDrawn();
         Preloader.loaded = true;
         Preloader.available = true;
-        Preloader._loadedGroups = 0x3F;
         SessionCore.restore();
-        TaskQueue.clear();
         // 목록은 DOWN = 다음(+1) · UP = 이전(-1). 숫자(무게·횟수·PIN)는 UP = +1.
         if (Keymap.argument(UiState.U_HOME_MOVE, Keymap.DOWN) != 1 || Keymap.argument(UiState.U_HOME_MOVE, Keymap.UP) != -1
             || !ViewModel.refresh(CM_ALL) || !Dispatcher.key(Keymap.START) || SessionCore.phase() != PH_PREPARING) { return false; }
         for (var i = 0; i < 12; i++) {
             Dispatcher.key(Keymap.START);
         }
-        for (var j = 0; j < 3; j++) {
-            Dispatcher.onSlot(Scheduler.S_TASK);
+        // Allow one name-load pass and one history pass per item, then the ready pass.
+        var planPasses = 2 * Catalog.itemCount(UiState.home) + 1;
+        for (var j = 0; j < planPasses && SessionCore.phase() == PH_PREPARING; j++) {
+            if (!Scheduler.fireNext()) { break; }
+        }
+        if (SessionCore.phase() != PH_PREP) {
+            logger.debug("Routine preparation ended in phase " + SessionCore.phase());
+            return false;
         }
         // HOME → START → PREPARING → PH_PREP(①) → START → IN_SET(②) → START → REST(③) → START → IN_SET
-        if (SessionCore.phase() != PH_PREP || SessionStore.seq() != 0 || Persistence.fakeWrites != 0 || !ViewModel.refresh(CM_ALL)) { return false; }
+        if (SessionStore.seq() != 0 || Persistence.fakeWrites != 0 || !ViewModel.refresh(CM_ALL)) { return false; }
         Dispatcher.key(Keymap.MENU);   // 설정 목록 (≥3개): DOWN 0 → 1, UP 1 → 0
         Dispatcher.key(Keymap.DOWN);
         var down = UiState.cursor();
@@ -41,7 +46,7 @@ module SessionCoreTest {
         Dispatcher.key(Keymap.BACK);
         Dispatcher.key(Keymap.START);
         if (SessionCore.phase() != PH_IN_SET || SessionCore.undoEligible() || Persistence.fakeWrites != 0) { return false; }
-        // 첫 저장: Persistence.step → seal(crc16 1232B) → 저장된 A/B 이미지가 검증을 통과해야 한다.
+        // The first flush must produce a valid SHA-256-sealed A/B image.
         Dispatcher.onSlot(Scheduler.S_FLUSH);
         var g = SessionStore.gen() & 1;
         if (Persistence.fakeWrites != 1 || SessionStore.validate(Preloader.read(1 + g), g) != SessionStore.V_OK
@@ -239,7 +244,7 @@ module SessionCoreTest {
             && SessionStore.h8(SessionStore.H_SWITCHED) == 1 && SessionStore.slRestSec(1) == 150;
     }
 
-    (:test, :suiteA)
+    (:test, :suiteB)
     function capacityAndInsertion(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -351,23 +356,20 @@ module SessionCoreTest {
     }
 
     // 여유 진동 5회 (600 ON / 1100 주기), 시간 완료 2회 (500 / 900), 마지막 세트 수동 완료 무진동.
-    (:test, :suiteA)
+    (:test, :suiteC)
     function vibrationAndSilentLastSet(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);
         Fixture.doSet();
-        EventBus.collect();
         EventBus.drain();
         if (Feedback.remaining() != 0 || Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
         Fixture.at(150000);
         SessionCore.normalize();
-        EventBus.collect();
         EventBus.drain();
         if (Feedback.remaining() != 4 || Feedback.onMs() != 600 || Feedback.periodMs() != 1100
             || Scheduler.dueOf(Scheduler.S_VIBE) != 151100) { return false; }
         // 감사 P1: 첫 진동 직후 150→180초 연장 → 카운트다운 복귀, 이전 만료의 남은 진동 취소.
         var m = SessionCore.dispatch(A_REST_PIN, 180);
-        EventBus.collect();
         EventBus.drain();
         if ((m & CM_EVENTS) == 0 || SessionCore.restRemainMs() != 30000 || Feedback.remaining() != 0
             || Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
@@ -384,11 +386,9 @@ module SessionCoreTest {
         if (Feedback.remaining() != 0) { return false; }
         Feedback.event(EV_REST_DUE);
         SessionCore.dispatch(A_ENTER_SET, 0);   // 진입 → 남은 진동 취소
-        EventBus.collect();
         EventBus.drain();
         if (Feedback.remaining() != 0 || Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
         SessionCore.dispatch(A_COMPLETE_SET, 0);
-        EventBus.collect();
         EventBus.drain();
         if (SessionCore.phase() != PH_ALL_DONE || Feedback.remaining() != 0 || Scheduler.isActive(Scheduler.S_VIBE)) {
             return false;
@@ -399,7 +399,7 @@ module SessionCoreTest {
     }
 
     // 화면 1프레임 (Dispatcher 와 같은 경로) → "큰 숫자|추천 줄". 다르면 실제 값을 남긴다.
-    (:suiteA)
+    (:suiteC)
     function _see(logger as Test.Logger, want as String) as Boolean {
         Dispatcher.prepareFrame();
         Dispatcher.frameDrawn();
@@ -414,7 +414,7 @@ module SessionCoreTest {
     // W2E 실기기 버그: SCR_WORK 에서 횟수를 UP/DOWN 하면 「N회 추천」이 같이 따라 바뀌었다.
     // 추천 줄은 세트의 추천(수동 횟수 무시)에 고정되고, 기록 화면 무게 수정(BACK → UP)에서만 Epley 로 다시 계산된다.
     // 누름 미리보기·원복, 미달 감량 힌트, 웜업도 같은 규칙.
-    (:test, :suiteA)
+    (:test, :suiteC)
     function workRepsKeepRecommendation(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 400, 10, 3);

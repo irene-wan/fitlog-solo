@@ -7,31 +7,35 @@ import Toybox.Lang;
 module Planner {
     // 루틴 r 의 항목 k 를 슬롯으로 추가. 성공 시 슬롯 인덱스, 실패(용량) 시 -1.
     function planItem(r as Number, k as Number, l2 as ByteArray?) as Number {
-        var ex = Catalog.itemEx(r, k);
-        var nSets = Catalog.itemSets(r, k);
-        var minR = Catalog.itemMin(r, k);
-        var maxR = Catalog.itemMax(r, k);
-        var rest5 = Catalog.itemRestSec(r, k) / 5;
-        var timed = Catalog.isTimed(ex);
-        var defKg = timed ? 0 : Catalog.itemStartKg(r, k);
-        if (!Catalog.usesWeight(ex) && defKg == KG_UNSET) {
+        var store = SessionStore;
+        var bytes = Bytes;
+        var catalog = Catalog;
+        var o = catalog._io(r, k);
+        var rt = Catalog._rt;
+        var ex = rt[o] & 0xFF;
+        var nSets = rt[o + 1] & 0xFF;
+        var minR = bytes.u16(rt, o + 2);
+        var maxR = bytes.u16(rt, o + 4);
+        var rest5 = rt[o + 6] & 0xFF;
+        var timed = catalog.isTimed(ex);
+        var defKg = timed ? 0 : bytes.u16(rt, o + 7);
+        if (!catalog.usesWeight(ex) && defKg == KG_UNSET) {
             defKg = 0;
         }
         var defReps = timed ? MathUtil.iClamp(minR, SEC_MIN, SEC_MAX) : MathUtil.iClamp(minR, 0, REPS_MAX);
         if (nSets > MAX_MAIN_PER_SLOT) {
             nSets = MAX_MAIN_PER_SLOT;
         }
-        if (SessionStore.nSets() + nSets > MAX_SETS) {
+        if (store.nSets() + nSets > MAX_SETS) {
             return -1;
         }
 
         // 히스토리 회차 선택
         var ro = -1;
-        if (l2 != null && HistoryCodec.l2Valid(l2) && HistoryCodec.l2Count(l2) > 0) {
-            var o = HistoryCodec.l2RecOff(l2, 0);
-            var unitSec = (l2[o + HistoryCodec.R_CFG] & HistoryCodec.CFG_UNIT_SEC) != 0;
-            if (unitSec == timed && HistoryCodec.l2DoneCount(l2, o) > 0) {
-                ro = o;
+        if (l2 != null && HistoryCodec.l2Count(l2) > 0) {
+            var unitSec = (l2[2 + HistoryCodec.R_CFG] & HistoryCodec.CFG_UNIT_SEC) != 0;
+            if (unitSec == timed && HistoryCodec.l2DoneCount(l2, 2) > 0) {
+                ro = 2;
             }
         }
 
@@ -42,9 +46,9 @@ module Planner {
         if (ro >= 0) {
             var h = l2 as ByteArray;
             var hk = _histSet(h, ro, 0);
-            var hKg = Bytes.u16(h, hk);
-            var hReps = Bytes.u16(h, hk + 2);
-            firstKg = _planKg(ex, timed, hKg, defKg);
+            var hKg = bytes.u16(h, hk);
+            var hReps = bytes.u16(h, hk + 2);
+            firstKg = _planKg(timed, hKg, defKg);
             firstReps = _planReps(timed, hReps, minR, maxR);
             if (firstKg != hKg && firstKg != KG_UNSET && hKg != KG_UNSET) {
                 badge = BADGE_KG;
@@ -57,13 +61,13 @@ module Planner {
             }
         }
         var fl = badge | ((ro >= 0) ? SLF_FROM_HIST : 0);
-        var s = SessionStore.addSlot(ex, minR, maxR, rest5, fl, delta);
+        var s = store.addSlot(ex, minR, maxR, rest5, fl, delta);
         if (s < 0) {
             return -1;
         }
         var w = ProfileStore.warmPin(ex);
-        if (w != 0 && !timed && Catalog.usesWeight(ex) && SessionStore.nSets() + nSets < MAX_SETS) {
-            SessionStore.appendSet(s, KIND_WARMUP, w & 0xFFFF, w >> 16);
+        if (w != 0 && !timed && catalog.usesWeight(ex) && store.nSets() + nSets < MAX_SETS) {
+            store.appendSet(s, KIND_WARMUP, w & 0xFFFF, w >> 16);
         }
         var hn = (ro >= 0) ? ((l2 as ByteArray)[ro + HistoryCodec.R_NSETS] & 0xFF) : 0;
         for (var j = 0; j < nSets; j++) {
@@ -72,18 +76,18 @@ module Planner {
             if (ro >= 0) {
                 var h2 = l2 as ByteArray;
                 var so = _histSet(h2, ro, j);
-                pk = _planKg(ex, timed, Bytes.u16(h2, so), defKg);
-                pr = _planReps(timed, Bytes.u16(h2, so + 2), minR, maxR);
+                pk = _planKg(timed, bytes.u16(h2, so), defKg);
+                pr = _planReps(timed, bytes.u16(h2, so + 2), minR, maxR);
             }
-            var i = SessionStore.appendSet(s, KIND_MAIN, pk, pr);
+            var i = store.appendSet(s, KIND_MAIN, pk, pr);
             if (j < hn) {
                 // 같은 세트의 (무게, 횟수) 쌍. 부팅 검증 범위 밖 무게(미설정 포함)는 쌍째 비워 계획값 폴백.
                 var ho = HistoryCodec.l2SetOff(ro, j);
                 var h3 = l2 as ByteArray;
-                var hkg = Bytes.u16(h3, ho);
-                if ((h3[ho + 6] & 0xFF) == HistoryCodec.L2_DONE && hkg <= Catalog.maxKg(ex)) {
-                    SessionStore.stSetPrevKg(i, hkg);
-                    SessionStore.stSetPrevReps(i, Bytes.u16(h3, ho + 2));
+                var hkg = bytes.u16(h3, ho);
+                if ((h3[ho + 6] & 0xFF) == HistoryCodec.L2_DONE && hkg <= catalog.maxKg(ex)) {
+                    store.stSetPrevKg(i, hkg);
+                    store.stSetPrevReps(i, bytes.u16(h3, ho + 2));
                 }
             }
         }
@@ -106,12 +110,9 @@ module Planner {
         return last;
     }
 
-    function _planKg(ex as Number, timed as Boolean, hKg as Number, defKg as Number) as Number {
+    function _planKg(timed as Boolean, hKg as Number, defKg as Number) as Number {
         if (timed) {
             return 0;
-        }
-        if (!Catalog.usesWeight(ex)) {
-            return (hKg == KG_UNSET) ? 0 : hKg;
         }
         return (hKg == KG_UNSET) ? defKg : hKg;
     }

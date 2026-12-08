@@ -30,7 +30,6 @@ module HistoryCodec {
     const L1_SCHEMA = 1;
     const L1_HDR = 4;
     const L1_ENT = 9;
-    const L1_MAX = 60;
     const E_DAY = 0;
     const E_TOPKG = 2;
     const E_TOPREPS = 4;
@@ -85,15 +84,7 @@ module HistoryCodec {
         return b[1] & 0xFF;
     }
 
-    // r 번째 회차(0=최신) 헤더 오프셋. l2Valid 를 통과한 버퍼만.
-    function l2RecOff(b as ByteArray, r as Number) as Number {
-        var o = 2;
-        for (var k = 0; k < r; k++) {
-            o += L2_HDR + (b[o + R_NSETS] & 0xFF) * L2_SET;
-        }
-        return o;
-    }
-
+    // Record length in an already validated L2 image.
     function l2RecLen(b as ByteArray, o as Number) as Number {
         return L2_HDR + (b[o + R_NSETS] & 0xFF) * L2_SET;
     }
@@ -117,24 +108,46 @@ module HistoryCodec {
         return c;
     }
 
-    // 세션 슬롯 s 의 본세트(웜업·드롭 제외)로 L2 회차 1개를 만든다. 본세트 0개면 null.
-    function buildRecord(s as Number, uid as Number) as ByteArray? {
-        var ex = SessionStore.slEx(s);
-        var f = SessionStore.slFirst(s);
-        var e = f + SessionStore.slN(s);
-        var ns = 0;
-        for (var i = f; i < e; i++) {
-            if (SessionStore.isMain(i)) {
-                ns++;
+    // Take only the planned main sets; write their record directly into the L2 image.
+    function upsert(old as ByteArray?, s as Number, uid as Number) as ByteArray? {
+        var store = SessionStore;
+        var bytes = Bytes;
+        var ns = store.mainCount(s);
+        if (ns == 0) { return null; }
+        var first = store.slFirst(s);
+        var end = first + store.slN(s);
+        var ex = store.slEx(s);
+        var head = 2;
+        var w = head + L2_HDR + ns * L2_SET;
+        var o1 = 0;
+        var o2 = 0;
+        var l1 = 0;
+        var l2 = 0;
+        // Preloader.history supplies an already validated image.
+        if (old != null) {
+            var o = 2;
+            for (var k = 0; k < l2Count(old); k++) {
+                var len = l2RecLen(old, o);
+                if (l2Uid(old, o) != uid) {
+                    if (o1 == 0) {
+                        o1 = o;
+                        l1 = len;
+                    } else {
+                        o2 = o;
+                        l2 = len;
+                        break;
+                    }
+                }
+                o += len;
             }
         }
-        if (ns < 1) {
-            return null;
+        var r = new [w + l1 + l2]b;
+        r[0] = L2_SCHEMA;
+        r[1] = o2 != 0 ? 3 : (o1 != 0 ? 2 : 1);
+        if (old != null && o1 != 0) {
+            bytes.copy(old, o1, r, w, l1);
+            if (o2 != 0) { bytes.copy(old, o2, r, w + l1, l2); }
         }
-        if (ns > L2_MAX_SETS) {
-            ns = L2_MAX_SETS;
-        }
-        var r = new [L2_HDR + ns * L2_SET]b;
         var cfg = 0;
         if (Catalog.isTimed(ex)) {
             cfg |= CFG_UNIT_SEC;
@@ -142,63 +155,28 @@ module HistoryCodec {
         if (Catalog.isAssisted(ex)) {
             cfg |= CFG_ASSISTED;
         }
-        Bytes.put32(r, R_UID, uid);
-        r[R_CFG] = cfg;
-        r[R_PLANNED] = ns;
-        Bytes.put16(r, R_MIN, SessionStore.slMin(s));
-        Bytes.put16(r, R_MAX, SessionStore.slMax(s));
-        Bytes.put16(r, R_REST, SessionStore.slRestSec(s));
-        Bytes.put16(r, R_STEP, Catalog.stepX10(ex));
-        r[R_NSETS] = ns;
+        bytes.put32(r, head + R_UID, uid);
+        r[head + R_CFG] = cfg;
+        r[head + R_PLANNED] = ns;
+        bytes.put16(r, head + R_MIN, store.slMin(s));
+        bytes.put16(r, head + R_MAX, store.slMax(s));
+        bytes.put16(r, head + R_REST, store.slRestSec(s));
+        bytes.put16(r, head + R_STEP, Catalog.stepX10(ex));
+        r[head + R_NSETS] = ns;
         var k = 0;
-        for (var j = f; j < e && k < ns; j++) {
-            if (!SessionStore.isMain(j)) {
+        for (var j = first; j < end && k < ns; j++) {
+            if (!store.isMain(j)) {
                 continue;
             }
-            var so = L2_HDR + k * L2_SET;
-            var done = SessionStore.stStatus(j) == ST_DONE;
-            Bytes.put16(r, so, done ? SessionStore.stVKg(j) : SessionStore.stPKg(j));
-            Bytes.put16(r, so + 2, done ? SessionStore.stVReps(j) : 0);
-            Bytes.put16(r, so + 4, SessionStore.stPReps(j));
+            var so = l2SetOff(head, k);
+            var done = store.stStatus(j) == ST_DONE;
+            bytes.put16(r, so, done ? store.stVKg(j) : store.stPKg(j));
+            bytes.put16(r, so + 2, done ? store.stVReps(j) : 0);
+            bytes.put16(r, so + 4, store.stPReps(j));
             r[so + 6] = done ? L2_DONE : L2_SKIPPED;
             k++;
         }
         return r;
-    }
-
-    // sessionUid 멱등 upsert: 같은 uid 면 교체, 아니면 맨 앞에 넣고 최근 3회 유지.
-    function upsert(old as ByteArray?, rec as ByteArray) as ByteArray {
-        var uid = Bytes.u32(rec, R_UID);
-        var n = 0;
-        var src = new [0]b;
-        if (old != null && l2Valid(old)) {
-            src = old;
-            n = l2Count(old);
-        }
-        var keepOff = new Array<Number>[L2_MAX_REC];
-        var keepLen = new Array<Number>[L2_MAX_REC];
-        var nk = 0;
-        var total = 2 + rec.size();
-        for (var r = 0; r < n; r++) {
-            var o = l2RecOff(src, r);
-            if (l2Uid(src, o) == uid || nk >= L2_MAX_REC - 1) {
-                continue;
-            }
-            keepOff[nk] = o;
-            keepLen[nk] = l2RecLen(src, o);
-            total += keepLen[nk];
-            nk++;
-        }
-        var out = new [total]b;
-        out[0] = L2_SCHEMA;
-        out[1] = nk + 1;
-        Bytes.copy(rec, 0, out, 2, rec.size());
-        var w = 2 + rec.size();
-        for (var k = 0; k < nk; k++) {
-            Bytes.copy(src, keepOff[k], out, w, keepLen[k]);
-            w += keepLen[k];
-        }
-        return out;
     }
 
     // ---- L1 ----------------------------------------------------------------------------
@@ -239,6 +217,7 @@ module HistoryCodec {
 
     // L2(최신 우선)로부터 L1 항목 9B 를 결정론적으로 계산해 b[o+1..o+9] 에 쓴다.
     function _fillEntry(b as ByteArray, o as Number, l2 as ByteArray) as Void {
+        var bytes = Bytes;
         var n = l2Count(l2);
         var flags = 0;
         var topKg = 0;
@@ -247,7 +226,7 @@ module HistoryCodec {
         var day = DAY_UNKNOWN;
         var streak = 0;
         if (n > 0) {
-            var r0 = l2RecOff(l2, 0);
+            var r0 = 2;
             var cfg0 = l2[r0 + R_CFG] & 0xFF;
             day = (cfg0 & CFG_SEED) != 0 ? DAY_UNKNOWN : dayOf(l2Uid(l2, r0));
             if ((cfg0 & CFG_UNIT_SEC) != 0) {
@@ -263,8 +242,8 @@ module HistoryCodec {
                     continue;
                 }
                 nMain++;
-                var kg = Bytes.u16(l2, so);
-                var reps = Bytes.u16(l2, so + 2);
+                var kg = bytes.u16(l2, so);
+                var reps = bytes.u16(l2, so + 2);
                 var better = (nMain == 1) || (kg != KG_UNSET && (topKg == KG_UNSET || ((cfg0 & CFG_ASSISTED) != 0 ? kg < topKg : kg > topKg))) || (kg == topKg && reps > topReps);
                 if (better) {
                     topKg = kg;
@@ -272,8 +251,8 @@ module HistoryCodec {
                 }
             }
             flags |= (nMain > 0) ? LF_HAS : LF_ALL_SKIPPED;
-            for (var r = 0; r < n; r++) {
-                var ro = l2RecOff(l2, r);
+            var ro = r0;
+            for (var r = 0; r < n; r++, ro += l2RecLen(l2, ro)) {
                 if (((l2[ro + R_CFG] ^ cfg0) & CFG_UNIT_SEC) != 0) {
                     flags |= LF_MIXED;
                 }
@@ -282,9 +261,9 @@ module HistoryCodec {
                 }
             }
         }
-        Bytes.put16(b, o + E_DAY, day);
-        Bytes.put16(b, o + E_TOPKG, topKg);
-        Bytes.put16(b, o + E_TOPREPS, topReps);
+        bytes.put16(b, o + E_DAY, day);
+        bytes.put16(b, o + E_TOPKG, topKg);
+        bytes.put16(b, o + E_TOPREPS, topReps);
         b[o + E_NMAIN] = nMain;
         b[o + E_STREAK] = streak;
         b[o + E_FLAGS] = flags;

@@ -5,7 +5,8 @@ import Toybox.WatchUi;
 // 실측: HOLD BACK(~1초+)은 press 만 오고 onBack·release 영구 미전달, 짧은 BACK 탭은 최대 ~451ms → 임계 550ms.
 // 발화된 홀드는 같은 키의 새 press 가 오면 끝난 것으로 본다. START 는 가로채지 않는다 (onSelect ~15ms 즉시 발화).
 module RawHold {
-    var enabled = true;
+    (:device) const enabled = true;
+    (:testSupport) var enabled = true;
     const STUCK_MS = 3000;
     const HOLD_MS = 550;
     const DUP_MS = 250;
@@ -79,7 +80,7 @@ module RawHold {
     }
 
     function blocks(k as Number) as Boolean {
-        return k == key || (abandoned & (1 << k)) != 0 || (suppress == k && Bytes.before(Clocks.ms(), suppressUntil));
+        return k == key || (abandoned & (1 << k)) != 0 || (suppress == k && Clocks.ms() - suppressUntil < 0);
     }
 }
 
@@ -103,7 +104,7 @@ class InputAdapter extends WatchUi.BehaviorDelegate {
                 return true;
             }
         }
-        return Dispatcher.key(k);
+        return Dispatcher.handle(k, false);
     }
 
     function onSelect() as Boolean { return _behavior(Keymap.START); }
@@ -135,11 +136,11 @@ class InputAdapter extends WatchUi.BehaviorDelegate {
         if (k == Keymap.BACK) {
             if (Keymap.current(Keymap.HOLD_BACK) == A_NONE) { return false; }
             RawHold.begin(k);
-            Dispatcher.press(k);
+            Dispatcher.handle(k, true);
             return true;
         }
         if (k != 0) {
-            Dispatcher.press(k);   // behavior(onPreviousPage/onNextPage)는 그대로 오게 둔다 (false) → 확정 신호
+            Dispatcher.handle(k, true);   // behavior(onPreviousPage/onNextPage)는 그대로 오게 둔다 (false) → 확정 신호
         }
         return false;
     }
@@ -157,7 +158,7 @@ class InputAdapter extends WatchUi.BehaviorDelegate {
             Dispatcher.confirm();
         } else {
             if (Dispatcher.pendingKey == k) { Dispatcher.rollback(); }
-            if (action != 0) { Dispatcher.key(action); }
+            if (action != 0) { Dispatcher.handle(action, false); }
         }
         return true;
     }

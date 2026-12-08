@@ -32,10 +32,12 @@ module Feedback {
         }
     }
 
+    (:testSupport)
     function onMs() as Number {
         return _rest ? REST_ON_MS : TIMED_ON_MS;
     }
 
+    (:testSupport)
     function periodMs() as Number {
         return _rest ? REST_PERIOD_MS : TIMED_PERIOD_MS;
     }
@@ -46,13 +48,13 @@ module Feedback {
         }
         if (Attention has :vibrate) {
             if (_pattern == null) {
-                _pattern = [new Attention.VibeProfile(100, onMs())];
+                _pattern = [new Attention.VibeProfile(100, _rest ? REST_ON_MS : TIMED_ON_MS)];
             }
             Attention.vibrate(_pattern as Array<Attention.VibeProfile>);
         }
         _left--;
         if (_left > 0) {
-            Scheduler.set(Scheduler.S_VIBE, periodMs());
+            Scheduler.set(Scheduler.S_VIBE, _rest ? REST_PERIOD_MS : TIMED_PERIOD_MS);
         }
     }
 }

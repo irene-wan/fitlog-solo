@@ -29,7 +29,7 @@ module Dispatcher {
     var pendingKey = 0;           // 미확정 누름의 키 (0 = 없음)
     var swallow = 0;              // bit k: 먼저 확정된 키 k 의 늦은 behavior 1회 무시
     var _pKind = 0;
-    var _pIdx = 0;
+    var _pOff = 0;
     var _pA = 0;
     var _pB = 0;
     var _pMask = 0;
@@ -99,59 +99,46 @@ module Dispatcher {
         return 0;
     }
 
-    function key(k as Number) as Boolean {
-        if (pendingKey != 0) { settle(k); }
+    // Both callback types use the same input path. Only raw previews snapshot
+    // state and defer durable effects; ordinary behavior runs the action immediately.
+    function handle(k as Number, early as Boolean) as Boolean {
+        if (!early && pendingKey != 0) { settle(k); }
         Clocks.sync();
         var g = _gate(k);
-        if (g != 0) {
-            return g == 1;
-        }
+        if (g != 0) { return g == 1; }
         var before = SessionCore.phase();
-        var normalized = SessionCore.gatePending ? 0 : SessionCore.normalize();
-        var m = _effects(before, normalized);
+        var m = _effects(before, SessionCore.gatePending ? 0 : SessionCore.normalize());
         var code = Keymap.current(k);
-        if (k == Keymap.START && SessionCore.phase() == PH_TIMED_DONE
-            && UiState.overlay() == 0 && (before == PH_TIMED_RUNNING || (visible && _drawnPhase == PH_TIMED_RUNNING))) {
+        if (k == Keymap.START && SessionCore.phase() == PH_TIMED_DONE && UiState.overlay() == 0
+            && (before == PH_TIMED_RUNNING || (visible && _drawnPhase == PH_TIMED_RUNNING))) {
             code = A_NONE;
         }
-        if (code != A_NONE) {
-            Perf.inputBegin(false);
-            Perf.inputAction(code);
-            _lastInputAt = Clocks.ms();
-            var p = SessionCore.phase();
+        if (code != A_NONE && (!early || _snap(code) != 0)) {
+            Perf.inputBegin(early);
+            var now = Clocks.ms();
+            _lastInputAt = now;
             var arg = Keymap.argument(code, k);
-            m |= _effects(p, code >= A_UI_BASE ? UiState.action(code, arg) : Lifecycle.action(code, arg));
-            if ((m & CM_VISIBLE) == 0) { Perf.inputCancel(); }
-            Perf.inputEnd();
+            var phase = early ? before : SessionCore.phase();
+            var r = code >= A_UI_BASE ? UiState.action(code, arg)
+                : (early ? SessionCore.apply(code, arg) : Lifecycle.action(code, arg));
+            if (early) {
+                _pAt = now;
+                pendingKey = k;
+                _pMask = r & DEFER;
+                r &= ~DEFER;
+            }
+            m |= _effects(phase, r);
+            if ((r & CM_VISIBLE) == 0) { Perf.inputCancel(); } else { Perf.inputEnd(code); }
         }
         _render(m);
         return code != A_NONE || k != Keymap.BACK || SessionCore.phase() != PH_IDLE;
     }
 
-    // 원시 누름 (UP/DOWN 항상, BACK 은 RawHold 가 홀드를 지켜볼 때만): 미리보기 가능한 액션이면 즉시 적용.
-    // 불가능한 액션(START 계열·메뉴 등)은 아무것도 하지 않고 behavior 가 기존 key() 경로로 처리한다.
-    function press(k as Number) as Void {
-        Clocks.sync();
-        if (_gate(k) != 0) { return; }
-        var before = SessionCore.phase();
-        var m = _effects(before, SessionCore.gatePending ? 0 : SessionCore.normalize());
-        var code = Keymap.current(k);
-        if (_snap(code) != 0) {
-            Perf.inputBegin(true);
-            Perf.inputAction(code);
-            var now = Clocks.ms();
-            _lastInputAt = now;
-            _pAt = now;
-            var arg = Keymap.argument(code, k);
-            var r = code >= A_UI_BASE ? UiState.action(code, arg) : SessionCore.dispatch(code, arg);
-            pendingKey = k;
-            _pMask = r & DEFER;
-            m |= _effects(before, r & ~DEFER);
-            if ((r & CM_VISIBLE) == 0) { Perf.inputCancel(); }
-            Perf.inputEnd();
-        }
-        _render(m);
-    }
+    (:testSupport)
+    function key(k as Number) as Boolean { return handle(k, false); }
+
+    (:testSupport)
+    function press(k as Number) as Void { handle(k, true); }
 
     // 미리보기가 바꿀 수 있는 값만 캡처. 0 = 미리보기 대상 아님.
     // 30분 이어하기 게이트(U_GATE_MOVE: 이어하기/저장 후 종료/폐기)는 파괴적 선택이라 미리보기하지 않는다:
@@ -169,7 +156,7 @@ module Dispatcher {
                 if (t != NO_IDX) {
                     var o = SessionStore.SET_OFF + t * SessionStore.SET_REC;
                     kind = SNAP_SET;
-                    _pIdx = t;
+                    _pOff = o;
                     // uid(식별) · flags · valKg | valReps — 세트 삽입·제거로 인덱스가 밀렸으면 원복하지 않는다.
                     _pA = ((b[o + SessionStore.SE_UID] & 0xFF) << 24) | ((b[o + 1] & 0xFF) << 16)
                         | (b[o + 8] & 0xFF) | ((b[o + 9] & 0xFF) << 8);
@@ -217,7 +204,7 @@ module Dispatcher {
         var a = _pA;
         switch (_pKind) {
             case SNAP_SET:
-                var o = SessionStore.SET_OFF + _pIdx * SessionStore.SET_REC;
+                var o = _pOff;
                 if ((b[o + SessionStore.SE_UID] & 0xFF) == ((a >> 24) & 0xFF)) {
                     // 수동 비트만 되돌린다 (상태·종류 비트는 미리보기가 바꾸지 않는다).
                     var mk = SF_MANUAL_KG | SF_MANUAL_REPS;
@@ -250,24 +237,13 @@ module Dispatcher {
         _render(CM_DRAFT | CM_UI);
     }
 
-    // 새 누름(k) 전에 미확정 누름을 정리 (k 의 묵은 behavior 무시 비트도 지운다: 다음 behavior 는 이 누름의 것).
-    // 원칙: START·메뉴 등 결정 키는 확정된 값만 본다 → 기본은 원복. 확정은 UP↔DOWN 손가락 겹침(새 탭) 하나뿐.
-    //   BACK 미확정 = 짧은 뗌·HOLD_BACK 둘 다 못 받았다(다른 키가 RawHold 를 취소 / release 미전달 홀드) → 원복.
-    //   같은 키 재누름 = behavior·뗌이 모두 유실된 OS 소비 홀드 → 원복.
-    //   UP/DOWN 미확정 + START(raw 0)·MENU 등 = 홀드 중 결정 키 → 원복 (게이트 폐기·종료 오선택 방지, Codex P0).
-    //   UP/DOWN 미확정이 HOLD_MS 이상 묵었다 = OS 가 소비한 홀드(HOLD DOWN 음악 제어 등) → 원복.
-    //   UP/DOWN 미확정 + 반대쪽 UP/DOWN 새 누름(HOLD_MS 미만) = 그 탭은 이미 보였다 → 확정.
-    // 다른 키가 정리한 UP/DOWN 의 늦은 behavior 1회는 무시한다 (원복 뒤 늦게 적용되는 일 0).
+    // Only an explicit short-key behavior confirms a directional preview. A new press
+    // can precede HOLD UP while both keys are down, so rewind the older preview first.
     function settle(k as Number) as Void {
         if (k > 0) { swallow &= ~(1 << k); }
         var pk = pendingKey;
         if (pk == 0) { return; }
-        if (pk == Keymap.BACK || pk == k || (k != Keymap.UP && k != Keymap.DOWN)
-            || Clocks.ms() - _pAt >= RawHold.HOLD_MS) {
-            rollback();
-        } else {
-            confirm();
-        }
+        rollback();
         if (pk != Keymap.BACK && pk != k) { swallow |= 1 << pk; }
     }
 
@@ -283,14 +259,14 @@ module Dispatcher {
         if ((m & (CM_PHASE | CM_CURSOR)) != 0 && !SessionCore.gatePending) {
             UiState.sync(before, before == PH_IDLE && SessionCore.phase() != PH_PREPARING, m);
         }
+        if ((m & CM_PHASE) != 0 && before != PH_IDLE && SessionStore.kind() == SK_EMPTY) {
+            Preloader.clearNames();
+            ViewModel.clearNames();
+        }
         if (before == PH_FINISHING && SessionCore.phase() == PH_FINISHED) {
             UiState.advanceHome(SessionStore.h8(SessionStore.H_ROUTINE));
         }
-        if ((m & CM_ORDER) != 0) {
-            TaskQueue.slotRevision++;
-        }
         if ((m & CM_EVENTS) != 0) {
-            EventBus.collect();
             EventBus.drain();
         }
         if ((m & (CM_PERSIST | CM_PROFILE)) != 0 && SessionCore.phase() != PH_PREPARING) {
@@ -366,7 +342,7 @@ module Dispatcher {
             return;
         }
         if (slot == Scheduler.S_TICK) {
-            var mask = SessionCore.dispatch(A_SYS_TICK, 0);
+            var mask = SessionCore.normalize() | (SessionCore.needsTick() ? CM_TIMER : 0);
             _render(_effects(prior, mask));
             _tick();
         } else if (slot == Scheduler.S_FLUSH) {
@@ -382,7 +358,7 @@ module Dispatcher {
             if (pendingKey == Keymap.BACK && (k != 0 || RawHold.key == 0)) {
                 rollback();   // HOLD_BACK 성립(또는 STUCK 정리): 단위·포커스 미리보기를 지우고 본래 홀드 동작 1회
             }
-            if (k != 0) { key(k); }
+            if (k != 0) { handle(k, false); }
         }
     }
 }

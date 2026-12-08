@@ -19,13 +19,8 @@ module Catalog {
     const C_MUSCLE = 2;
     const C_STEP = 3;
     const C_TABLE = 4;
-    const C_MET = 5;
     const C_MINKG = 6;
     const C_MAXKG = 8;
-    const C_DEFMIN = 10;
-    const C_DEFMAX = 12;
-    const C_DEFREST5 = 14;
-    const C_SWAP = 16;
     const F_EQ_MASK = 0x07;
     const F_UNIT_SEC = 0x08;
     const F_TOMBSTONE = 0x10;
@@ -43,7 +38,7 @@ module Catalog {
     var _wtOff as Array<Number> = new Array<Number>[MAX_TABLES];
     var _wtLen as Array<Number> = new Array<Number>[MAX_TABLES];
     var _nTables as Number = 0;
-    var _names as Array<String> = [] as Array<String>;
+    var _names as Array<String?> = new Array<String?>[0];
     var _rt as ByteArray = new [0]b;
     var _rtOff as Array<Number> = new Array<Number>[MAX_ROUTINES];
     var _nRt as Number = 0;
@@ -74,25 +69,15 @@ module Catalog {
             var fl = cat[o + C_FLAGS] & 0xFF;
             var eq = fl & F_EQ_MASK;
             var tb = cat[o + C_TABLE] & 0xFF;
-            if (ex == NO_IDX || (_rev[ex] & 0xFF) != NO_IDX) {
-                Bytes.fill(_rev, 0, 255, NO_IDX);
-                return false;   // 255 예약 / ID 충돌
-            }
-            if (eq > EQ_PLATE_HEAVY || (cat[o + C_MUSCLE] & 0xFF) > 5) {
-                Bytes.fill(_rev, 0, 255, NO_IDX);
-                return false;
-            }
-            if ((eq == EQ_TIMED) != ((fl & F_UNIT_SEC) != 0)) {
-                Bytes.fill(_rev, 0, 255, NO_IDX);
-                return false;
-            }
-            if (tb != NO_IDX && tb >= _nTables) {
+            if (ex == NO_IDX || (_rev[ex] & 0xFF) != NO_IDX || eq > EQ_PLATE_HEAVY
+                || (cat[o + C_MUSCLE] & 0xFF) > 5 || (eq == EQ_TIMED) != ((fl & F_UNIT_SEC) != 0)
+                || (tb != NO_IDX && tb >= _nTables)) {
                 Bytes.fill(_rev, 0, 255, NO_IDX);
                 return false;
             }
             _rev[ex] = d;
         }
-        _names = new Array<String>[n];
+        _names = new Array<String?>[n];
         _cat = cat;
         _n = n;
         return true;
@@ -166,12 +151,23 @@ module Catalog {
         return true;
     }
 
-    function setNameGroup(group as Number, names as Array<String>) as Void {
+    function clearNames() as Void {
+        for (var d = 0; d < _n; d++) { _names[d] = null; }
+    }
+
+    function setNameGroup(group as Number, names as Array<String>, routine as Number) as Void {
         var i = 0;
+        var count = routine < 0 ? SessionStore.nSlots() : itemCount(routine);
         for (var d = 0; d < _n && i < names.size(); d++) {
-            if (muscle(exAt(d)) == group) {
-                _names[d] = names[i];
-                i++;
+            var ex = exAt(d);
+            if (muscle(ex) != group) { continue; }
+            var label = names[i];
+            i++;
+            for (var k = 0; k < count; k++) {
+                if (ex == (routine < 0 ? SessionStore.slEx(k) : itemEx(routine, k))) {
+                    _names[d] = label;
+                    break;
+                }
             }
         }
     }
@@ -277,28 +273,20 @@ module Catalog {
         return (o < 0) ? 0 : (_cat[o + C_MUSCLE] & 0xFF);
     }
 
-    function defMin(ex as Number) as Number {
-        var o = _o(ex);
-        return (o < 0) ? 0 : Bytes.u16(_cat, o + C_DEFMIN);
-    }
-
-    function defMax(ex as Number) as Number {
-        var o = _o(ex);
-        return (o < 0) ? 0 : Bytes.u16(_cat, o + C_DEFMAX);
-    }
-
     function name(ex as Number) as String {
         var d = dense(ex);
         if (d == NO_IDX || d >= _names.size()) {
             return "?";
         }
-        return _names[d] == null ? "?" : _names[d];
+        var label = _names[d];
+        return label == null ? "?" : label;
     }
 
     function tblLen(t as Number) as Number {
         return _wtLen[t];
     }
 
+    (:testSupport)
     function tblKg(t as Number, i as Number) as Number {
         return Bytes.u16(_wt, _wtOff[t] + i * 2);
     }
@@ -382,38 +370,12 @@ module Catalog {
         return _rt[_io(r, k)] & 0xFF;
     }
 
-    function itemSets(r as Number, k as Number) as Number {
-        return _rt[_io(r, k) + 1] & 0xFF;
-    }
-
-    function itemMin(r as Number, k as Number) as Number {
-        return Bytes.u16(_rt, _io(r, k) + 2);
-    }
-
-    function itemMax(r as Number, k as Number) as Number {
-        return Bytes.u16(_rt, _io(r, k) + 4);
-    }
-
-    function itemRestSec(r as Number, k as Number) as Number {
-        return (_rt[_io(r, k) + 6] & 0xFF) * 5;
-    }
-
-    function itemStartKg(r as Number, k as Number) as Number {
-        return Bytes.u16(_rt, _io(r, k) + 7);
-    }
-
-    function routineName(r as Number) as String {
-        if (r < 0 || r >= _rtNames.size()) {
-            return "?";
-        }
-        return _rtNames[r];
-    }
+    function routineName(r as Number) as String { return _routineText(_rtNames, r, "?"); }
 
     // 홈 1줄 미리보기 (seedgen 생성: "인클라인 벤치프레스 · 랫풀다운 외 4").
-    function routinePreview(r as Number) as String {
-        if (r < 0 || r >= _rtPreview.size()) {
-            return "";
-        }
-        return _rtPreview[r];
+    function routinePreview(r as Number) as String { return _routineText(_rtPreview, r, ""); }
+
+    function _routineText(labels as Array<String>, r as Number, fallback as String) as String {
+        return r < 0 || r >= labels.size() ? fallback : labels[r];
     }
 }

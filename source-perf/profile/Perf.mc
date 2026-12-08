@@ -11,7 +11,7 @@ import Toybox.System;
 module Perf {
     const ENABLED = true;
     const BUILD = "profile";
-    const CAPACITY = 192;         // 운동 중 배출이 없으므로 한 세션 분량을 담는다 (19B × 192 = 3.6KB)
+    const CAPACITY = 96;          // 19B × 96 = 1,824B. Overflow is reported by drain().
     const REC = 19;
     const INPUT = 1;
     const SAVE = 2;
@@ -29,7 +29,7 @@ module Perf {
     var _early = 0;
     var _tU = 0;
     var _tV = 0;
-    var _inPending = false;
+    var _pressEarly = false;
     var _taps = 0;
     var _action = 0;
     var _peak = 0;
@@ -60,42 +60,35 @@ module Perf {
     }
 
     function inputBegin(early as Boolean) as Void {
-        var t = System.getTimer();
-        if (!_inPending) {
-            _inT0 = t;
-            _inPending = true;
+        _tIn = System.getTimer();
+        _pressEarly = early;
+    }
+
+    function inputEnd(code as Number) as Void {
+        var at = System.getTimer();
+        if (_taps == 0) {
+            _inT0 = _tIn;
+            _early = _pressEarly ? 1 : 0;
             _logic = 0;
-            _early = early ? 1 : 0;
         }
-        _tIn = t;
+        _action = code;
+        _logic += at - _tIn;
         _taps++;
     }
 
-    function inputEnd() as Void { _logic += System.getTimer() - _tIn; }
-
-    // 화면 변화 없는 입력은 자기 몫만 뺀다 (앞선 유효 입력의 대기 표본은 유지).
-    function inputCancel() as Void {
-        _taps--;
-        if (_taps <= 0) {
-            _taps = 0;
-            _inPending = false;
-        }
-    }
-
-    function inputAction(code as Number) as Void { _action = code; }
+    function inputCancel() as Void {}
 
     function frameBegin() as Void { _tU = System.getTimer(); }
 
     function frameMid() as Void { _tV = System.getTimer(); }
 
     function frameEnd() as Void {
-        if (_inPending) {
+        if (_taps != 0) {
             var t = System.getTimer();
             _push(INPUT, t, _action | (MathUtil.iMin(_taps, 255) << 8) | (_early << 16)
                     | (MathUtil.iClamp(_logic, 0, 0x1FFF) << 17),
                 t - _inT0, (_lastMem & 0x1FFFF) | (MathUtil.iClamp(_tV - _tU, 0, 0x1FFF) << 17),
                 MathUtil.iClamp(t - _tV, 0, 0xFFFF));
-            _inPending = false;
             _taps = 0;
         }
     }
