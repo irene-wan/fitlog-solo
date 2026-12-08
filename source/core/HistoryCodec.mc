@@ -26,6 +26,7 @@ module HistoryCodec {
     const CFG_SEED = 0x04;
     const L2_DONE = 1;
     const L2_SKIPPED = 2;
+    const L2_LOW_RIR = 4;  // Explicitly confirmed RIR below two; absent in Phase 1 records.
 
     const L1_SCHEMA = 1;
     const L1_HDR = 4;
@@ -50,10 +51,10 @@ module HistoryCodec {
         }
         var b = v as ByteArray;
         var sz = b.size();
-        if (sz < 2 || (b[0] & 0xFF) != L2_SCHEMA) {
+        if (sz < 2 || b[0] != L2_SCHEMA) {
             return false;
         }
-        var n = b[1] & 0xFF;
+        var n = b[1];
         if (n > L2_MAX_REC) {
             return false;
         }
@@ -62,7 +63,7 @@ module HistoryCodec {
             if (o + L2_HDR > sz) {
                 return false;
             }
-            var ns = b[o + R_NSETS] & 0xFF;
+            var ns = b[o + R_NSETS];
             var sec = (b[o + R_CFG] & CFG_UNIT_SEC) != 0;
             var lim = sec ? SEC_MAX : REPS_MAX;
             if (ns < 1 || ns > L2_MAX_SETS || o + L2_HDR + ns * L2_SET > sz) {
@@ -70,8 +71,8 @@ module HistoryCodec {
             }
             for (var k = 0; k < ns; k++) {
                 var so = o + L2_HDR + k * L2_SET;
-                var st = b[so + 6] & 0xFF;
-                if ((st != L2_DONE && st != L2_SKIPPED) || Bytes.u16(b, so + 2) > lim || Bytes.u16(b, so + 4) > lim) {
+                var st = b[so + 6];
+                if ((st != L2_DONE && st != L2_SKIPPED && st != (L2_DONE | L2_LOW_RIR)) || readU16(b, so + 2) > lim || readU16(b, so + 4) > lim) {
                     return false;
                 }
             }
@@ -81,27 +82,31 @@ module HistoryCodec {
     }
 
     function l2Count(b as ByteArray) as Number {
-        return b[1] & 0xFF;
+        return b[1];
     }
 
     // Record length in an already validated L2 image.
     function l2RecLen(b as ByteArray, o as Number) as Number {
-        return L2_HDR + (b[o + R_NSETS] & 0xFF) * L2_SET;
+        return L2_HDR + b[o + R_NSETS] * L2_SET;
     }
 
     function l2Uid(b as ByteArray, o as Number) as Number {
-        return Bytes.u32(b, o + R_UID);
+        return readU32(b, o + R_UID);
     }
 
     function l2SetOff(o as Number, k as Number) as Number {
         return o + L2_HDR + k * L2_SET;
     }
 
+    function done(b as ByteArray, set as Number) as Boolean {
+        return (b[set + 6] & 3) == L2_DONE;
+    }
+
     function l2DoneCount(b as ByteArray, o as Number) as Number {
-        var ns = b[o + R_NSETS] & 0xFF;
+        var ns = b[o + R_NSETS];
         var c = 0;
         for (var k = 0; k < ns; k++) {
-            if ((b[l2SetOff(o, k) + 6] & 0xFF) == L2_DONE) {
+            if (done(b, l2SetOff(o, k))) {
                 c++;
             }
         }
@@ -155,13 +160,13 @@ module HistoryCodec {
         if (Catalog.isAssisted(ex)) {
             cfg |= CFG_ASSISTED;
         }
-        bytes.put32(r, head + R_UID, uid);
+        writeU32(r, head + R_UID, uid);
         r[head + R_CFG] = cfg;
         r[head + R_PLANNED] = ns;
-        bytes.put16(r, head + R_MIN, store.slMin(s));
-        bytes.put16(r, head + R_MAX, store.slMax(s));
-        bytes.put16(r, head + R_REST, store.slRestSec(s));
-        bytes.put16(r, head + R_STEP, Catalog.stepX10(ex));
+        writeU16(r, head + R_MIN, store.slMin(s));
+        writeU16(r, head + R_MAX, store.slMax(s));
+        writeU16(r, head + R_REST, store.slRestSec(s));
+        writeU16(r, head + R_STEP, Catalog.stepX10(ex));
         r[head + R_NSETS] = ns;
         var k = 0;
         for (var j = first; j < end && k < ns; j++) {
@@ -170,9 +175,9 @@ module HistoryCodec {
             }
             var so = l2SetOff(head, k);
             var done = store.stStatus(j) == ST_DONE;
-            bytes.put16(r, so, done ? store.stVKg(j) : store.stPKg(j));
-            bytes.put16(r, so + 2, done ? store.stVReps(j) : 0);
-            bytes.put16(r, so + 4, store.stPReps(j));
+            writeU16(r, so, done ? store.stVKg(j) : store.stPKg(j));
+            writeU16(r, so + 2, done ? store.stVReps(j) : 0);
+            writeU16(r, so + 4, store.stPReps(j));
             r[so + 6] = done ? L2_DONE : L2_SKIPPED;
             k++;
         }
@@ -185,9 +190,9 @@ module HistoryCodec {
         var b = new [L1_HDR + n * L1_ENT]b;
         b[0] = L1_SCHEMA;
         b[1] = n;
-        Bytes.put16(b, 2, seedRev);
+        writeU16(b, 2, seedRev);
         for (var i = 0; i < n; i++) {
-            Bytes.put16(b, L1_HDR + i * L1_ENT + E_DAY, DAY_UNKNOWN);
+            writeU16(b, L1_HDR + i * L1_ENT + E_DAY, DAY_UNKNOWN);
         }
         return b;
     }
@@ -198,13 +203,13 @@ module HistoryCodec {
         }
         var b = v as ByteArray;
         return b.size() == L1_HDR + Catalog.count() * L1_ENT
-            && (b[0] & 0xFF) == L1_SCHEMA && (b[1] & 0xFF) == Catalog.count()
-            && Bytes.u16(b, 2) == SeedMeta.SEED_REV;
+            && b[0] == L1_SCHEMA && b[1] == Catalog.count()
+            && readU16(b, 2) == SeedMeta.SEED_REV;
     }
 
     function l1Find(b as ByteArray, ex as Number) as Number {
         var d = Catalog.dense(ex);
-        return d < (b[1] & 0xFF) ? L1_HDR + d * L1_ENT : -1;
+        return d < b[1] ? L1_HDR + d * L1_ENT : -1;
     }
 
     function dayOf(uid as Number) as Number {
@@ -217,7 +222,7 @@ module HistoryCodec {
 
     // L2(최신 우선)로부터 L1 항목 9B 를 결정론적으로 계산해 b[o+1..o+9] 에 쓴다.
     function _fillEntry(b as ByteArray, o as Number, l2 as ByteArray) as Void {
-        var bytes = Bytes;
+
         var n = l2Count(l2);
         var flags = 0;
         var topKg = 0;
@@ -227,7 +232,7 @@ module HistoryCodec {
         var streak = 0;
         if (n > 0) {
             var r0 = 2;
-            var cfg0 = l2[r0 + R_CFG] & 0xFF;
+            var cfg0 = l2[r0 + R_CFG];
             day = (cfg0 & CFG_SEED) != 0 ? DAY_UNKNOWN : dayOf(l2Uid(l2, r0));
             if ((cfg0 & CFG_UNIT_SEC) != 0) {
                 flags |= LF_UNIT_SEC;
@@ -235,15 +240,15 @@ module HistoryCodec {
             if ((cfg0 & CFG_ASSISTED) != 0) {
                 flags |= LF_ASSISTED;
             }
-            var ns = l2[r0 + R_NSETS] & 0xFF;
+            var ns = l2[r0 + R_NSETS];
             for (var k = 0; k < ns; k++) {
                 var so = l2SetOff(r0, k);
-                if ((l2[so + 6] & 0xFF) != L2_DONE) {
+                if (!done(l2, so)) {
                     continue;
                 }
                 nMain++;
-                var kg = bytes.u16(l2, so);
-                var reps = bytes.u16(l2, so + 2);
+                var kg = readU16(l2, so);
+                var reps = readU16(l2, so + 2);
                 var better = (nMain == 1) || (kg != KG_UNSET && (topKg == KG_UNSET || ((cfg0 & CFG_ASSISTED) != 0 ? kg < topKg : kg > topKg))) || (kg == topKg && reps > topReps);
                 if (better) {
                     topKg = kg;
@@ -261,9 +266,9 @@ module HistoryCodec {
                 }
             }
         }
-        bytes.put16(b, o + E_DAY, day);
-        bytes.put16(b, o + E_TOPKG, topKg);
-        bytes.put16(b, o + E_TOPREPS, topReps);
+        writeU16(b, o + E_DAY, day);
+        writeU16(b, o + E_TOPKG, topKg);
+        writeU16(b, o + E_TOPREPS, topReps);
         b[o + E_NMAIN] = nMain;
         b[o + E_STREAK] = streak;
         b[o + E_FLAGS] = flags;

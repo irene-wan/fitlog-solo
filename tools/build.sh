@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/build.sh — FITLOG v2 빌드 (fr55, -O 3z -w, --build-stats 0).
-#   사용: ./tools/build.sh {debug|profile|release|test|test-b|test-c|canary|probe} [--no-gates]
+#   사용: ./tools/build.sh {debug|profile|release|test|test-[b-m]|canary|probe} [--no-gates]
 #   산출: bin/<mode>/<NAME>.prg + bin/<mode>/build.log (컴파일러 출력 전체, 섹션 크기 포함)
 #   게이트: 빌드 전에 seedgen --check 와 lint 를 통과해야 한다 (--no-gates 는 내부 반복용).
 #   경고가 1건이라도 있으면 실패 처리한다 (-w 경고 0 게이트).
@@ -37,11 +37,13 @@ case "$MODE" in
     profile) JUNGLE="$ROOT/profile.jungle";             NAME="FITSOLO2P"; EXTRA=(-r) ;;
     release) JUNGLE="$ROOT/release.jungle";             NAME="FITSOLO2";  EXTRA=(-r) ;;
     test)    JUNGLE="$ROOT/test.jungle";                NAME="FITSOLO2T"; EXTRA=(--unit-test) ;;
-    test-b)  JUNGLE="$ROOT/test-b.jungle";              NAME="FITSOLO2TB"; EXTRA=(--unit-test) ;;
-    test-c)  JUNGLE="$ROOT/test-c.jungle";              NAME="FITSOLO2TC"; EXTRA=(--unit-test) ;;
+    test-[b-m])
+             JUNGLE="$ROOT/$MODE.jungle"
+             NAME="FITSOLO2T$(printf '%s' "${MODE#test-}" | tr '[:lower:]' '[:upper:]')"
+             EXTRA=(--unit-test) ;;
     canary)  JUNGLE="$ROOT/canary.jungle";              NAME="FITSOLO2C"; EXTRA=(--unit-test) ;;
     probe)   JUNGLE="$ROOT/harness/probe/monkey.jungle"; NAME="FITPROBE" ;;
-    *) echo "usage: $0 {debug|profile|release|test|test-b|test-c|canary|probe} [--no-gates]" >&2; exit 2 ;;
+    *) echo "usage: $0 {debug|profile|release|test|test-[b-m]|canary|probe} [--no-gates]" >&2; exit 2 ;;
 esac
 
 if [[ $GATES -eq 1 ]]; then
@@ -71,9 +73,9 @@ if grep -qE '^[[:space:]]*(WARNING|ERROR)' "$LOG"; then
 fi
 # Use Foreground Total from monkeyc, independently of packaging and debug information.
 case "$MODE" in
-    release) FOREGROUND_LIMIT=76500 ;;
-    profile) FOREGROUND_LIMIT=79635 ;;
-    test|test-b|test-c|canary) FOREGROUND_LIMIT=115000 ;;
+    release) FOREGROUND_LIMIT=85000 ;;
+    profile) FOREGROUND_LIMIT=88000 ;;
+    test|test-[b-m]|canary) FOREGROUND_LIMIT=115000 ;;
     *) FOREGROUND_LIMIT=0 ;;
 esac
 if [[ $FOREGROUND_LIMIT -gt 0 ]]; then

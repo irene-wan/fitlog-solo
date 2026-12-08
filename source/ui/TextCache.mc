@@ -19,7 +19,7 @@ module TextCache {
     function width(y as Number) as Number {
         var dy = y - 104;
         var halfSquared = 104 * 104 - dy * dy;
-        return MathUtil.iMax(0, (MathUtil.isqrt(16 * halfSquared) + 1) / 2 - 16);
+        return maxInt(0, (MathUtil.isqrt(16 * halfSquared) + 1) / 2 - 16);
     }
 
     // (font, y) → 가용 폭·높이 캐시: 화면 좌표는 고정 6종이라 isqrt 2회 + 폰트 높이 질의는 최초 1회만 (W2D).
@@ -50,7 +50,7 @@ module TextCache {
         }
         if (area == 0) {
             var height = Graphics.getFontHeight(font);
-            area = (height << 8) | MathUtil.iMin(width(y), width(y + height - 1));
+            area = (height << 8) | minInt(width(y), width(y + height - 1));
             _area[_aNext] = (key << 16) | area;
             _aNext = (_aNext + 1) & 7;
         }

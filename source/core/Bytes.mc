@@ -1,41 +1,12 @@
 // core/Bytes.mc — 할당 0 리틀 엔디언 코덱 + CRC-16/CCITT-FALSE (docs/10 §1-2.2~3).
-// 매 바이트 읽기는 b[o] & 0xFF 로 정규화한다.
+// ByteArray reads produce unsigned bytes, including values written as negative bytes.
 import Toybox.Lang;
 
 module Bytes {
     var _crcTbl as ByteArray = new [0]b;   // 256 × u16, Preloader 단계 13 에서 1회 계산
 
-    function u8(b as ByteArray, o as Number) as Number {
-        return b[o] & 0xFF;
-    }
-
-    function u16(b as ByteArray, o as Number) as Number {
-        return (b[o] & 0xFF) | ((b[o + 1] & 0xFF) << 8);
-    }
-
     // 부호 있는 16비트 (badgeDelta, timedCorrectionSec 등).
-    function s16(b as ByteArray, o as Number) as Number {
-        var n = u16(b, o);
-        return (n >= 0x8000) ? (n - 65536) : n;
-    }
-
     // 32비트 패턴을 Number 로 반환한다 (FF FF FF FF → -1).
-    function u32(b as ByteArray, o as Number) as Number {
-        return (b[o] & 0xFF) | ((b[o + 1] & 0xFF) << 8) | ((b[o + 2] & 0xFF) << 16) | ((b[o + 3] & 0xFF) << 24);
-    }
-
-    function put16(b as ByteArray, o as Number, v as Number) as Void {
-        b[o] = v & 0xFF;
-        b[o + 1] = (v >> 8) & 0xFF;
-    }
-
-    function put32(b as ByteArray, o as Number, v as Number) as Void {
-        b[o] = v & 0xFF;
-        b[o + 1] = (v >> 8) & 0xFF;
-        b[o + 2] = (v >> 16) & 0xFF;
-        b[o + 3] = (v >> 24) & 0xFF;
-    }
-
     // CRC 표 선계산: Preloader 부팅 단계 13 (Cold). 선형성 T[p+k] = T[p] ^ T[k] 로 ~255회 XOR.
     function crcInit() as Void {
         if (_crcTbl.size() == 512) {
@@ -44,9 +15,9 @@ module Bytes {
         var t = new [512]b;
         var c = 0x1021;
         for (var p = 1; p < 256; p *= 2) {
-            put16(t, p * 2, c);
+            writeU16(t, p * 2, c);
             for (var k = 1; k < p; k++) {
-                put16(t, (p + k) * 2, c ^ u16(t, k * 2));
+                writeU16(t, (p + k) * 2, c ^ readU16(t, k * 2));
             }
             c = ((c << 1) ^ ((c & 0x8000) != 0 ? 0x1021 : 0)) & 0xFFFF;
         }
@@ -66,7 +37,7 @@ module Bytes {
         var t = _crcTbl;
         while (i < to) {
             var k = (((crc >> 8) ^ b[i]) & 0xFF) << 1;
-            crc = (crc << 8) ^ ((t[k] & 0xFF) | ((t[k + 1] & 0xFF) << 8));
+            crc = (crc << 8) ^ (t[k] | (t[k + 1] << 8));
             i++;
         }
         return crc;
@@ -75,7 +46,7 @@ module Bytes {
     function seenSet(seen as ByteArray, index as Number) as Boolean {
         var i = index >> 3;
         var bit = 1 << (index & 7);
-        var prior = seen[i] & 0xFF;
+        var prior = seen[i];
         seen[i] = prior | bit;
         return (prior & bit) != 0;
     }
@@ -130,4 +101,33 @@ module Bytes {
         }
         return d;
     }
+}
+
+function readU8(b as ByteArray, o as Number) as Number {
+    return b[o];
+}
+
+function readU16(b as ByteArray, o as Number) as Number {
+    return b[o] | (b[o + 1] << 8);
+}
+
+function readS16(b as ByteArray, o as Number) as Number {
+    var n = readU16(b, o);
+    return (n >= 0x8000) ? (n - 65536) : n;
+}
+
+function readU32(b as ByteArray, o as Number) as Number {
+    return b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
+}
+
+function writeU16(b as ByteArray, o as Number, v as Number) as Void {
+    b[o] = v & 0xFF;
+    b[o + 1] = (v >> 8) & 0xFF;
+}
+
+function writeU32(b as ByteArray, o as Number, v as Number) as Void {
+    b[o] = v & 0xFF;
+    b[o + 1] = (v >> 8) & 0xFF;
+    b[o + 2] = (v >> 16) & 0xFF;
+    b[o + 3] = (v >> 24) & 0xFF;
 }

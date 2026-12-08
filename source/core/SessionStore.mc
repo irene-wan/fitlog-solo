@@ -99,15 +99,15 @@ module SessionStore {
 
     // ---- 헤더 접근 ---------------------------------------------------------------------
     function h8(o as Number) as Number {
-        return buf[o] & 0xFF;
+        return buf[o];
     }
 
     function h16(o as Number) as Number {
-        return Bytes.u16(buf, o);
+        return readU16(buf, o);
     }
 
     function h32(o as Number) as Number {
-        return Bytes.u32(buf, o);
+        return readU32(buf, o);
     }
 
     function p8(o as Number, v as Number) as Void {
@@ -115,19 +115,19 @@ module SessionStore {
     }
 
     function p16(o as Number, v as Number) as Void {
-        Bytes.put16(buf, o, v);
+        writeU16(buf, o, v);
     }
 
     function p32(o as Number, v as Number) as Void {
-        Bytes.put32(buf, o, v);
+        writeU32(buf, o, v);
     }
 
     function kind() as Number {
-        return buf[H_KIND] & 0xFF;
+        return buf[H_KIND];
     }
 
     function phase() as Number {
-        return buf[H_PHASE] & 0xFF;
+        return buf[H_PHASE];
     }
 
     function setPhase(p as Number) as Void {
@@ -135,35 +135,35 @@ module SessionStore {
     }
 
     function gen() as Number {
-        return Bytes.u32(buf, H_GEN);
+        return readU32(buf, H_GEN);
     }
 
     function nSlots() as Number {
-        return buf[H_NSLOTS] & 0xFF;
+        return buf[H_NSLOTS];
     }
 
     function nSets() as Number {
-        return buf[H_NSETS] & 0xFF;
+        return buf[H_NSETS];
     }
 
     function curSlot() as Number {
-        return buf[H_CURSLOT] & 0xFF;
+        return buf[H_CURSLOT];
     }
 
     function curSet() as Number {
-        return buf[H_CURSET] & 0xFF;
+        return buf[H_CURSET];
     }
 
     function seq() as Number {
-        return buf[H_SEQ] & 0xFF;
+        return buf[H_SEQ];
     }
 
     function restOwner() as Number {
-        return buf[H_RESTOWNER] & 0xFF;
+        return buf[H_RESTOWNER];
     }
 
     function setSflag(f as Number, on as Boolean) as Void {
-        var v = buf[H_SFLAGS] & 0xFF;
+        var v = buf[H_SFLAGS];
         buf[H_SFLAGS] = on ? (v | f) : (v & ~f);
     }
 
@@ -172,7 +172,7 @@ module SessionStore {
     }
 
     function orderAt(k as Number) as Number {
-        return buf[ORDER_OFF + k] & 0xFF;
+        return buf[ORDER_OFF + k];
     }
 
     // ---- Slot 접근 ---------------------------------------------------------------------
@@ -181,53 +181,58 @@ module SessionStore {
     }
 
     function slEx(s as Number) as Number {
-        return buf[_so(s) + SR_EX] & 0xFF;
+        return buf[_so(s) + SR_EX];
+    }
+
+    function slotOf(ex as Number) as Number {
+        for (var s = 0; s < nSlots(); s++) { if (slEx(s) == ex) { return s; } }
+        return -1;
     }
 
     function slFirst(s as Number) as Number {
-        return buf[_so(s) + SR_FIRST] & 0xFF;
+        return buf[_so(s) + SR_FIRST];
     }
 
     function slN(s as Number) as Number {
-        return buf[_so(s) + SR_NSETS] & 0xFF;
+        return buf[_so(s) + SR_NSETS];
     }
 
     function slRestSec(s as Number) as Number {
-        return (buf[_so(s) + SR_REST5] & 0xFF) * 5;
+        return buf[_so(s) + SR_REST5] * 5;
     }
 
     function slSetRest5(s as Number, r5 as Number) as Void {
-        buf[_so(s) + SR_REST5] = MathUtil.iClamp(r5, 0, 255);
+        buf[_so(s) + SR_REST5] = clampInt(r5, 0, 255);
     }
 
     function slLastDone(s as Number) as Number {
-        return buf[_so(s) + SR_LASTDONE] & 0xFF;
+        return buf[_so(s) + SR_LASTDONE];
     }
 
     function slMin(s as Number) as Number {
-        return Bytes.u16(buf, _so(s) + SR_MIN);
+        return readU16(buf, _so(s) + SR_MIN);
     }
 
     function slMax(s as Number) as Number {
-        return Bytes.u16(buf, _so(s) + SR_MAX);
+        return readU16(buf, _so(s) + SR_MAX);
     }
 
     (:testSupport)
     function stPrevKg(i as Number) as Number {
-        return Bytes.u16(buf, PREVKG_OFF + i * 2);
+        return readU16(buf, PREVKG_OFF + i * 2);
     }
 
     function stSetPrevKg(i as Number, kg as Number) as Void {
-        Bytes.put16(buf, PREVKG_OFF + i * 2, kg);
+        writeU16(buf, PREVKG_OFF + i * 2, kg);
     }
 
     (:testSupport)
     function stPrevReps(i as Number) as Number {
-        return Bytes.u16(buf, PREVREPS_OFF + i * 2);
+        return readU16(buf, PREVREPS_OFF + i * 2);
     }
 
     function stSetPrevReps(i as Number, v as Number) as Void {
-        Bytes.put16(buf, PREVREPS_OFF + i * 2, v);
+        writeU16(buf, PREVREPS_OFF + i * 2, v);
     }
 
     // ---- Set 접근 ----------------------------------------------------------------------
@@ -235,12 +240,17 @@ module SessionStore {
         return SET_OFF + i * SET_REC;
     }
 
+    function selectSet(i as Number) as Void {
+        buf[H_CURSET] = i;
+        if (i != NO_IDX) { buf[H_CURSLOT] = stSlot(i); }
+    }
+
     function stSlot(i as Number) as Number {
-        return buf[_eo(i) + SE_SLOT] & 0xFF;
+        return buf[_eo(i) + SE_SLOT];
     }
 
     function stFlags(i as Number) as Number {
-        return buf[_eo(i) + SE_FLAGS] & 0xFF;
+        return buf[_eo(i) + SE_FLAGS];
     }
 
     function stSetFlags(i as Number, f as Number) as Void {
@@ -261,7 +271,7 @@ module SessionStore {
     }
 
     function stSeq(i as Number) as Number {
-        return buf[_eo(i) + SE_SEQ] & 0xFF;
+        return buf[_eo(i) + SE_SEQ];
     }
 
     function stSetSeq(i as Number, q as Number) as Void {
@@ -269,39 +279,39 @@ module SessionStore {
     }
 
     function stUid(i as Number) as Number {
-        return buf[_eo(i) + SE_UID] & 0xFF;
+        return buf[_eo(i) + SE_UID];
     }
 
     function stPKg(i as Number) as Number {
-        return Bytes.u16(buf, _eo(i) + SE_PKG);
+        return readU16(buf, _eo(i) + SE_PKG);
     }
 
     function stPReps(i as Number) as Number {
-        return Bytes.u16(buf, _eo(i) + SE_PREPS);
+        return readU16(buf, _eo(i) + SE_PREPS);
     }
 
     function stVKg(i as Number) as Number {
-        return Bytes.u16(buf, _eo(i) + SE_VKG);
+        return readU16(buf, _eo(i) + SE_VKG);
     }
 
     function stVReps(i as Number) as Number {
-        return Bytes.u16(buf, _eo(i) + SE_VREPS);
+        return readU16(buf, _eo(i) + SE_VREPS);
     }
 
     function stSetVal(i as Number, kg as Number, reps as Number) as Void {
         var o = _eo(i);
-        Bytes.put16(buf, o + SE_VKG, kg);
-        Bytes.put16(buf, o + SE_VREPS, reps);
+        writeU16(buf, o + SE_VKG, kg);
+        writeU16(buf, o + SE_VREPS, reps);
     }
 
     (:testSupport)
     function stSetVKg(i as Number, kg as Number) as Void {
-        Bytes.put16(buf, _eo(i) + SE_VKG, kg);
+        writeU16(buf, _eo(i) + SE_VKG, kg);
     }
 
     (:testSupport)
     function stSetVReps(i as Number, r as Number) as Void {
-        Bytes.put16(buf, _eo(i) + SE_VREPS, r);
+        writeU16(buf, _eo(i) + SE_VREPS, r);
     }
 
     function isMain(i as Number) as Boolean {
@@ -335,7 +345,7 @@ module SessionStore {
     // EMPTY 버퍼로 초기화. gen·sessionUid 는 보존해 다음 저장이 더 높은 gen 으로 덮도록 한다.
     function initEmpty() as Void {
         var g = gen();
-        var uid = Bytes.u32(buf, H_UID);
+        var uid = readU32(buf, H_UID);
         var wasEmpty = buf[H_MAGIC0] == MAGIC0 && kind() == SK_EMPTY;
         var routine = wasEmpty ? h8(H_ROUTINE) : NO_IDX;
         var pinSec = wasEmpty ? h16(H_PIN_SEC) : 0;
@@ -344,7 +354,7 @@ module SessionStore {
         Bytes.fill(buf, PREVKG_OFF, LEN - PREVKG_OFF, 0xFF);
         emptyHeader(buf, g, uid, routine, pinEx, pinSec);
         buf[H_SCHEMA] = SCHEMA;
-        Bytes.put16(buf, H_LEN, LEN);
+        writeU16(buf, H_LEN, LEN);
     }
 
     // New EMPTY images have zeroed body and zero pin seconds when there is no journal.
@@ -353,14 +363,14 @@ module SessionStore {
         image[H_MAGIC0] = MAGIC0;
         image[H_MAGIC1] = MAGIC1;
         image[H_KIND] = SK_EMPTY;
-        Bytes.put32(image, H_GEN, g);
-        Bytes.put32(image, H_UID, uid);
+        writeU32(image, H_GEN, g);
+        writeU32(image, H_UID, uid);
         image[H_ROUTINE] = routine;
         // curSlot=FF, curSet=FF, seq=0, restOwner=FF.
-        Bytes.put32(image, H_CURSLOT, 0xFF00FFFF);
+        writeU32(image, H_CURSLOT, 0xFF00FFFF);
         image[H_SWITCHED] = NO_IDX;
         image[H_PIN_SLOT] = pinEx;
-        Bytes.put16(image, H_PIN_SEC, pinSec);
+        writeU16(image, H_PIN_SEC, pinSec);
     }
 
     function beginSession(routineId as Number, seedRev as Number, uid as Number, startEpoch as Number) as Void {
@@ -368,9 +378,9 @@ module SessionStore {
         buf[H_KIND] = SK_STRENGTH;
         buf[H_ROUTINE] = routineId;
         buf[H_PHASE] = PH_PREPARING;
-        Bytes.put16(buf, H_SEEDREV, seedRev);
-        Bytes.put32(buf, H_UID, uid);
-        Bytes.put32(buf, H_START, startEpoch);
+        writeU16(buf, H_SEEDREV, seedRev);
+        writeU32(buf, H_UID, uid);
+        writeU32(buf, H_START, startEpoch);
     }
 
     // 다음 슬롯 추가. 실패 시 -1 (버퍼 무변경).
@@ -386,9 +396,9 @@ module SessionStore {
         buf[o + SR_NSETS] = 0;
         buf[o + SR_REST5] = rest5;
         buf[o + SR_LASTDONE] = NO_IDX;
-        Bytes.put16(buf, o + SR_MIN, minR);
-        Bytes.put16(buf, o + SR_MAX, maxR);
-        Bytes.put16(buf, o + SR_BADGE, badge);
+        writeU16(buf, o + SR_MIN, minR);
+        writeU16(buf, o + SR_MAX, maxR);
+        writeU16(buf, o + SR_BADGE, badge);
         buf[ORDER_OFF + s] = s;
         buf[H_NSLOTS] = s + 1;
         return s;
@@ -424,8 +434,8 @@ module SessionStore {
     }
 
     function _clearPrev(i as Number) as Void {
-        Bytes.put16(buf, PREVKG_OFF + i * 2, KG_UNSET);
-        Bytes.put16(buf, PREVREPS_OFF + i * 2, PREV_NONE);
+        writeU16(buf, PREVKG_OFF + i * 2, KG_UNSET);
+        writeU16(buf, PREVREPS_OFF + i * 2, PREV_NONE);
     }
 
     function _writeSet(i as Number, s as Number, kindV as Number, pkg as Number, preps as Number, uid as Number) as Void {
@@ -434,10 +444,10 @@ module SessionStore {
         buf[o + SE_FLAGS] = (kindV << SET_KIND_SHIFT) & SET_KIND_MASK;
         buf[o + SE_SEQ] = 0;
         buf[o + SE_UID] = uid;
-        Bytes.put16(buf, o + SE_PKG, pkg);
-        Bytes.put16(buf, o + SE_PREPS, preps);
-        Bytes.put16(buf, o + SE_VKG, pkg);
-        Bytes.put16(buf, o + SE_VREPS, preps);
+        writeU16(buf, o + SE_PKG, pkg);
+        writeU16(buf, o + SE_PREPS, preps);
+        writeU16(buf, o + SE_VKG, pkg);
+        writeU16(buf, o + SE_VREPS, preps);
         _clearPrev(i);
     }
 
@@ -481,15 +491,40 @@ module SessionStore {
         }
         var s = stSlot(i);
         var cnt = slN(s);
-        if (cnt <= 1) {
-            return false;
-        }
+        if (cnt <= 1) { return false; }
+        eraseUnrecorded(i, s);
+        return true;
+    }
+
+    function eraseUnrecorded(i as Number, s as Number) as Void {
+        var n = nSets();
         Bytes.move(buf, _eo(i + 1), _eo(i), (n - i - 1) * SET_REC);
         Bytes.fill(buf, _eo(n - 1), SET_REC, 0);
         _movePrev(i + 1, i, n - i - 1);
         _clearPrev(n - 1);
         _reindex(s, i + 1, -1);
-        return true;
+    }
+
+    // Called only for an empty slot. References above it keep the same owner.
+    function eraseSlot(s as Number) as Void {
+        var n = nSlots() - 1;
+        Bytes.move(buf, _so(s + 1), _so(s), (n - s) * SLOT_REC);
+        p8(H_NSLOTS, n);
+        var k = 0;
+        for (var j = 0; j <= n; j++) {
+            var slot = orderAt(j);
+            if (slot != s) { p8(ORDER_OFF + k, slot > s ? slot - 1 : slot); k++; }
+        }
+        for (var i = slFirst(s); s < n && i < nSets(); i++) { p8(_eo(i), stSlot(i) - 1); }
+        _shiftSlot(H_CURSLOT, s);
+        _shiftSlot(H_RESTOWNER, s);
+        _shiftSlot(H_SWITCHED, s);
+        _shiftSlot(H_PIN_SLOT, s);
+    }
+
+    function _shiftSlot(field as Number, removed as Number) as Void {
+        var s = h8(field);
+        if (s != NO_IDX && s >= removed) { p8(field, s == removed ? NO_IDX : s - 1); }
     }
 
     // insert(d=+1)/remove(d=-1) 공통: 세트 수·슬롯 세트 수·이후 슬롯 first·lastDone·curSet 중 ≥ th 를 d 만큼 이동.
@@ -500,9 +535,9 @@ module SessionStore {
         for (var t = 0; t < ns; t++) {
             var o = _so(t);
             if (t > s) {
-                buf[o + SR_FIRST] = (buf[o + SR_FIRST] & 0xFF) + d;
+                buf[o + SR_FIRST] = buf[o + SR_FIRST] + d;
             }
-            var ld = buf[o + SR_LASTDONE] & 0xFF;
+            var ld = buf[o + SR_LASTDONE];
             if (ld != NO_IDX && ld >= th) {
                 buf[o + SR_LASTDONE] = ld + d;
             }
@@ -575,14 +610,14 @@ module SessionStore {
         var from = -1;
         var to = end;
         for (var k = ORDER_OFF; k <= end; k++) {
-            var v = buf[k] & 0xFF;
+            var v = buf[k];
             if (v == slot) { from = k; }
             if (v == before) { to = k; }
         }
         if (from < 0) { return; }
         if (from < to) {
             // A missing target appends; a present target moves left by one after removal.
-            if ((buf[to] & 0xFF) == before) { to--; }
+            if (buf[to] == before) { to--; }
             Bytes.move(buf, from + 1, from, to - from);
         } else {
             Bytes.move(buf, to, to + 1, from - to);
@@ -598,16 +633,16 @@ module SessionStore {
 
     // 태그 칸을 0 으로 정규화한 b 전체를 그 자리에서 해시한다 (slice·복사 0회).
     function _digest(b as ByteArray, h as Method) as ByteArray {
-        Bytes.put32(b, TAG_OFF, 0);
-        Bytes.put32(b, TAG_OFF + 4, 0);
+        writeU32(b, TAG_OFF, 0);
+        writeU32(b, TAG_OFF + 4, 0);
         return h.invoke(b) as ByteArray;
     }
 
     // All writes use schema 3. Persistence checks that SHA-256 is available.
     function sealImage(b as ByteArray) as ByteArray {
         b[H_SCHEMA] = SCHEMA;
-        Bytes.put16(b, H_LEN, LEN);
-        Bytes.put16(b, H_CRC, 0);
+        writeU16(b, H_LEN, LEN);
+        writeU16(b, H_CRC, 0);
         Bytes.copy(_digest(b, hasher as Method), 0, b, TAG_OFF, 8);
         return b;
     }
@@ -626,12 +661,12 @@ module SessionStore {
         var b = v as ByteArray;
         var n = b.size();
         if (n != LEN && n != LEN_CRC) { return V_LEN; }
-        var declared = Bytes.u16(b, H_LEN);
+        var declared = readU16(b, H_LEN);
         if (declared != n && declared != LEN_CRC) { return V_LEN; }
-        if ((b[H_MAGIC0] & 0xFF) != MAGIC0 || (b[H_MAGIC1] & 0xFF) != MAGIC1) {
+        if (b[H_MAGIC0] != MAGIC0 || b[H_MAGIC1] != MAGIC1) {
             return V_MAGIC;
         }
-        var sc = b[H_SCHEMA] & 0xFF;
+        var sc = b[H_SCHEMA];
         if (sc > SCHEMA) {
             return V_FUTURE;
         }
@@ -641,39 +676,39 @@ module SessionStore {
                 return V_NOHASH;
             }
             // 태그 8B 를 로컬에 보관 → 0 정규화 후 해시 → 원복 (호출자 배열 불변).
-            var lo = Bytes.u32(b, TAG_OFF);
-            var hi = Bytes.u32(b, TAG_OFF + 4);
+            var lo = readU32(b, TAG_OFF);
+            var hi = readU32(b, TAG_OFF + 4);
             var d = _digest(b, h);
-            Bytes.put32(b, TAG_OFF, lo);
-            Bytes.put32(b, TAG_OFF + 4, hi);
-            if (Bytes.u32(d, 0) != lo || Bytes.u32(d, 4) != hi) {
+            writeU32(b, TAG_OFF, lo);
+            writeU32(b, TAG_OFF + 4, hi);
+            if (readU32(d, 0) != lo || readU32(d, 4) != hi) {
                 return V_CRC;
             }
-        } else if (sc != SCHEMA_CRC || declared != LEN_CRC || crcOf(b) != Bytes.u16(b, H_CRC)) {
+        } else if (sc != SCHEMA_CRC || declared != LEN_CRC || crcOf(b) != readU16(b, H_CRC)) {
             return V_CRC;
         }
-        if ((Bytes.u32(b, H_GEN) & 1) != parity) {
+        if ((readU32(b, H_GEN) & 1) != parity) {
             return V_PARITY;
         }
         return _bounds(b) ? V_OK : V_BOUNDS;
     }
 
     function _bounds(b as ByteArray) as Boolean {
-        var k = b[H_KIND] & 0xFF;
+        var k = b[H_KIND];
         if (k == SK_EMPTY) {
-            var sec = Bytes.u16(b, H_PIN_SEC);
-            return sec == 0 || (Bytes.u8(b, H_PIN_SLOT) != NO_IDX
+            var sec = readU16(b, H_PIN_SEC);
+            return sec == 0 || (b[H_PIN_SLOT] != NO_IDX
                 && ProfileStore.validPin(sec));
         }
-        var p = b[H_PHASE] & 0xFF;
+        var p = b[H_PHASE];
         if (k != SK_STRENGTH || p < PH_PREP || p > PH_FINISHING) {
             return false;
         }
-        var ns = b[H_NSLOTS] & 0xFF;
-        var n = b[H_NSETS] & 0xFF;
-        var flags = Bytes.u8(b, H_SFLAGS);
-        var pin = Bytes.u8(b, H_PIN_SLOT);
-        var pinSec = Bytes.u16(b, H_PIN_SEC);
+        var ns = b[H_NSLOTS];
+        var n = b[H_NSETS];
+        var flags = b[H_SFLAGS];
+        var pin = b[H_PIN_SLOT];
+        var pinSec = readU16(b, H_PIN_SEC);
         if (((flags & SFL_FINISHING) != 0) != (p == PH_FINISHING)
             || (pin != NO_IDX && !ProfileStore.validPin(pinSec))) {
             return false;
@@ -683,21 +718,21 @@ module SessionStore {
         }
         var seen = 0;
         for (var j = 0; j < ns; j++) {
-            var s = b[ORDER_OFF + j] & 0xFF;
+            var s = b[ORDER_OFF + j];
             if (s >= ns || (seen & (1 << s)) != 0) {
                 return false;
             }
             seen |= (1 << s);
         }
         var end = 0;
-        var hs = b[H_SEQ] & 0xFF;
+        var hs = b[H_SEQ];
         var done = 0;
         var seenSets = new [40]b;  // sequence 0..60 (8B), set UID 0..255 (32B)
         for (var slot = 0; slot < ns; slot++) {
             var o = SLOT_OFF + slot * SLOT_REC;
-            var first = b[o + SR_FIRST] & 0xFF;
-            var count = b[o + SR_NSETS] & 0xFF;
-            var ex = b[o + SR_EX] & 0xFF;
+            var first = b[o + SR_FIRST];
+            var count = b[o + SR_NSETS];
+            var ex = b[o + SR_EX];
             if (first != end || count == 0 || first + count > n || !Catalog.exists(ex)) {
                 return false;
             }
@@ -710,15 +745,15 @@ module SessionStore {
             var maxKg = Catalog.maxKg(ex);
             for (var i = first; i < end; i++) {
                 var so = SET_OFF + i * SET_REC;
-                var f = b[so + SE_FLAGS] & 0xFF;
+                var f = b[so + SE_FLAGS];
                 var st = f & SET_ST_MASK;
-                var q = b[so + SE_SEQ] & 0xFF;
-                var uid = b[so + SE_UID] & 0xFF;
-                var pv = Bytes.u16(b, so + SE_PREPS);
-                var hv = Bytes.u16(b, PREVREPS_OFF + i * 2);
-                var hk = Bytes.u16(b, PREVKG_OFF + i * 2);
-                if ((b[so + SE_SLOT] & 0xFF) != slot || pv > limit || (timed && pv < SEC_MIN)
-                    || Bytes.u16(b, so + SE_VREPS) > limit || (hv != PREV_NONE && hv > limit)
+                var q = b[so + SE_SEQ];
+                var uid = b[so + SE_UID];
+                var pv = readU16(b, so + SE_PREPS);
+                var hv = readU16(b, PREVREPS_OFF + i * 2);
+                var hk = readU16(b, PREVKG_OFF + i * 2);
+                if (b[so + SE_SLOT] != slot || pv > limit || (timed && pv < SEC_MIN)
+                    || readU16(b, so + SE_VREPS) > limit || (hv != PREV_NONE && hv > limit)
                     || (hk != KG_UNSET && hk > maxKg) || uid == 0 || Bytes.seenSet(seenSets, uid + 64)
                     || st > ST_SKIPPED || ((f & SET_KIND_MASK) >> SET_KIND_SHIFT) > KIND_DROP) {
                     return false;
@@ -737,29 +772,29 @@ module SessionStore {
                     }
                 }
             }
-            if ((b[o + SR_LASTDONE] & 0xFF) != latest || mains > MAX_MAIN_PER_SLOT) { return false; }
+            if (b[o + SR_LASTDONE] != latest || mains > MAX_MAIN_PER_SLOT) { return false; }
         }
         if (end != n || done != hs) { return false; }
-        var cs = b[H_CURSLOT] & 0xFF;
-        var ct = b[H_CURSET] & 0xFF;
+        var cs = b[H_CURSLOT];
+        var ct = b[H_CURSET];
         if (cs >= ns || (p < PH_ALL_DONE
-            ? ct >= n || (b[SET_OFF + ct * SET_REC + SE_SLOT] & 0xFF) != cs
+            ? ct >= n || b[SET_OFF + ct * SET_REC + SE_SLOT] != cs
                 || (b[SET_OFF + ct * SET_REC + SE_FLAGS] & SET_ST_MASK) != ST_PENDING
             : ct != NO_IDX)) {
             return false;
         }
-        var owner = Bytes.u8(b, H_RESTOWNER);
+        var owner = b[H_RESTOWNER];
         if (owner >= ns && (owner != NO_IDX || (p >= PH_REST_RUNNING && p <= PH_REST_OVERTIME_SLEEP))) {
             return false;
         }
         if (ct < n) {
             var timedPhase = p >= PH_TIMED_PREP && p <= PH_TIMED_DONE;
-            if (p <= PH_TIMED_DONE && timedPhase != Catalog.isTimed(Bytes.u8(b, SLOT_OFF + cs * SLOT_REC))) {
+            if (p <= PH_TIMED_DONE && timedPhase != Catalog.isTimed(b[SLOT_OFF + cs * SLOT_REC])) {
                 return false;
             }
         }
-        return Bytes.u16(b, H_DUESUB) < 1000
-            && _idxOk(b[H_SWITCHED] & 0xFF, ns) && _idxOk(pin, ns);
+        return readU16(b, H_DUESUB) < 1000
+            && _idxOk(b[H_SWITCHED], ns) && _idxOk(pin, ns);
     }
 
     function _idxOk(v as Number, lim as Number) as Boolean {

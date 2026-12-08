@@ -13,7 +13,8 @@ module Feedback {
     const TIMED_PERIOD_MS = 900;
 
     var _left = 0;
-    var _rest = true;
+    var _on = REST_ON_MS;
+    var _period = REST_PERIOD_MS;
     var _pattern as Array<Attention.VibeProfile>? = null;
 
     function cancel() as Void {
@@ -25,21 +26,27 @@ module Feedback {
         if (e == EV_ENTER_SET || e == EV_LEAVE || e == EV_SET_UNDONE) {
             cancel();
         } else if (e == EV_REST_DUE || e == EV_TIMED_DONE) {
-            _rest = e == EV_REST_DUE;
-            _left = _rest ? 5 : 2;
-            _pattern = null;
-            pulse();
+            var rest = e == EV_REST_DUE;
+            start(rest ? 5 : 2, rest ? REST_ON_MS : TIMED_ON_MS, rest ? REST_PERIOD_MS : TIMED_PERIOD_MS);
         }
+    }
+
+    function start(n as Number, duration as Number, period as Number) as Void {
+        cancel();
+        _left = n;
+        _period = period;
+        if (_on != duration) { _on = duration; _pattern = null; }
+        pulse();
     }
 
     (:testSupport)
     function onMs() as Number {
-        return _rest ? REST_ON_MS : TIMED_ON_MS;
+        return _on;
     }
 
     (:testSupport)
     function periodMs() as Number {
-        return _rest ? REST_PERIOD_MS : TIMED_PERIOD_MS;
+        return _period;
     }
 
     function pulse() as Void {
@@ -48,13 +55,13 @@ module Feedback {
         }
         if (Attention has :vibrate) {
             if (_pattern == null) {
-                _pattern = [new Attention.VibeProfile(100, _rest ? REST_ON_MS : TIMED_ON_MS)];
+                _pattern = [new Attention.VibeProfile(100, _on)];
             }
             Attention.vibrate(_pattern as Array<Attention.VibeProfile>);
         }
         _left--;
         if (_left > 0) {
-            Scheduler.set(Scheduler.S_VIBE, _rest ? REST_PERIOD_MS : TIMED_PERIOD_MS);
+            Scheduler.set(Scheduler.S_VIBE, _period);
         }
     }
 }

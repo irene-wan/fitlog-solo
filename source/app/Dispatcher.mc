@@ -52,6 +52,7 @@ module Dispatcher {
                 Scheduler.setEarliest(Scheduler.S_FLUSH, Scheduler.MIN_DELAY);
             }
             _tick();
+            _services();
         }
         _render(CM_ALL);
     }
@@ -64,6 +65,9 @@ module Dispatcher {
         _dirty = 0;
         RawHold.cancel();
         Feedback.cancel();
+        CardioEngine.pause();
+        HrSource.request(false);
+        HrSource.sync();
         Scheduler.clear(Scheduler.S_TICK);
         Clocks.sync();
         if (SessionCore.phase() == PH_TIMED_RUNNING) {
@@ -77,6 +81,8 @@ module Dispatcher {
     }
 
     function stop() as Void {
+        Clocks.sync();
+        FitSink.run(true);
         if (visible) {
             hide();
         } else {
@@ -90,7 +96,7 @@ module Dispatcher {
 
     // 입력을 받을 수 있는 상태인가 (key/press 공통 가드).
     function _gate(k as Number) as Number {
-        if (!Preloader.loaded || SessionCore.phase() == PH_PREPARING) {
+        if (!Preloader.loaded || TaskQueue._job == TaskQueue.EDIT || SessionCore.phase() == PH_PREPARING) {
             return 1;
         }
         if (Persistence.busy() || (Persistence.sessionLocked && SessionStore.kind() != SK_EMPTY)) {
@@ -106,6 +112,15 @@ module Dispatcher {
         Clocks.sync();
         var g = _gate(k);
         if (g != 0) { return g == 1; }
+        if (CardioEngine.state != 0) {
+            if (!early) {
+                var n = CardioEngine.state == CardioEngine.RUNNING && Clocks.ms() - CardioEngine.due >= 0
+                    ? CardioEngine.tick() : 0;
+                n |= CardioEngine.key(k);
+                if (n != 0) { _tick(); _services(); _render(n | HrSource.poll()); }
+            }
+            return true;
+        }
         var before = SessionCore.phase();
         var m = _effects(before, SessionCore.gatePending ? 0 : SessionCore.normalize());
         var code = Keymap.current(k);
@@ -130,7 +145,7 @@ module Dispatcher {
             m |= _effects(phase, r);
             if ((r & CM_VISIBLE) == 0) { Perf.inputCancel(); } else { Perf.inputEnd(code); }
         }
-        _render(m);
+        _render(m | (early ? 0 : HrSource.poll()));
         return code != A_NONE || k != Keymap.BACK || SessionCore.phase() != PH_IDLE;
     }
 
@@ -147,25 +162,25 @@ module Dispatcher {
         var b = SessionStore.buf;
         var kind = 0;
         if (code == A_ADJ_WEIGHT || code == A_ADJ_REPS) {
-            var p = b[SessionStore.H_PHASE] & 0xFF;
+            var p = b[SessionStore.H_PHASE];
             if (p == PH_TIMED_PAUSED || p == PH_TIMED_DONE) {
                 kind = SNAP_TCORR;
-                _pA = (b[SessionStore.H_TCORR] & 0xFF) | ((b[SessionStore.H_TCORR + 1] & 0xFF) << 8);
+                _pA = b[SessionStore.H_TCORR] | (b[SessionStore.H_TCORR + 1] << 8);
             } else {
-                var t = b[SessionStore.H_CURSET] & 0xFF;
+                var t = b[SessionStore.H_CURSET];
                 if (t != NO_IDX) {
                     var o = SessionStore.SET_OFF + t * SessionStore.SET_REC;
                     kind = SNAP_SET;
                     _pOff = o;
                     // uid(식별) · flags · valKg | valReps — 세트 삽입·제거로 인덱스가 밀렸으면 원복하지 않는다.
-                    _pA = ((b[o + SessionStore.SE_UID] & 0xFF) << 24) | ((b[o + 1] & 0xFF) << 16)
-                        | (b[o + 8] & 0xFF) | ((b[o + 9] & 0xFF) << 8);
-                    _pB = (b[o + 10] & 0xFF) | ((b[o + 11] & 0xFF) << 8);
+                    _pA = (b[o + SessionStore.SE_UID] << 24) | (b[o + 1] << 16)
+                        | b[o + 8] | (b[o + 9] << 8);
+                    _pB = b[o + 10] | (b[o + 11] << 8);
                 }
             }
         } else if (code == UiState.U_STEP || code == UiState.U_FIELD) {
             kind = SNAP_UIF;
-            _pA = b[SessionStore.H_UIF] & 0xFF;
+            _pA = b[SessionStore.H_UIF];
         } else if (code == UiState.U_HOME_MOVE) {
             kind = SNAP_HOME;
             _pA = UiState.home;
@@ -205,10 +220,10 @@ module Dispatcher {
         switch (_pKind) {
             case SNAP_SET:
                 var o = _pOff;
-                if ((b[o + SessionStore.SE_UID] & 0xFF) == ((a >> 24) & 0xFF)) {
+                if (b[o + SessionStore.SE_UID] == ((a >> 24) & 0xFF)) {
                     // 수동 비트만 되돌린다 (상태·종류 비트는 미리보기가 바꾸지 않는다).
                     var mk = SF_MANUAL_KG | SF_MANUAL_REPS;
-                    b[o + 1] = (b[o + 1] & 0xFF & ~mk) | ((a >> 16) & mk);
+                    b[o + 1] = (b[o + 1] & ~mk) | ((a >> 16) & mk);
                     b[o + 8] = a & 0xFF;
                     b[o + 9] = (a >> 8) & 0xFF;
                     b[o + 10] = _pB & 0xFF;
@@ -266,12 +281,13 @@ module Dispatcher {
         if (before == PH_FINISHING && SessionCore.phase() == PH_FINISHED) {
             UiState.advanceHome(SessionStore.h8(SessionStore.H_ROUTINE));
         }
+        if ((m & CM_PHASE) != 0 && visible) { _services(); }
         if ((m & CM_EVENTS) != 0) {
             EventBus.drain();
         }
         if ((m & (CM_PERSIST | CM_PROFILE)) != 0 && SessionCore.phase() != PH_PREPARING) {
             // 휴식 고정 의도(헤더) → 세션 먼저, 프로필은 의도 재생 단계에서 함께 저장 (웜업 핀 포함).
-            var pin = (SessionStore.buf[SessionStore.H_PIN_SLOT] & 0xFF) != NO_IDX;
+            var pin = SessionStore.buf[SessionStore.H_PIN_SLOT] != NO_IDX;
             Persistence.markDirty((m & CM_PERSIST) != 0, (m & CM_PROFILE) != 0, pin);
         }
         if ((m & (CM_TIMERS | CM_UI)) != 0) {
@@ -280,8 +296,19 @@ module Dispatcher {
         return m;
     }
 
+    function _services() as Void {
+        var p = SessionCore.phase();
+        var strength = visible && Preloader.loaded && !SessionCore.gatePending && !Persistence.busy()
+            && p >= PH_PREP && p <= PH_ALL_DONE;
+        if (strength) { FitSink.request(); }
+        HrSource.request((strength && p < PH_ALL_DONE) || (visible && CardioEngine.visibleHr()));
+    }
+
     function _tick() as Void {
-        if (visible && !Persistence.busy() && !SessionCore.gatePending && UiState.overlay() != UiState.CONFIRM && SessionCore.needsTick()) {
+        if (visible && CardioEngine.state == CardioEngine.RUNNING) {
+            var sub = (CardioEngine.due - Clocks.ms()) % 1000;
+            Scheduler.setEarliest(Scheduler.S_TICK, sub <= 0 ? 1000 : sub);
+        } else if (visible && !Persistence.busy() && !SessionCore.gatePending && UiState.overlay() != UiState.CONFIRM && SessionCore.needsTick()) {
             Scheduler.setEarliest(Scheduler.S_TICK, SessionCore.msToNextTick());
         } else {
             Scheduler.clear(Scheduler.S_TICK);
@@ -313,8 +340,8 @@ module Dispatcher {
         if (!visible || Persistence.busy() || SessionStore.h8(SessionStore.H_PIN_SLOT) != NO_IDX) { return 0; }
         var now = Clocks.ms();
         var left = Persistence.MAX_DIRTY_MS - (now - Persistence._firstDirty);
-        var wait = MathUtil.iMax(_framePending ? Scheduler.MIN_DELAY : 0, QUIET_MS - (now - _lastInputAt));
-        return left <= 0 || wait <= 0 ? 0 : MathUtil.iClamp(MathUtil.iMin(wait, left), Scheduler.MIN_DELAY, QUIET_MS);
+        var wait = maxInt(_framePending ? Scheduler.MIN_DELAY : 0, QUIET_MS - (now - _lastInputAt));
+        return left <= 0 || wait <= 0 ? 0 : clampInt(minInt(wait, left), Scheduler.MIN_DELAY, QUIET_MS);
     }
 
     function frameDrawn() as Void {
@@ -334,7 +361,8 @@ module Dispatcher {
                 rollback();
                 wait = _saveYield();
             }
-        } else if (slot == Scheduler.S_TASK && _framePending && Clocks.ms() - _frameAt < 2 * Scheduler.MIN_DELAY) {
+        } else if (_framePending && (slot == Scheduler.S_FIT || slot == Scheduler.S_TASK)
+            && (slot == Scheduler.S_FIT || TaskQueue._job == TaskQueue.EDIT || Clocks.ms() - _frameAt < 2 * Scheduler.MIN_DELAY)) {
             wait = Scheduler.MIN_DELAY;
         }
         if (wait > 0) {
@@ -342,8 +370,10 @@ module Dispatcher {
             return;
         }
         if (slot == Scheduler.S_TICK) {
-            var mask = SessionCore.normalize() | (SessionCore.needsTick() ? CM_TIMER : 0);
-            _render(_effects(prior, mask));
+            var mask = CardioEngine.state == CardioEngine.RUNNING ? CardioEngine.tick()
+                : _effects(prior, SessionCore.normalize() | (SessionCore.needsTick() ? CM_TIMER : 0));
+            if (CardioEngine.state == CardioEngine.SUMMARY) { _services(); }
+            _render(mask | HrSource.poll());
             _tick();
         } else if (slot == Scheduler.S_FLUSH) {
             // 운동 중 Perf.drain(println) 금지: 로그 배출은 hide/stop 에서만.
@@ -353,6 +383,10 @@ module Dispatcher {
             Feedback.pulse();
         } else if (slot == Scheduler.S_TASK) {
             _render(_effects(prior, TaskQueue.run()));
+        } else if (slot == Scheduler.S_FIT) {
+            HrSource.sync();
+            FitSink.run(false);
+            _render(HrSource.poll());
         } else if (slot == Scheduler.S_HOLD) {
             var k = RawHold.due();
             if (pendingKey == Keymap.BACK && (k != 0 || RawHold.key == 0)) {

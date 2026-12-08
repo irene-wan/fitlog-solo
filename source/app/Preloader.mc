@@ -92,7 +92,7 @@ module Preloader {
         }
         if (raw instanceof Lang.ByteArray) {
             var b = raw as ByteArray;
-            if (b.size() > 0 && Bytes.u8(b, 0) > HistoryCodec.L2_SCHEMA) {
+            if (b.size() > 0 && b[0] > HistoryCodec.L2_SCHEMA) {
                 readFailed = true;
                 Persistence.error = Persistence.ERR_FUTURE;
             }
@@ -115,12 +115,14 @@ module Preloader {
         if ((_loadedGroups & bit) != 0) {
             return true;
         }
-        var names = resource(_nameIds[group]);
-        if (names instanceof Lang.Array) {
-            Catalog.setNameGroup(group, names as Array<String>, loaded ? _r : -1);
-        }
+        groupNames(group, loaded ? _r : -1, false);
         _loadedGroups |= bit;
         return false; // Loading the next L2 gets its own pass.
+    }
+
+    function groupNames(group as Number, routine as Number, active as Boolean) as Void {
+        var names = resource(_nameIds[group]);
+        if (names instanceof Lang.Array) { Catalog.setNameGroup(group, names as Array<String>, routine, active); }
     }
 
     function boot() as Void {
@@ -249,14 +251,14 @@ module Preloader {
         var seed = _seed as ByteArray;
         var pos = _seedOffset;
         var end = seed.size();
-        var validHead = end >= 2 && (seed[0] & 0xFF) == 1;
+        var validHead = end >= 2 && seed[0] == 1;
         if (pos == end && validHead) {
             _seed = null;
             return _bootNext(B_REBUILD);
         }
         if (pos + 3 <= end && validHead) {
-            var ex = seed[pos] & 0xFF;
-            var next = pos + 3 + Bytes.u16(seed, pos + 1);
+            var ex = seed[pos];
+            var next = pos + 3 + readU16(seed, pos + 1);
             if (next <= end) {
                 var key = Persistence.L2_BASE + ex;
                 var existing = read(key);
@@ -288,7 +290,7 @@ module Preloader {
         } else if (v == SessionStore.V_OK) {
             var b = raw as ByteArray;
             var gen = profile ? ProfileStore.gen() : SessionStore.gen();
-            if (parity == 0 || !_aValid || Bytes.genNewer(Bytes.u32(b, SessionStore.H_GEN), gen)) {
+            if (parity == 0 || !_aValid || Bytes.genNewer(readU32(b, SessionStore.H_GEN), gen)) {
                 if (profile) { ProfileStore.adopt(b); } else { SessionStore.adopt(b); }
             }
         }
@@ -299,8 +301,8 @@ module Preloader {
     function _future(raw as Object?, magic as Number, schema as Number) as Boolean {
         if (!(raw instanceof Lang.ByteArray)) { return false; }
         var b = raw as ByteArray;
-        return b.size() >= 8 && Bytes.u8(b, 0) == magic && Bytes.u8(b, 1) == SessionStore.MAGIC1
-            && Bytes.u8(b, 2) > schema && Bytes.u16(b, 6) == b.size();
+        return b.size() >= 8 && b[0] == magic && b[1] == SessionStore.MAGIC1
+            && b[2] > schema && readU16(b, 6) == b.size();
     }
 
     function startPlan(r as Number) as Boolean {

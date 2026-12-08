@@ -1,128 +1,111 @@
-// core/Planner.mc — Phase 1 스텁 (docs/09 P1: 확인된 동일 종목·단위의 최근값 또는 루틴값).
-// 세션 시작(Warm) 시 루틴 항목마다 1회: L2 최신 회차(단위 일치 + 완료 1세트 이상)를 계획으로 복사하고
-// 같은 회차로 세트별 SetPrevKg/SetPrevReps 쌍(직전 기록·Epley 앵커)을 채운다 → 운동 중 I/O 0회.
-// 최근 회차가 전부 생략이면 루틴 기본값으로 돌아온다. warmupPins 고정 종목은 W1 을 맨 앞에 자동 삽입.
+// Plan one exercise at a time on the cold queue and retain only its set anchors.
 import Toybox.Lang;
 
 module Planner {
-    // 루틴 r 의 항목 k 를 슬롯으로 추가. 성공 시 슬롯 인덱스, 실패(용량) 시 -1.
     function planItem(r as Number, k as Number, l2 as ByteArray?) as Number {
-        var store = SessionStore;
-        var bytes = Bytes;
-        var catalog = Catalog;
-        var o = catalog._io(r, k);
-        var rt = Catalog._rt;
-        var ex = rt[o] & 0xFF;
-        var nSets = rt[o + 1] & 0xFF;
-        var minR = bytes.u16(rt, o + 2);
-        var maxR = bytes.u16(rt, o + 4);
-        var rest5 = rt[o + 6] & 0xFF;
-        var timed = catalog.isTimed(ex);
-        var defKg = timed ? 0 : bytes.u16(rt, o + 7);
-        if (!catalog.usesWeight(ex) && defKg == KG_UNSET) {
-            defKg = 0;
-        }
-        var defReps = timed ? MathUtil.iClamp(minR, SEC_MIN, SEC_MAX) : MathUtil.iClamp(minR, 0, REPS_MAX);
-        if (nSets > MAX_MAIN_PER_SLOT) {
-            nSets = MAX_MAIN_PER_SLOT;
-        }
-        if (store.nSets() + nSets > MAX_SETS) {
-            return -1;
-        }
-
-        // 히스토리 회차 선택
-        var ro = -1;
-        if (l2 != null && HistoryCodec.l2Count(l2) > 0) {
-            var unitSec = (l2[2 + HistoryCodec.R_CFG] & HistoryCodec.CFG_UNIT_SEC) != 0;
-            if (unitSec == timed && HistoryCodec.l2DoneCount(l2, 2) > 0) {
-                ro = 2;
-            }
-        }
-
-        var badge = BADGE_NEW;
-        var delta = 0;
-        var firstKg = defKg;
-        var firstReps = defReps;
-        if (ro >= 0) {
-            var h = l2 as ByteArray;
-            var hk = _histSet(h, ro, 0);
-            var hKg = bytes.u16(h, hk);
-            var hReps = bytes.u16(h, hk + 2);
-            firstKg = _planKg(timed, hKg, defKg);
-            firstReps = _planReps(timed, hReps, minR, maxR);
-            if (firstKg != hKg && firstKg != KG_UNSET && hKg != KG_UNSET) {
-                badge = BADGE_KG;
-                delta = firstKg - hKg;
-            } else if (firstReps != hReps) {
-                badge = BADGE_REPS;
-                delta = firstReps - hReps;
-            } else {
-                badge = BADGE_HOLD;
-            }
-        }
-        var fl = badge | ((ro >= 0) ? SLF_FROM_HIST : 0);
-        var s = store.addSlot(ex, minR, maxR, rest5, fl, delta);
-        if (s < 0) {
-            return -1;
-        }
+        var overlay = ProfileStore.routineOffset(Catalog.routineId(r));
+        var ex = Catalog.itemEx(r, k);
+        var o = Catalog.findItem(r, ex);
+        var b = Catalog._rt;
+        var n = overlay < 0 ? b[o + 1] : ProfileStore.buf[overlay + k * 3 + 3];
+        var rest = overlay < 0 ? b[o + 6] : ProfileStore.buf[overlay + k * 3 + 4];
+        if (SessionStore.nSets() + n > MAX_SETS) { return -1; }
+        var s = configure(-1, ex, o, rest);
+        if (s < 0) { return -1; }
         var w = ProfileStore.warmPin(ex);
-        if (w != 0 && !timed && catalog.usesWeight(ex) && store.nSets() + nSets < MAX_SETS) {
-            store.appendSet(s, KIND_WARMUP, w & 0xFFFF, w >> 16);
+        if (w != 0 && Catalog.usesWeight(ex) && Catalog.totalMain(r) + _warmBefore() < MAX_SETS) {
+            SessionStore.appendSet(s, KIND_WARMUP, w & 0xFFFF, w >> 16);
         }
-        var hn = (ro >= 0) ? ((l2 as ByteArray)[ro + HistoryCodec.R_NSETS] & 0xFF) : 0;
-        for (var j = 0; j < nSets; j++) {
-            var pk = defKg;
-            var pr = defReps;
-            if (ro >= 0) {
-                var h2 = l2 as ByteArray;
-                var so = _histSet(h2, ro, j);
-                pk = _planKg(timed, bytes.u16(h2, so), defKg);
-                pr = _planReps(timed, bytes.u16(h2, so + 2), minR, maxR);
-            }
-            var i = store.appendSet(s, KIND_MAIN, pk, pr);
-            if (j < hn) {
-                // 같은 세트의 (무게, 횟수) 쌍. 부팅 검증 범위 밖 무게(미설정 포함)는 쌍째 비워 계획값 폴백.
-                var ho = HistoryCodec.l2SetOff(ro, j);
-                var h3 = l2 as ByteArray;
-                var hkg = bytes.u16(h3, ho);
-                if ((h3[ho + 6] & 0xFF) == HistoryCodec.L2_DONE && hkg <= catalog.maxKg(ex)) {
-                    store.stSetPrevKg(i, hkg);
-                    store.stSetPrevReps(i, bytes.u16(h3, ho + 2));
-                }
-            }
-        }
+        fill(s, n, o < 0 ? KG_UNSET : readU16(b, o + 7), l2);
         return s;
     }
 
-    // 같은 인덱스의 완료 세트, 없으면 마지막 완료 세트의 오프셋.
-    function _histSet(h as ByteArray, ro as Number, j as Number) as Number {
-        var ns = h[ro + HistoryCodec.R_NSETS] & 0xFF;
-        var last = -1;
-        for (var k = 0; k < ns; k++) {
-            var so = HistoryCodec.l2SetOff(ro, k);
-            if ((h[so + 6] & 0xFF) == HistoryCodec.L2_DONE) {
-                if (k == j) {
-                    return so;
-                }
-                last = so;
+    function _warmBefore() as Number {
+        var warm = 0;
+        for (var i = 0; i < SessionStore.nSets(); i++) { if (!SessionStore.isMain(i)) { warm++; } }
+        return warm;
+    }
+
+    function configure(s as Number, ex as Number, item as Number, rest as Number) as Number {
+        var b = item < 0 ? Catalog._cat : Catalog._rt;
+        var offset = item < 0 ? Catalog._o(ex) + 10 : item + 2;
+        var lo = readU16(b, offset);
+        var hi = readU16(b, offset + 2);
+        if (rest < 0) { rest = b[offset + 4]; }
+        var pin = ProfileStore.pinRest(ex);
+        if (pin > 0) { rest = pin / 5; }
+        var store = SessionStore;
+        if (s < 0) { return store.addSlot(ex, lo, hi, rest, BADGE_NEW, 0); }
+        var at = store._so(s);
+        store.p8(at + SessionStore.SR_EX, ex);
+        store.p8(at + SessionStore.SR_REST5, rest);
+        store.p16(at + SessionStore.SR_MIN, lo);
+        store.p16(at + SessionStore.SR_MAX, hi);
+        return s;
+    }
+
+    function fill(s as Number, count as Number, defaultKg as Number, l2 as ByteArray?) as Void {
+        var store = SessionStore;
+        var ex = store.slEx(s);
+        var timed = Catalog.isTimed(ex);
+        var weighted = Catalog.usesWeight(ex);
+        var maxKg = Catalog.maxKg(ex);
+        var lo = store.slMin(s);
+        var decision = 0;
+        var fallback = -1;
+        var badge = BADGE_NEW;
+        var delta = 0;
+        if (!weighted) { defaultKg = 0; }
+        var h = l2;
+        if (h != null && HistoryCodec.l2Count(h) != 0
+            && ((h[2 + HistoryCodec.R_CFG] & HistoryCodec.CFG_UNIT_SEC) != 0) == timed) {
+            var len = h[2 + HistoryCodec.R_NSETS];
+            for (var k = len - 1; k >= 0 && fallback < 0; k--) {
+                var at = HistoryCodec.l2SetOff(2, k);
+                if (HistoryCodec.done(h, at)) { fallback = at; }
+            }
+            if (fallback >= 0) {
+                decision = Progression.decide(h, ex, count, lo, store.slMax(s), store.slRestSec(s),
+                    ProfileStore.progression());
+                badge = BADGE_HOLD;
             }
         }
-        return last;
-    }
-
-    function _planKg(timed as Boolean, hKg as Number, defKg as Number) as Number {
-        if (timed) {
-            return 0;
+        var reason = decision & 0xFF;
+        var base = store.slFirst(s) + store.slN(s);
+        for (var j = 0; j < count; j++) {
+            var kg = defaultKg;
+            var reps = lo;
+            var prevKg = KG_UNSET;
+            var prevReps = PREV_NONE;
+            if (h != null && fallback >= 0) {
+                var at2 = HistoryCodec.l2SetOff(2, j);
+                var sameSet = at2 <= fallback && HistoryCodec.done(h, at2);
+                var source = sameSet ? at2 : fallback;
+                prevKg = readU16(h, source);
+                prevReps = readU16(h, source + 2);
+                if (weighted && prevKg <= maxKg) { kg = prevKg; }
+                reps = timed ? maxInt(SEC_MIN, prevReps) : prevReps;
+                if (reason == Progression.MISSED && !timed) {
+                    reps = maxInt(lo, maxInt(reps, readU16(h, source + 4)));
+                } else if (reason == Progression.WEIGHT) {
+                    badge = BADGE_KG;
+                    kg = decision >> 8;
+                    delta = kg - prevKg;
+                    reps = lo;
+                } else if (reason == Progression.REPS && j == (decision >> 8)) {
+                    badge = BADGE_REPS;
+                    delta = 1;
+                    reps++;
+                }
+                if (!sameSet || prevKg > maxKg) { prevKg = KG_UNSET; prevReps = PREV_NONE; }
+            }
+            var i = store.insertSet(s, base + j, KIND_MAIN, kg, reps);
+            if (i < 0) { break; }
+            store.stSetPrevKg(i, prevKg);
+            store.stSetPrevReps(i, prevReps);
         }
-        return (hKg == KG_UNSET) ? defKg : hKg;
-    }
-
-    function _planReps(timed as Boolean, v as Number, minR as Number, maxR as Number) as Number {
-        if (timed) {
-            return MathUtil.iClamp(v, SEC_MIN, SEC_MAX);
-        }
-        var lo = MathUtil.iMax(minR, 1);
-        var hi = MathUtil.iMax(lo, MathUtil.iMin(maxR, REPS_MAX));
-        return MathUtil.iClamp(v, lo, hi);
+        var os = store._so(s);
+        store.p8(os + SessionStore.SR_FLAGS, badge | (fallback >= 0 ? SLF_FROM_HIST : 0));
+        store.p16(os + SessionStore.SR_BADGE, delta);
     }
 }

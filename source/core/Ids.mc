@@ -53,6 +53,7 @@ const BADGE_KG = 1;
 const BADGE_REPS = 2;
 const BADGE_HOLD = 3;
 const SLF_FROM_HIST = 0x04;
+const SLF_EXCLUDED = 0x08;
 
 // ---- 세션 kind / 헤더 플래그 --------------------------------------------------------------
 const SK_EMPTY = 0;
@@ -60,6 +61,7 @@ const SK_STRENGTH = 1;
 const SFL_UNDO = 0x01;            // 직전 완료 세트 Undo 가능
 const SFL_MODIFIED = 0x02;        // 오늘 구성 변경(순서/W1/건너뛰기)
 const SFL_FINISHING = 0x04;
+const SFL_ROUTINE_EDIT = 0x08;
 const UIF_WEIGHT = 0x01;          // uiInputFlags bit0: SCR_WORK 무게 수정 포커스
 const UIF_STEP_SHIFT = 1;         // uiInputFlags bit1-2: 3단 단위 순환 stepIdx (0..2)
 const UIF_STEP_MASK = 0x06;
@@ -126,7 +128,8 @@ const CM_EVENTS = 0x0200;         // EventBus 소비 필요
 const CM_USER = 0x0400;           // 수락된 사용자 조작 → lastMutEpoch 갱신
 const CM_CONSUMED = 0x0800;       // 입력 소비(변화 없음)
 const CM_UIF = 0x1000;            // 세션 버퍼의 순수 UI 플래그(H_UIF)만 변경 → 즉시 저장 없음, 다음 저장·숨김에 동반
-const CM_VISIBLE = 0x003F;
+const CM_HR = 0x2000;
+const CM_VISIBLE = 0x203F;
 const CM_ALL = 0x003F;
 
 // ---- Dual-Anchor ---------------------------------------------------------------------

@@ -2,4 +2,4 @@
 project.manifest = manifest.xml
 base.sourcePath = source;source-perf/debug;test
 base.resourcePath = resources
-base.excludeAnnotations = suiteA;suiteB;suiteC;device
+base.excludeAnnotations = suiteA;suiteB;suiteC;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device

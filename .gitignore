@@ -17,6 +17,7 @@ external-mir/
 # Logs & temporary test outputs
 *.log
 .tmp/
+backups/
 
 # OS / Editor
 .DS_Store

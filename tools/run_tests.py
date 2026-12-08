@@ -15,26 +15,54 @@ KNOWN_BUGGY = "e1a6f9018b0c2f7552e25a41b7a6e621e4322bda6916bfd7177e9f7538c385c8"
 TIMEOUT = 180
 MAX_ATTEMPTS = 3
 CANARY = "intentionalCanaryFailure"
-# Three FR55 PRGs keep each foreground within its regression budget.
+# FR55 PRGs are partitioned to keep each within the foreground budget.
 SUITES = {
     ":suiteA": frozenset("""
-crcVector integerPatterns sparseCatalog cycleStepsAndMinStep unsetAndOffGrid warmupSpecs
-firstSetAndPreparation restOvertimeAndSleep restPinElapsed timedEarlyAndCorrection gatesAndUndoBoost
-reorderPinAndRestOwner timedResumeExcludesDowntime endExerciseAndFallbackMenu repeatedFinalUndo randomizedInvariants
-snapshotAndSingleRearm lazyRearmOnLaterDue wrapAndDelayedTick epleyVectorsAndAnchor
+crcVector integerPatterns sparseCatalog unsetAndOffGrid warmupSpecs epleyVectorsAndAnchor
 """.split()),
     ":suiteB": frozenset("""
-sessionValidation sha256Seal schemaMigration abDamageAndDiscard historyWidths
-finishPowerLossBoundaries pinIntentAndProfileRecovery profileWarmPins thirtyCheckpointRestarts debounceAndRetry
-warmupOnlyFinishKeepsHistory finishSurvivesProfileFaults capacityAndInsertion planBlocksUnreadableHistory
-unknownRestRemainsAsleep decisionTable warmupAndHistoryIsolation warmupPinAndCancel
+sessionValidation sha256Seal schemaMigration abDamageAndDiscard historyWidths profileWarmPins
 """.split()),
     ":suiteC": frozenset("""
-reservedAndHoldAlternatives rawGuardsAndDuplicate fr55HoldBackWithoutRelease lateReleaseNoDuplicate
-startFiresOnSelectImmediately coalescedFrameNoFitAndSaveYield stepCycleAndWorkMinStep
-pressPreviewConfirmOnBehavior holdUpRollsBackThenMenu backPreviewNoSaveAndHideRollback
-dispatcherHomeToWorkout vibrationAndSilentLastSet workRepsKeepRecommendation unsetWorkWeightPreview
-opposingDirectionBeforeHoldUp profileCancelsNoOpInput restPinCancelsExpiryPulses
+profileCancelsNoOpInput coalescedFrameNoFitAndSaveYield unsetWorkWeightPreview
+""".split()),
+    ":suiteD": frozenset("""
+progressionRepSelection progressionWeightSafety progressionConfiguration editSwapAndCommit
+editMergeAndCaps fitDelayUndoAndResume fitGapAndDiscard hrHysteresis
+""".split()),
+    ":suiteE": frozenset("""
+cycleStepsAndMinStep snapshotAndSingleRearm lazyRearmOnLaterDue wrapAndDelayedTick
+""".split()),
+    ":suiteF": frozenset("""
+restOvertimeAndSleep restPinElapsed timedEarlyAndCorrection timedResumeExcludesDowntime
+cardioIntervals cardioWalking
+""".split()),
+    ":suiteG": frozenset("""
+firstSetAndPreparation reorderPinAndRestOwner gatesAndUndoBoost endExerciseAndFallbackMenu
+repeatedFinalUndo randomizedInvariants
+""".split()),
+    ":suiteH": frozenset("""
+decisionTable
+""".split()),
+    ":suiteI": frozenset("""
+warmupAndHistoryIsolation warmupPinAndCancel unknownRestRemainsAsleep
+planBlocksUnreadableHistory fitTimedAmountAndFinish
+""".split()),
+    ":suiteJ": frozenset("""
+finishPowerLossBoundaries pinIntentAndProfileRecovery thirtyCheckpointRestarts
+debounceAndRetry warmupOnlyFinishKeepsHistory finishSurvivesProfileFaults
+""".split()),
+    ":suiteK": frozenset("""
+dispatcherHomeToWorkout vibrationAndSilentLastSet workRepsKeepRecommendation
+restPinCancelsExpiryPulses
+""".split()),
+    ":suiteL": frozenset("""
+reservedAndHoldAlternatives rawGuardsAndDuplicate fr55HoldBackWithoutRelease
+lateReleaseNoDuplicate startFiresOnSelectImmediately pressPreviewConfirmOnBehavior
+holdUpRollsBackThenMenu backPreviewNoSaveAndHideRollback opposingDirectionBeforeHoldUp
+""".split()),
+    ":suiteM": frozenset("""
+capacityAndInsertion stepCycleAndWorkMinStep
 """.split()),
 }
 EXPECTED = frozenset().union(*SUITES.values())
@@ -43,6 +71,16 @@ RUNS = {
     "test": (":suiteA", "FITSOLO2T.prg"),
     "test-b": (":suiteB", "FITSOLO2TB.prg"),
     "test-c": (":suiteC", "FITSOLO2TC.prg"),
+    "test-d": (":suiteD", "FITSOLO2TD.prg"),
+    "test-e": (":suiteE", "FITSOLO2TE.prg"),
+    "test-f": (":suiteF", "FITSOLO2TF.prg"),
+    "test-g": (":suiteG", "FITSOLO2TG.prg"),
+    "test-h": (":suiteH", "FITSOLO2TH.prg"),
+    "test-i": (":suiteI", "FITSOLO2TI.prg"),
+    "test-j": (":suiteJ", "FITSOLO2TJ.prg"),
+    "test-k": (":suiteK", "FITSOLO2TK.prg"),
+    "test-l": (":suiteL", "FITSOLO2TL.prg"),
+    "test-m": (":suiteM", "FITSOLO2TM.prg"),
 }
 CANARY_PRG = "FITSOLO2C.prg"
 

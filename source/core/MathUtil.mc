@@ -3,29 +3,7 @@
 import Toybox.Lang;
 
 module MathUtil {
-    function iMin(a as Number, b as Number) as Number {
-        return (a < b) ? a : b;
-    }
-
-    function iMax(a as Number, b as Number) as Number {
-        return (a > b) ? a : b;
-    }
-
-    function iClamp(v as Number, lo as Number, hi as Number) as Number {
-        if (v < lo) {
-            return lo;
-        }
-        return (v > hi) ? hi : v;
-    }
-
     // b > 0. 올림 나눗셈 (음수 a는 0 방향 올림).
-    function ceilDiv(a as Number, b as Number) as Number {
-        if (a <= 0) {
-            return -((-a) / b);
-        }
-        return (a + b - 1) / b;
-    }
-
     // 정수 제곱근 (내림). 원형 현 폭 계산용.
     function isqrt(n as Number) as Number {
         if (n <= 0) {
@@ -39,4 +17,26 @@ module MathUtil {
         }
         return x;
     }
+}
+
+function minInt(a as Number, b as Number) as Number {
+    return (a < b) ? a : b;
+}
+
+function maxInt(a as Number, b as Number) as Number {
+    return (a > b) ? a : b;
+}
+
+function clampInt(v as Number, lo as Number, hi as Number) as Number {
+    if (v < lo) {
+        return lo;
+    }
+    return (v > hi) ? hi : v;
+}
+
+function ceilDiv(a as Number, b as Number) as Number {
+    if (a <= 0) {
+        return -((-a) / b);
+    }
+    return (a + b - 1) / b;
 }

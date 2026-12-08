@@ -1,0 +1,5 @@
+# Suite K: Dispatcher integration.
+project.manifest = manifest.xml
+base.sourcePath = source;source-perf/debug;test
+base.resourcePath = resources
+base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteL;suiteM;device

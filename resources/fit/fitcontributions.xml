@@ -1,0 +1,19 @@
+<resources>
+    <string id="FitExerciseLabel">Exercise ID</string>
+    <string id="FitExerciseUnit">id</string>
+    <string id="FitSetLabel">Encoded set</string>
+    <string id="FitSetUnit">code</string>
+    <string id="FitWeightLabel">Weight x10</string>
+    <string id="FitWeightUnit">0.1 kg</string>
+    <string id="FitAmountLabel">Reps or seconds</string>
+    <string id="FitAmountUnit">rep/s</string>
+    <string id="FitSessionLabel">Session ID</string>
+    <string id="FitSessionUnit">s</string>
+    <fitContributions>
+        <fitField id="0" displayInChart="false" displayInActivitySummary="false" displayInActivityLaps="true" sortOrder="0" precision="0" dataLabel="@Strings.FitExerciseLabel" unitLabel="@Strings.FitExerciseUnit"/>
+        <fitField id="1" displayInChart="false" displayInActivitySummary="false" displayInActivityLaps="true" sortOrder="1" precision="0" dataLabel="@Strings.FitSetLabel" unitLabel="@Strings.FitSetUnit"/>
+        <fitField id="2" displayInChart="false" displayInActivitySummary="false" displayInActivityLaps="true" sortOrder="2" precision="0" dataLabel="@Strings.FitWeightLabel" unitLabel="@Strings.FitWeightUnit"/>
+        <fitField id="3" displayInChart="false" displayInActivitySummary="false" displayInActivityLaps="true" sortOrder="3" precision="0" dataLabel="@Strings.FitAmountLabel" unitLabel="@Strings.FitAmountUnit"/>
+        <fitField id="4" displayInChart="false" displayInActivitySummary="false" displayInActivityLaps="false" sortOrder="4" precision="0" dataLabel="@Strings.FitSessionLabel" unitLabel="@Strings.FitSessionUnit"/>
+    </fitContributions>
+</resources>

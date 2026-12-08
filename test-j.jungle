@@ -1,0 +1,5 @@
+# Suite J: Storage and recovery.
+project.manifest = manifest.xml
+base.sourcePath = source;source-perf/debug;test
+base.resourcePath = resources
+base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteK;suiteL;suiteM;device

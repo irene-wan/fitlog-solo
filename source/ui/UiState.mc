@@ -20,6 +20,9 @@ module UiState {
     const U_PAUSE_MENU = 0x89;
     const U_HOME_MOVE = 0x8A;
     const U_GATE_MOVE = 0x8B;
+    const U_COUNT = 0x8E;
+    const U_ADJUST = 0x8F;
+    const U_COMMIT = 0x90;
 
     var _stack as ByteArray = new [3]b;
     var _cursors as ByteArray = new [3]b;
@@ -37,11 +40,11 @@ module UiState {
     var _target = NO_IDX;
 
     function overlay() as Number {
-        return depth == 0 ? 0 : (_stack[depth - 1] & 0xFF);
+        return depth == 0 ? 0 : _stack[depth - 1];
     }
 
     function cursor() as Number {
-        return depth == 0 ? 0 : (_cursors[depth - 1] & 0xFF);
+        return depth == 0 ? 0 : _cursors[depth - 1];
     }
 
     function push(screen as Number) as Void {
@@ -135,8 +138,9 @@ module UiState {
             if (SessionCore.canWarmup()) { _add(A_INSERT_SET); }
             if (p == PH_PREP || (p >= PH_IN_SET && p <= PH_TIMED_DONE && p != PH_TIMED_RUNNING)) { _add(A_END_EXERCISE); }
         }
+        if (SessionCore.target() != NO_IDX) { _add(U_COUNT); }
         _add(U_END);
-        if (!RawHold.enabled && (p == PH_PREP || p == PH_IN_SET || p == PH_TIMED_PREP || rest) && _collectSlots()) {
+        if (!RawHold.enabled && (p == PH_PREP || p == PH_IN_SET || p == PH_TIMED_PREP || rest || p == PH_ALL_DONE)) {
             _add(U_REORDER);
         }
         push(MENU);
@@ -165,9 +169,7 @@ module UiState {
     }
 
     function openReorder() as Boolean {
-        if (!_collectSlots()) {
-            return false;
-        }
+        _collectSlots();
         push(REORDER);
         return true;
     }
@@ -176,7 +178,7 @@ module UiState {
         pinSlot = SessionCore.pinTargetSlot();
         pinEx = SessionStore.slEx(pinSlot);
         var sec = SessionStore.slRestSec(pinSlot);
-        pinSeconds = MathUtil.iClamp(((sec + 7) / PIN_STEP_SEC) * PIN_STEP_SEC, PIN_MIN_SEC, PIN_MAX_SEC);
+        pinSeconds = clampInt(((sec + 7) / PIN_STEP_SEC) * PIN_STEP_SEC, PIN_MIN_SEC, PIN_MAX_SEC);
         push(PIN);
     }
 
@@ -185,7 +187,7 @@ module UiState {
             case U_HOME_MOVE:
                 var n = Catalog.routineCount();
                 if (n == 0) { return CM_CONSUMED; }
-                home = (home + arg + n) % n;
+                home = (home + arg + n + 2) % (n + 2);
                 return CM_UI;
             case U_GATE_MOVE:
                 gate = (gate + arg + 3) % 3;
@@ -203,8 +205,17 @@ module UiState {
                 openMenu();
                 return m | CM_UI;
             case U_BACK:
+                if (overlay() == SessionEdit.ADD || overlay() == SessionEdit.SWAP) {
+                    Catalog.pruneNames();
+                    TextCache.clear();
+                }
                 pop();
                 return CM_UI;
+            case U_COUNT:
+                push(SessionEdit.COUNT);
+                return CM_UI;
+            case U_ADJUST: return SessionEdit.adjust(arg);
+            case U_COMMIT: return SessionEdit.commit();
             case U_MOVE:
                 return _move(arg);
             case U_SELECT:
@@ -222,7 +233,9 @@ module UiState {
                 }
                 return CM_CONSUMED;
             case U_REORDER:
-                return openReorder() ? CM_UI : CM_CONSUMED;
+                depth = 0;
+                openReorder();
+                return CM_UI;
             case U_PIN:
                 openPin();
                 return CM_UI;
@@ -244,14 +257,20 @@ module UiState {
     function _move(dir as Number) as Number {
         var screen = overlay();
         if (screen == PIN) {
-            var sec = MathUtil.iClamp(pinSeconds + dir * PIN_STEP_SEC, PIN_MIN_SEC, PIN_MAX_SEC);
+            var sec = clampInt(pinSeconds + dir * PIN_STEP_SEC, PIN_MIN_SEC, PIN_MAX_SEC);
             if (sec == pinSeconds) { return CM_CONSUMED; }
             pinSeconds = sec;
         } else {
-            var count = screen == MENU ? menuCount : (screen == REORDER ? slotCount : (screen == SETTINGS ? 3 : 2));
+            var count = screen == MENU ? menuCount : (screen == REORDER ? editRows() : (screen == SETTINGS ? 3 : 2));
+            if (screen == SessionEdit.GROUP) { count = 6; }
+            if (screen == SessionEdit.SWAP || screen == SessionEdit.ADD) { count = SessionEdit.count; }
             _cursors[depth - 1] = (cursor() + dir + count) % count;
         }
         return CM_UI;
+    }
+
+    function editRows() as Number {
+        return slotCount + (SessionCore.target() == NO_IDX ? 1 : 2);
     }
 
     function _select() as Number {
@@ -262,7 +281,7 @@ module UiState {
             return CM_UI | SessionCore.apply(A_SET_SETTING, (SETTING_ANCHOR << 16) | k);
         }
         if (screen == MENU) {
-            var code = menu[k] & 0xFF;
+            var code = menu[k];
             if (code == U_END && SessionStore.seq() == 0) {
                 return Lifecycle.discard();   // 메뉴 「운동 종료」 선택 자체가 확인: 기록 0 → 저장 없이 폐기
             }
@@ -277,9 +296,29 @@ module UiState {
             depth = 0;
             return CM_UI | SessionCore.apply(A_REST_PIN, (pinSlot << 16) | pinSeconds);
         }
-        if (screen == REORDER) {
+        if (screen == SessionEdit.COUNT) {
             depth = 0;
-            return CM_UI | SessionCore.apply(A_MOVE_NEXT, Bytes.u8(slots, k));
+            return CM_UI;
+        }
+        if (screen == SessionEdit.GROUP) {
+            SessionEdit.group = SessionEdit.orderedGroup(k);
+            TaskQueue.push(TaskQueue.EDIT, SessionEdit.LOAD_GROUP);
+            return CM_UI;
+        }
+        if (screen == SessionEdit.SWAP || screen == SessionEdit.ADD) {
+            var job = screen == SessionEdit.SWAP ? SessionEdit.APPLY_SWAP : SessionEdit.APPLY_ADD;
+            TaskQueue.push(TaskQueue.EDIT, job | SessionEdit.choices[k]);
+            return CM_UI;
+        }
+        if (screen == REORDER) {
+            if (k >= slotCount) {
+                if (k == slotCount && SessionCore.target() != NO_IDX) {
+                    TaskQueue.push(TaskQueue.EDIT, SessionEdit.LOAD_SWAP);
+                } else { push(SessionEdit.GROUP); }
+                return CM_UI;
+            }
+            depth = 0;
+            return CM_UI | SessionCore.apply(A_MOVE_NEXT, slots[k]);
         }
         pop();
         return CM_UI | (k == 0 ? Lifecycle.action(A_FINISH_SESSION, 0) : 0);

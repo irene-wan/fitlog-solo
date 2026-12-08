@@ -2,7 +2,7 @@ import Toybox.Lang;
 import Toybox.Test;
 
 module SessionCoreTest {
-    (:test, :suiteC)
+    (:test, :suiteK)
     function dispatcherHomeToWorkout(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -59,7 +59,7 @@ module SessionCoreTest {
         return SessionCore.gatePending && gate == 1 && UiState.gate == 0 && ViewModel.refresh(CM_ALL);
     }
 
-    (:test, :suiteA)
+    (:test, :suiteG)
     function firstSetAndPreparation(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -84,7 +84,7 @@ module SessionCoreTest {
     }
 
     // 0초 → REST_OVERTIME(+여유 진동, 1Hz) → +900초 → REST_OVERTIME_SLEEP(0Hz). 버튼 의미 불변.
-    (:test, :suiteA)
+    (:test, :suiteF)
     function restOvertimeAndSleep(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -127,7 +127,7 @@ module SessionCoreTest {
     }
 
     // REST_PIN: 실제 경과 기준 즉시 차감/초과 재계산 (docs/10 §2-4), 무진동.
-    (:test, :suiteA)
+    (:test, :suiteF)
     function restPinElapsed(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 3);
@@ -159,7 +159,7 @@ module SessionCoreTest {
             && SessionCore.phase() == PH_REST_OVERTIME && SessionCore.overtimeMs() == 721500;
     }
 
-    (:test, :suiteA)
+    (:test, :suiteF)
     function timedEarlyAndCorrection(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.TIMED, 0, 300, 2);
@@ -200,7 +200,7 @@ module SessionCoreTest {
         return SessionCore.phase() == PH_TIMED_DONE && SessionCore.timedRecordSec() == 305;
     }
 
-    (:test, :suiteA)
+    (:test, :suiteG)
     function gatesAndUndoBoost(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 1);
@@ -221,7 +221,7 @@ module SessionCoreTest {
         return SessionCore.gatePending && SessionCore.undoEligible();
     }
 
-    (:test, :suiteA)
+    (:test, :suiteG)
     function reorderPinAndRestOwner(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -244,7 +244,7 @@ module SessionCoreTest {
             && SessionStore.h8(SessionStore.H_SWITCHED) == 1 && SessionStore.slRestSec(1) == 150;
     }
 
-    (:test, :suiteB)
+    (:test, :suiteM)
     function capacityAndInsertion(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -297,7 +297,7 @@ module SessionCoreTest {
             && SessionStore.nSets() == 60 && SessionStore.validate(SessionStore.buf, 0) == SessionStore.V_OK;
     }
 
-    (:test, :suiteA)
+    (:test, :suiteF)
     function timedResumeExcludesDowntime(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.TIMED, 0, 300, 1);
@@ -316,7 +316,7 @@ module SessionCoreTest {
     }
 
     // 이 종목 건너뛰기 + 2원화 설정 메뉴 (중복 0%) + HOLD BACK 미지원 폴백 「다른 종목 선택」.
-    (:test, :suiteA)
+    (:test, :suiteG)
     function endExerciseAndFallbackMenu(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -328,13 +328,13 @@ module SessionCoreTest {
             || UiState.overlay() != UiState.CONFIRM || Persistence.discarding) { return false; }
         UiState.depth = 0;
         UiState.openMenu();
-        if (UiState.menuCount != 4 || UiState.menu[0] != A_INSERT_SET || UiState.menu[1] != A_END_EXERCISE
-            || UiState.menu[2] != UiState.U_END || UiState.menu[3] != UiState.U_REORDER
-            || !ViewModel._menuLabel(UiState.menu[3]).equals("다른 종목 선택")) { return false; }
+        if (UiState.menuCount != 5 || UiState.menu[0] != A_INSERT_SET || UiState.menu[1] != A_END_EXERCISE
+            || UiState.menu[2] != UiState.U_COUNT || UiState.menu[3] != UiState.U_END || UiState.menu[4] != UiState.U_REORDER
+            || !ViewModel._menuLabel(UiState.menu[4]).equals("다른 종목 선택")) { return false; }
         UiState.depth = 0;
         RawHold.enabled = true;   // HOLD BACK 검증 통과 시 폴백 숨김
         UiState.openMenu();
-        if (UiState.menuCount != 3 || UiState.menu[2] != UiState.U_END) { return false; }
+        if (UiState.menuCount != 4 || UiState.menu[3] != UiState.U_END) { return false; }
         UiState.depth = 0;
         RawHold.enabled = false;
         SessionCore.dispatch(A_END_EXERCISE, 0);
@@ -342,8 +342,8 @@ module SessionCoreTest {
             || SessionStore.stStatus(1) != ST_SKIPPED || !SessionStore.hasSflag(SFL_MODIFIED)) { return false; }
         Fixture.doSet();
         UiState.openMenu();   // 휴식: 10초 내 되돌리기 부스팅 → 휴식 시간 변경 → 운동 종료 (후보 없음: 폴백 없음)
-        if (UiState.menuCount != 3 || UiState.menu[0] != A_UNDO_LAST || UiState.menu[1] != UiState.U_PIN
-            || UiState.menu[2] != UiState.U_END) { return false; }
+        if (UiState.menuCount != 5 || UiState.menu[0] != A_UNDO_LAST || UiState.menu[1] != UiState.U_PIN
+            || UiState.menu[2] != UiState.U_COUNT || UiState.menu[3] != UiState.U_END) { return false; }
         UiState.depth = 0;
         Fixture.at(11000);
         UiState.openMenu();
@@ -356,7 +356,7 @@ module SessionCoreTest {
     }
 
     // 여유 진동 5회 (600 ON / 1100 주기), 시간 완료 2회 (500 / 900), 마지막 세트 수동 완료 무진동.
-    (:test, :suiteC)
+    (:test, :suiteK)
     function vibrationAndSilentLastSet(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);
@@ -399,7 +399,7 @@ module SessionCoreTest {
     }
 
     // 화면 1프레임 (Dispatcher 와 같은 경로) → "큰 숫자|추천 줄". 다르면 실제 값을 남긴다.
-    (:suiteC)
+    (:suiteK)
     function _see(logger as Test.Logger, want as String) as Boolean {
         Dispatcher.prepareFrame();
         Dispatcher.frameDrawn();
@@ -414,7 +414,7 @@ module SessionCoreTest {
     // W2E 실기기 버그: SCR_WORK 에서 횟수를 UP/DOWN 하면 「N회 추천」이 같이 따라 바뀌었다.
     // 추천 줄은 세트의 추천(수동 횟수 무시)에 고정되고, 기록 화면 무게 수정(BACK → UP)에서만 Epley 로 다시 계산된다.
     // 누름 미리보기·원복, 미달 감량 힌트, 웜업도 같은 규칙.
-    (:test, :suiteC)
+    (:test, :suiteK)
     function workRepsKeepRecommendation(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 400, 10, 3);

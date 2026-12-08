@@ -2,11 +2,11 @@
 import Toybox.Lang;
 
 module SeedMeta {
-    const SEED_REV = 4;
+    const SEED_REV = 5;
     const SEED_SCHEMA = 2;
-    const EX_COUNT = 21;
+    const EX_COUNT = 54;
     const ROUTINE_COUNT = 6;
     const BODY_KG_X10 = 630;
-    const CAT_BYTES = 422;
+    const CAT_BYTES = 1082;
     const HIST_BYTES = 1120;
 }

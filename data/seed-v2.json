@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "seedRev": 4,
+  "seedRev": 5,
   "source": {
     "from": "data/seed-readable.json",
     "revision": "e3a599bf202b"
@@ -77,6 +77,7 @@
         "restSec": 120
       },
       "swaps": [
+        31,
         19,
         12
       ],
@@ -104,7 +105,11 @@
         "maxReps": 40,
         "restSec": 150
       },
-      "swaps": [],
+      "swaps": [
+        29,
+        30,
+        18
+      ],
       "legacyIds": [
         "b97287e1-c1b1-49bc-a52d-3d24fc763149"
       ],
@@ -130,6 +135,8 @@
         "restSec": 150
       },
       "swaps": [
+        44,
+        45,
         9
       ],
       "legacyIds": [
@@ -157,8 +164,10 @@
         "restSec": 150
       },
       "swaps": [
+        22,
+        23,
         21,
-        13
+        25
       ],
       "legacyIds": [
         "ex-0"
@@ -184,8 +193,9 @@
       },
       "swaps": [
         18,
-        12,
-        19
+        29,
+        32,
+        12
       ],
       "legacyIds": [
         "ex-1"
@@ -213,7 +223,9 @@
       },
       "swaps": [
         14,
-        7
+        33,
+        7,
+        35
       ],
       "legacyIds": [
         "ex-10"
@@ -238,8 +250,10 @@
         "restSec": 150
       },
       "swaps": [
-        6,
-        14
+        34,
+        33,
+        14,
+        6
       ],
       "legacyIds": [
         "ex-11"
@@ -264,6 +278,8 @@
         "restSec": 90
       },
       "swaps": [
+        42,
+        41,
         17
       ],
       "legacyIds": [
@@ -289,6 +305,9 @@
         "restSec": 90
       },
       "swaps": [
+        46,
+        44,
+        45,
         3
       ],
       "legacyIds": [
@@ -313,7 +332,12 @@
         "maxReps": 15,
         "restSec": 90
       },
-      "swaps": [],
+      "swaps": [
+        47,
+        48,
+        49,
+        25
+      ],
       "legacyIds": [
         "ex-14"
       ],
@@ -336,7 +360,12 @@
         "maxReps": 60,
         "restSec": 90
       },
-      "swaps": [],
+      "swaps": [
+        50,
+        54,
+        51,
+        28
+      ],
       "legacyIds": [
         "ex-15"
       ],
@@ -360,6 +389,7 @@
         "restSec": 150
       },
       "swaps": [
+        31,
         19,
         0,
         5
@@ -389,8 +419,10 @@
         "restSec": 90
       },
       "swaps": [
-        4,
-        21
+        27,
+        24,
+        21,
+        23
       ],
       "legacyIds": [
         "ex-3"
@@ -416,6 +448,8 @@
       },
       "swaps": [
         6,
+        33,
+        34,
         7
       ],
       "legacyIds": [
@@ -440,7 +474,12 @@
         "maxReps": 15,
         "restSec": 90
       },
-      "swaps": [],
+      "swaps": [
+        36,
+        20,
+        37,
+        35
+      ],
       "legacyIds": [
         "ex-5"
       ],
@@ -464,6 +503,8 @@
         "restSec": 150
       },
       "swaps": [
+        38,
+        39,
         17
       ],
       "legacyIds": [
@@ -489,8 +530,10 @@
         "restSec": 90
       },
       "swaps": [
+        40,
+        38,
         8,
-        16
+        42
       ],
       "legacyIds": [
         "ex-7"
@@ -515,8 +558,10 @@
         "restSec": 150
       },
       "swaps": [
+        29,
+        30,
         5,
-        12
+        32
       ],
       "legacyIds": [
         "ex-8"
@@ -543,6 +588,7 @@
         "restSec": 150
       },
       "swaps": [
+        31,
         0,
         12
       ],
@@ -568,7 +614,12 @@
         "maxReps": 12,
         "restSec": 150
       },
-      "swaps": [],
+      "swaps": [
+        36,
+        37,
+        33,
+        15
+      ],
       "legacyIds": [
         "ff2f397f-fff7-42f4-91ef-e2025547feff"
       ],
@@ -594,11 +645,935 @@
         "restSec": 150
       },
       "swaps": [
+        24,
         4,
-        13
+        26,
+        25
       ],
       "legacyIds": [
         "solo-bench-press"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 22,
+      "name": "인클라인 덤벨 프레스",
+      "equipment": "dumbbell",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        23,
+        4,
+        24,
+        21
+      ],
+      "legacyIds": [
+        "fitlog-v2:22"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 23,
+      "name": "인클라인 머신 프레스",
+      "equipment": "pin",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        22,
+        4,
+        24,
+        21
+      ],
+      "legacyIds": [
+        "fitlog-v2:23"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 24,
+      "name": "덤벨 벤치프레스",
+      "equipment": "dumbbell",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        21,
+        22,
+        26,
+        25
+      ],
+      "legacyIds": [
+        "fitlog-v2:24"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 25,
+      "name": "딥스",
+      "equipment": "bodyweight",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        21,
+        24,
+        26,
+        4
+      ],
+      "legacyIds": [
+        "fitlog-v2:25"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 26,
+      "name": "푸시업",
+      "equipment": "bodyweight",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        25,
+        24,
+        21,
+        13
+      ],
+      "legacyIds": [
+        "fitlog-v2:26"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 27,
+      "name": "케이블 플라이",
+      "equipment": "pin",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        13,
+        26,
+        24,
+        23
+      ],
+      "legacyIds": [
+        "fitlog-v2:27"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 28,
+      "name": "크런치",
+      "equipment": "bodyweight",
+      "muscle": "코어",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        53,
+        51,
+        52,
+        54
+      ],
+      "legacyIds": [
+        "fitlog-v2:28"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 29,
+      "name": "풀업",
+      "equipment": "bodyweight",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        18,
+        5,
+        30,
+        2
+      ],
+      "legacyIds": [
+        "fitlog-v2:29"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 30,
+      "name": "친업",
+      "equipment": "bodyweight",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        29,
+        18,
+        5,
+        2
+      ],
+      "legacyIds": [
+        "fitlog-v2:30"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 31,
+      "name": "체스트 서포티드 로우",
+      "equipment": "dumbbell",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        0,
+        12,
+        19,
+        32
+      ],
+      "legacyIds": [
+        "fitlog-v2:31"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 32,
+      "name": "스트레이트 암 풀다운",
+      "equipment": "pin",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        5,
+        18,
+        29,
+        12
+      ],
+      "legacyIds": [
+        "fitlog-v2:32"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 33,
+      "name": "백 스쿼트",
+      "equipment": "barbell",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        14,
+        6,
+        7,
+        34
+      ],
+      "legacyIds": [
+        "fitlog-v2:33"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 34,
+      "name": "고블릿 스쿼트",
+      "equipment": "dumbbell",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        33,
+        7,
+        14,
+        6
+      ],
+      "legacyIds": [
+        "fitlog-v2:34"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 35,
+      "name": "레그 익스텐션",
+      "equipment": "pin",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        6,
+        14,
+        33,
+        34
+      ],
+      "legacyIds": [
+        "fitlog-v2:35"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 36,
+      "name": "루마니안 데드리프트",
+      "equipment": "barbell",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        20,
+        15,
+        37,
+        7
+      ],
+      "legacyIds": [
+        "fitlog-v2:36"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 37,
+      "name": "바벨 힙 쓰러스트",
+      "equipment": "barbell",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        36,
+        20,
+        33,
+        7
+      ],
+      "legacyIds": [
+        "fitlog-v2:37"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 38,
+      "name": "덤벨 숄더 프레스",
+      "equipment": "dumbbell",
+      "muscle": "어깨",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        16,
+        39,
+        17
+      ],
+      "legacyIds": [
+        "fitlog-v2:38"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 39,
+      "name": "숄더 프레스 머신",
+      "equipment": "pin",
+      "muscle": "어깨",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        38,
+        16,
+        17
+      ],
+      "legacyIds": [
+        "fitlog-v2:39"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 40,
+      "name": "케이블 레터럴 레이즈",
+      "equipment": "pin",
+      "muscle": "어깨",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        17,
+        41,
+        38,
+        8
+      ],
+      "legacyIds": [
+        "fitlog-v2:40"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 41,
+      "name": "페이스 풀",
+      "equipment": "pin",
+      "muscle": "어깨",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        8,
+        42,
+        40,
+        17
+      ],
+      "legacyIds": [
+        "fitlog-v2:41"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 42,
+      "name": "벤트오버 레이즈",
+      "equipment": "dumbbell",
+      "muscle": "어깨",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 90
+      },
+      "swaps": [
+        8,
+        41,
+        17,
+        40
+      ],
+      "legacyIds": [
+        "fitlog-v2:42"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 43,
+      "name": "버드독",
+      "equipment": "bodyweight",
+      "muscle": "코어",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        51,
+        50,
+        11,
+        54
+      ],
+      "legacyIds": [
+        "fitlog-v2:43"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 44,
+      "name": "덤벨 컬",
+      "equipment": "dumbbell",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        3,
+        9,
+        45,
+        46
+      ],
+      "legacyIds": [
+        "fitlog-v2:44"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 45,
+      "name": "바벨 컬",
+      "equipment": "barbell",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        44,
+        46,
+        9,
+        3
+      ],
+      "legacyIds": [
+        "fitlog-v2:45"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 46,
+      "name": "프리처 컬",
+      "equipment": "pin",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        9,
+        44,
+        45,
+        3
+      ],
+      "legacyIds": [
+        "fitlog-v2:46"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 47,
+      "name": "트라이셉스 푸시다운",
+      "equipment": "pin",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        10,
+        48,
+        49,
+        25
+      ],
+      "legacyIds": [
+        "fitlog-v2:47"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 48,
+      "name": "오버헤드 삼두 익스텐션",
+      "equipment": "pin",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        10,
+        47,
+        49,
+        25
+      ],
+      "legacyIds": [
+        "fitlog-v2:48"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 49,
+      "name": "덤벨 삼두 익스텐션",
+      "equipment": "dumbbell",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        48,
+        47,
+        10,
+        25
+      ],
+      "legacyIds": [
+        "fitlog-v2:49"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 50,
+      "name": "사이드 플랭크",
+      "equipment": "timed",
+      "muscle": "코어",
+      "unit": "sec",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 30,
+        "maxReps": 60,
+        "restSec": 60
+      },
+      "swaps": [
+        11,
+        54,
+        53,
+        51
+      ],
+      "legacyIds": [
+        "fitlog-v2:50"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 51,
+      "name": "데드버그",
+      "equipment": "bodyweight",
+      "muscle": "코어",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        53,
+        52,
+        11,
+        50
+      ],
+      "legacyIds": [
+        "fitlog-v2:51"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 52,
+      "name": "행잉 니 레이즈",
+      "equipment": "bodyweight",
+      "muscle": "코어",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        53,
+        51,
+        54,
+        2
+      ],
+      "legacyIds": [
+        "fitlog-v2:52"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 53,
+      "name": "리버스 크런치",
+      "equipment": "bodyweight",
+      "muscle": "코어",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 60
+      },
+      "swaps": [
+        51,
+        52,
+        54,
+        11
+      ],
+      "legacyIds": [
+        "fitlog-v2:53"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 54,
+      "name": "할로우 홀드",
+      "equipment": "timed",
+      "muscle": "코어",
+      "unit": "sec",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 30,
+        "maxReps": 60,
+        "restSec": 60
+      },
+      "swaps": [
+        11,
+        50,
+        52,
+        53
+      ],
+      "legacyIds": [
+        "fitlog-v2:54"
       ],
       "notes": []
     }

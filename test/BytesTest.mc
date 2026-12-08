@@ -15,16 +15,16 @@ module BytesTest {
     (:test, :suiteA)
     function integerPatterns(logger as Test.Logger) as Boolean {
         var b = [0, 0x7F, 0x80, 0xFF]b;
-        if (Bytes.u32(b, 0) != 0xFF807F00 || Bytes.u16(b, 2) != 0xFF80) { return false; }
+        if (readU32(b, 0) != 0xFF807F00 || readU16(b, 2) != 0xFF80) { return false; }
         var signed = [-32768, -25, 32767];
         for (var i = 0; i < signed.size(); i++) {
-            Bytes.put16(b, 0, signed[i]);
-            if (Bytes.s16(b, 0) != signed[i]) { return false; }
+            writeU16(b, 0, signed[i]);
+            if (readS16(b, 0) != signed[i]) { return false; }
         }
         var patterns = [0x7FFFFFFF, 0x80000000, 0xFFFFFFFF];
         for (var j = 0; j < patterns.size(); j++) {
-            Bytes.put32(b, 0, patterns[j]);
-            if (Bytes.u32(b, 0) != patterns[j]) { return false; }
+            writeU32(b, 0, patterns[j]);
+            if (readU32(b, 0) != patterns[j]) { return false; }
         }
         return Bytes.genNewer(0, 0xFFFFFFFF) && Bytes.genNewer(0x80000000, 0x7FFFFFFF)
             && !Bytes.genNewer(0xFFFFFFFF, 0);

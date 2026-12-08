@@ -17,7 +17,7 @@ module CompactionTest {
         return ViewModel.value.equals("8") && !Persistence.uiDirty && !Persistence.dirty;
     }
 
-    (:test, :suiteC)
+    (:test, :suiteL)
     function opposingDirectionBeforeHoldUp(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 1000, 8, 2);
@@ -66,13 +66,13 @@ module CompactionTest {
         Perf.frameBegin();
         Perf.frameMid();
         Perf.frameEnd();
-        var packed = Bytes.u32(Perf._ring, 5);
+        var packed = readU32(Perf._ring, 5);
         return Perf._n == 1 && (packed & 0xFF) == A_ADJ_REPS
             && ((packed >> 8) & 0xFF) == 1 && ((packed >> 16) & 1) == 1
             && ((packed >> 17) & 0x1FFF) == logic;
     }
 
-    (:test, :suiteB)
+    (:test, :suiteI)
     function planBlocksUnreadableHistory(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -91,7 +91,7 @@ module CompactionTest {
         return SessionCore.phase() == PH_PREP && SessionStore.nSlots() == 2;
     }
 
-    (:test, :suiteB)
+    (:test, :suiteI)
     function unknownRestRemainsAsleep(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -116,7 +116,7 @@ module CompactionTest {
             && ProfileStore.pinRest(Fixture.BAR) == 300 && SessionStore.h32(SessionStore.H_DUE) == 0;
     }
 
-    (:test, :suiteC)
+    (:test, :suiteK)
     function restPinCancelsExpiryPulses(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);

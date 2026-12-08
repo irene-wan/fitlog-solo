@@ -1,5 +1,5 @@
-# Suite A: workout and planning models, codecs for numbers, scheduling, Undo invariants.
+# Suite A: Integer formats and weights.
 project.manifest = manifest.xml
 base.sourcePath = source;source-perf/debug;test
 base.resourcePath = resources
-base.excludeAnnotations = canary;suiteB;suiteC;device
+base.excludeAnnotations = canary;suiteB;suiteC;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device

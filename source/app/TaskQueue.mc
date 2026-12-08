@@ -4,6 +4,7 @@ import Toybox.Lang;
 module TaskQueue {
     const BOOT = 1;
     const PLAN = 2;
+    const EDIT = 3;
     var _job = 0;
     var _arg = 0;
 
@@ -24,6 +25,6 @@ module TaskQueue {
         var job = _job;
         _job = 0;
         if (job == 0) { return 0; }
-        return job == BOOT ? Preloader.bootStep(_arg) : Preloader.planStep(_arg);
+        return job == BOOT ? Preloader.bootStep(_arg) : (job == EDIT ? SessionEdit.step(_arg) : Preloader.planStep(_arg));
     }
 }

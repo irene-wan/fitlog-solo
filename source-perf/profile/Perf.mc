@@ -45,11 +45,11 @@ module Perf {
         }
         var o = _n * REC;
         _ring[o] = kind;
-        Bytes.put32(_ring, o + 1, t);
-        Bytes.put32(_ring, o + 5, a);
-        Bytes.put32(_ring, o + 9, b);
-        Bytes.put32(_ring, o + 13, c);
-        Bytes.put16(_ring, o + 17, d);
+        writeU32(_ring, o + 1, t);
+        writeU32(_ring, o + 5, a);
+        writeU32(_ring, o + 9, b);
+        writeU32(_ring, o + 13, c);
+        writeU16(_ring, o + 17, d);
         _n++;
     }
 
@@ -85,10 +85,10 @@ module Perf {
     function frameEnd() as Void {
         if (_taps != 0) {
             var t = System.getTimer();
-            _push(INPUT, t, _action | (MathUtil.iMin(_taps, 255) << 8) | (_early << 16)
-                    | (MathUtil.iClamp(_logic, 0, 0x1FFF) << 17),
-                t - _inT0, (_lastMem & 0x1FFFF) | (MathUtil.iClamp(_tV - _tU, 0, 0x1FFF) << 17),
-                MathUtil.iClamp(t - _tV, 0, 0xFFFF));
+            _push(INPUT, t, _action | (minInt(_taps, 255) << 8) | (_early << 16)
+                    | (clampInt(_logic, 0, 0x1FFF) << 17),
+                t - _inT0, (_lastMem & 0x1FFFF) | (clampInt(_tV - _tU, 0, 0x1FFF) << 17),
+                clampInt(t - _tV, 0, 0xFFFF));
             _taps = 0;
         }
     }
@@ -106,7 +106,7 @@ module Perf {
 
     function mem(tag as Number) as Void {
         _lastMem = System.getSystemStats().usedMemory;
-        _peak = MathUtil.iMax(_peak, _lastMem);
+        _peak = maxInt(_peak, _lastMem);
         _push(MEMORY, System.getTimer(), tag, _lastMem, _peak, 0);
     }
 
@@ -131,18 +131,18 @@ module Perf {
     function drain() as Void {
         for (var i = 0; i < _n; i++) {
             var o = i * REC;
-            var kind = Bytes.u8(_ring, o);
-            var t = Bytes.u32(_ring, o + 1);
-            var a = Bytes.u32(_ring, o + 5);
-            var b = Bytes.u32(_ring, o + 9);
-            var c = Bytes.u32(_ring, o + 13);
+            var kind = _ring[o];
+            var t = readU32(_ring, o + 1);
+            var a = readU32(_ring, o + 5);
+            var b = readU32(_ring, o + 9);
+            var c = readU32(_ring, o + 13);
             var suffix = t.toString() + "," + a + "," + b;
             switch (kind) {
                 case INPUT:
                     System.println("I," + t + "," + (a & 0xFF) + "," + b + "," + (c & 0x1FFFF) + "," + ((c >> 17) & 0x1FFF)
-                        + "," + Bytes.u16(_ring, o + 17) + "," + ((a >> 8) & 0xFF) + "," + ((a >> 17) & 0x1FFF) + "," + ((a >> 16) & 1));
+                        + "," + readU16(_ring, o + 17) + "," + ((a >> 8) & 0xFF) + "," + ((a >> 17) & 0x1FFF) + "," + ((a >> 16) & 1));
                     break;
-                case SAVE: System.println("S," + suffix + "," + c + "," + Bytes.u16(_ring, o + 17)); break;
+                case SAVE: System.println("S," + suffix + "," + c + "," + readU16(_ring, o + 17)); break;
                 case LOAD: System.println("L," + suffix + "," + c); break;
                 case MEMORY: System.println("M," + suffix + "," + c); break;
                 case WAKE: System.println("W," + suffix); break;

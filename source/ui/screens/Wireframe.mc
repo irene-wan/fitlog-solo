@@ -130,6 +130,10 @@ module Wireframe {
             }
             dc.drawText(156, 167, Graphics.FONT_XTINY, s, C);
         }
+        if (vm.hr.length() != 0) {
+            dc.setColor(Pal.DANGER, T);
+            dc.drawText(60, 167, Graphics.FONT_XTINY, vm.hr, C);
+        }
         // 3점: 원형 베젤(r=104)에 3번째 점이 잘리지 않게 안쪽으로 (중심 x=136+9j, y=186 → 3번째 점 바깥 모서리 (156,188) 반경 ≈ 99 < 104).
         var step = vm.stepDot;
         if (step >= 0) {

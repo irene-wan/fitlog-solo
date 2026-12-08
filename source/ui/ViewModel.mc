@@ -11,6 +11,7 @@ module ViewModel {
     var detail as String = "";
     var footer as String = "";
     var status as String = "";
+    var hr as String = "";
     var rows as Array<String> = new Array<String>[3];
     var rowY as ByteArray = [61, 91, 128]b;
     var list = false;
@@ -87,11 +88,12 @@ module ViewModel {
 
     // 화면 초 단위가 바뀔 때만 다시 그린다 (1Hz 틱 = 문자열 1회 포맷).
     function _second(p as Number) as Number {
+        if (CardioEngine.state != 0) { return CardioEngine.seconds(); }
         if (p == PH_TIMED_RUNNING) {
-            return MathUtil.ceilDiv(MathUtil.iMax(0, SessionCore.tTargetMs - SessionCore.timedElapsedMs()), 1000);
+            return ceilDiv(maxInt(0, SessionCore.tTargetMs - SessionCore.timedElapsedMs()), 1000);
         }
         if (p == PH_REST_RUNNING) {
-            return MathUtil.ceilDiv(SessionCore.restRemainMs(), 1000);
+            return ceilDiv(SessionCore.restRemainMs(), 1000);
         }
         if (p == PH_REST_OVERTIME) {
             return SessionCore.overtimeMs() / 1000;
@@ -108,6 +110,8 @@ module ViewModel {
     function refresh(mask as Number) as Boolean {
         var state = UiState;
         if (!stale(mask)) { return false; }
+        if ((mask & (CM_HR | CM_PHASE)) != 0) { _heart(); }
+        if (mask == CM_HR && CardioEngine.state == 0) { return true; }
         var p = SessionCore.phase();
         var sec = _second(p);
         _shownSec = sec;
@@ -134,14 +138,16 @@ module ViewModel {
             value = Persistence.discarding ? "폐기 중" : "저장 중";
             return true;
         }
-        if (SessionCore.gatePending) {
+        if (CardioEngine.state != 0) {
+            _cardio(sec);
+        } else if (SessionCore.gatePending) {
             title = "이전 운동";
             _list(3, state.gate, 0);
         } else if (state.overlay() != 0) {
             _overlay(state.overlay());
         } else if (p == PH_IDLE) {
             if (Catalog.routineCount() > 0) {
-                _list(Catalog.routineCount(), state.home, 1);
+                _list(Catalog.routineCount() + 2, state.home, 1);
                 detail = TextCache.fit(Catalog.routinePreview(state.home), Graphics.FONT_XTINY, 149, 256 + state.home);
             }
         } else if (p == PH_ALL_DONE || p == PH_FINISHED) {
@@ -152,6 +158,41 @@ module ViewModel {
         return true;
     }
 
+    function _heart() as Void {
+        hr = HrSource.hrAlert ? HrSource.hrBpm.toString() + " bpm" : "";
+    }
+
+    function _cardio(sec as Number) as Void {
+        var c = CardioEngine;
+        title = c.label(c.mode);
+        numeric = true;
+        if (c.state == CardioEngine.SETUP) {
+            footer = "UP/DOWN   START";
+            if (c.mode == 1) { value = time(c.run); subtitle = "목표 시간"; }
+            else if (c.preset == 3 && c.field == 0) { numeric = false; value = "직접 설정"; }
+            else if (c.field == 3) { subtitle = "라운드"; value = c.rounds.toString(); }
+            else if (c.field > 0) {
+                subtitle = c.field == 1 ? "질주 시간" : "회복 시간";
+                value = time(c.field == 1 ? c.run : c.rest);
+            } else {
+                value = time(c.run);
+                subtitle = "질주 / 회복 " + time(c.rest);
+                detail = c.rounds.toString() + " 라운드";
+            }
+        } else {
+            var total = c.elapsedSec();
+            value = time(c.state == CardioEngine.SUMMARY ? total : sec);
+            if (c.state == CardioEngine.SUMMARY) { subtitle = "운동 완료"; footer = "START 홈"; }
+            else {
+                subtitle = c.state == CardioEngine.PAUSED ? "일시정지" :
+                    (c.mode == 1 ? "남은 시간" : (c.recovery ? "회복" : "질주"));
+                detail = c.mode == 1 ? time(total) + " 경과" : c.round.toString() + "/" + c.rounds;
+                if (c.visibleHr() && HrSource.hrBpm > 0) { detail += "  " + HrSource.hrBpm + " bpm"; }
+                footer = c.state == CardioEngine.PAUSED ? "START 계속 / BACK 종료" : "START 일시정지";
+            }
+        }
+    }
+
     // Indexed by Persistence.ERR_*.
     var _errors as Array<String> = ["", "저장소 오류", "저장 공간 부족", "새 버전 데이터", "데이터 불러오기 오류"];
 
@@ -160,7 +201,7 @@ module ViewModel {
         for (var i = 0; i < 3; i++) {
             var j = k + i - 1;
             rows[i] = j < 0 || j >= count ? "" : TextCache.fit(_row(kind, j),
-                i == 1 ? Graphics.FONT_TINY : Graphics.FONT_XTINY, rowY[i] & 0xFF, (kind << 8) | j);
+                i == 1 ? Graphics.FONT_TINY : Graphics.FONT_XTINY, rowY[i], (kind << 8) | j);
         }
         footer = "▲▼   START";
     }
@@ -168,10 +209,15 @@ module ViewModel {
     function _row(kind as Number, i as Number) as String {
         switch (kind) {
             case 0: return i == 0 ? "이어하기" : (i == 1 ? "저장 후 종료" : "폐기");
-            case 1: return Catalog.routineName(i);
-            case 2: return _menuLabel(UiState.menu[i] & 0xFF);
+            case 1: return i < Catalog.routineCount() ? Catalog.routineName(i) : CardioEngine.label(i - Catalog.routineCount());
+            case 2: return _menuLabel(UiState.menu[i]);
+            case 6: return SessionEdit.groups[SessionEdit.orderedGroup(i)];
+            case 7: return Catalog.name(SessionEdit.choices[i]);
             case 3:
-                var s = Bytes.u8(UiState.slots, i);
+                if (i >= UiState.slotCount) {
+                    return i == UiState.slotCount && SessionCore.target() != NO_IDX ? "현재 운동 대체" : "다른 종목 추가";
+                }
+                var s = UiState.slots[i];
                 return (s == UiState.pinned ? "★ " : "") + Catalog.name(SessionStore.slEx(s));
         }
         if (kind == 5) {
@@ -189,6 +235,7 @@ module ViewModel {
             case A_PIN_WARMUP: return "이 웜업 루틴에 고정";
             case A_CANCEL_WARMUP: return "이 웜업 취소";
             case UiState.U_REORDER: return "다른 종목 선택";
+            case UiState.U_COUNT: return "세트 수 변경";
         }
         return "운동 종료";
     }
@@ -217,10 +264,24 @@ module ViewModel {
             color = Pal.REST;
             detail = "앞으로도 계속 적용";
             footer = "+/-15초   START";
+        } else if (TaskQueue._job == TaskQueue.EDIT) {
+            value = "불러오는 중";
+        } else if (screen == SessionEdit.COUNT) {
+            title = "세트 수 변경";
+            value = store.mainCount(store.curSlot()).toString();
+            numeric = true;
+            footer = "+/-1   START";
+        } else if (screen == SessionEdit.GROUP) {
+            title = "운동 부위 선택";
+            _list(6, k, 6);
+        } else if (screen == SessionEdit.SWAP || screen == SessionEdit.ADD) {
+            title = screen == SessionEdit.SWAP ? "현재 운동 대체" : "다른 종목 추가";
+            _list(SessionEdit.count, k, 7);
         } else if (screen == UiState.REORDER) {
             title = "종목 전환";
-            _list(state.slotCount, k, 3);
-            var slot = Bytes.u8(state.slots, k);
+            _list(state.editRows(), k, 3);
+            if (k >= state.slotCount) { return; }
+            var slot = UiState.slots[k];
             var set = store.firstPendingOf(slot);
             var ex = store.slEx(slot);
             var done = 0;
@@ -238,7 +299,7 @@ module ViewModel {
         } else {
             title = "설정";
             _list(state.menuCount, k, 2);
-            var code = UiState.menu[k] & 0xFF;
+            var code = UiState.menu[k];
             if (code == A_UNDO_LAST) {
                 var t = store.setWithSeq(store.seq());
                 if (t != NO_IDX) {
@@ -260,6 +321,10 @@ module ViewModel {
         detail = SessionCore.sumMin.toString() + "분 / " + SessionCore.sumVolKg + " kg";
         color = Pal.GO;
         footer = p == PH_FINISHED ? "START 홈" : "START 저장";
+        if (p == PH_FINISHED && SessionEdit.candidate != null && !Persistence.profileLocked) {
+            detail = "기본 루틴 업데이트";
+            footer = "START / BACK 홈";
+        }
     }
 
     // 큰 값 + 단위 (단위 위치는 글자 수 추정 — 측정 0, Phase 3 실기기에서 보정). 시간(단위 없음)은 x 계산 생략.
@@ -331,8 +396,8 @@ module ViewModel {
         if (key != _wKey) {
             _wKey = key;
             _l2K = -1;
-            var s = b[SessionStore.H_CURSLOT] & 0xFF;
-            var ex0 = b[SessionStore.SLOT_OFF + s * SessionStore.SLOT_REC] & 0xFF;
+            var s = b[SessionStore.H_CURSLOT];
+            var ex0 = b[SessionStore.SLOT_OFF + s * SessionStore.SLOT_REC];
             _wEx = ex0;
             _wTimed = Catalog.isTimed(ex0);
             _wWeighted = Catalog.usesWeight(ex0);
@@ -352,7 +417,7 @@ module ViewModel {
         var d = DualAnchor.derive(t, false);
         var reps = (d >> 16) & 0xFFF;
         var dkg = d & 0xFFFF;
-        var uif = b[SessionStore.H_UIF] & 0xFF;
+        var uif = b[SessionStore.H_UIF];
         title = _title;
         numeric = true;
         var recording = p == PH_IN_SET;
@@ -390,12 +455,12 @@ module ViewModel {
                     badgePill = true;
                 }
             }
-        } else if (p == PH_PREP || rest) {
+        } else if (p == PH_PREP || p == PH_TIMED_PREP || rest) {
             // ① 준비 · ③ 휴식 다크 쌍둥이. 휴식 상단 = 타이머.
             if (p == PH_REST_RUNNING) {
                 header = time(sec);
-                var total = (b[SessionStore.H_REST5] & 0xFF) * 5;
-                arc = sec > 0 ? MathUtil.iMax(1, 360 * sec / MathUtil.iMax(sec, total)) : 0;
+                var total = b[SessionStore.H_REST5] * 5;
+                arc = sec > 0 ? maxInt(1, 360 * sec / maxInt(sec, total)) : 0;
             } else if (rest) {
                 header = p == PH_REST_OVERTIME_SLEEP ? "+15:00+" : "+" + time(sec);
                 arc = 360;
@@ -414,14 +479,10 @@ module ViewModel {
             }
         } else {
             // 시간 운동 4상태
-            if (p == PH_TIMED_PREP) {
-                header = "시간 선택";
-                value = time(reps);
-                badge = _step(ex, (uif & UIF_STEP_MASK) >> UIF_STEP_SHIFT);
-            } else if (p == PH_TIMED_RUNNING) {
+            if (p == PH_TIMED_RUNNING) {
                 header = "진행";
                 value = time(sec);
-                arc = MathUtil.iMax(1, 360 * sec / MathUtil.iMax(1, reps));
+                arc = maxInt(1, 360 * sec / maxInt(1, reps));
                 arcColor = Pal.FOCUS;
             } else {
                 header = p == PH_TIMED_DONE ? "완료" : "일시정지";
@@ -432,7 +493,7 @@ module ViewModel {
             }
             return;
         }
-        line1 = _refLine;
+        if (p != PH_TIMED_PREP) { line1 = _refLine; }
         if (!timed) {
             // 추천은 대상 구조(_wKey) 안에서 중량·전략으로만 바뀐다 → 기록 횟수 UP/DOWN 프레임은 derive·문자열 0회.
             var k = dkg | (DualAnchor.mode << 16);

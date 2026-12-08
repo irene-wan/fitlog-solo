@@ -1,5 +1,5 @@
-# Suite C: input, rendered model and production profile capture.
+# Suite C: Profile and frame coalescing.
 project.manifest = manifest.xml
 base.sourcePath = source;source-perf/profile;test
 base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteB;device
+base.excludeAnnotations = canary;suiteA;suiteB;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device

@@ -44,7 +44,7 @@ module WeightModel {
         var t = _gTbl;
         if (t == null) { return _gMin + i * _gStep; }
         var o = _gOff + (i << 1);
-        return (t[o] & 0xFF) | ((t[o + 1] & 0xFF) << 8);
+        return t[o] | (t[o + 1] << 8);
     }
 
     // Return the outer index (-1 or max+1) when there is no legal weight in that direction.
@@ -57,7 +57,7 @@ module WeightModel {
             while (lo < hi) {
                 var mid = (lo + hi) >> 1;
                 var o = _gOff + (mid << 1);
-                if (((t[o] & 0xFF) | ((t[o + 1] & 0xFF) << 8)) <= last) {
+                if ((t[o] | (t[o + 1] << 8)) <= last) {
                     lo = mid + 1;
                 } else {
                     hi = mid;
@@ -99,9 +99,9 @@ module WeightModel {
         }
         _g(ex);
         if (valKg > planKg) {
-            return MathUtil.iMax(1, _bound(valKg, false) - _bound(planKg, false));
+            return maxInt(1, _bound(valKg, false) - _bound(planKg, false));
         }
-        return -MathUtil.iMax(1, _bound(planKg, true) - _bound(valKg, true));
+        return -maxInt(1, _bound(planKg, true) - _bound(valKg, true));
     }
 
     // 첫 양의 유효 중량 (KG_UNSET 에서 UP).
@@ -174,11 +174,11 @@ module WeightModel {
         if (eq == EQ_BARBELL) {
             if (main <= 450) { kg = 200; } else { reps = 10; }
         } else if (eq == EQ_PLATE_HEAVY) {
-            kg = MathUtil.iMax(100, ((main + 100) / 200) * 100);
+            kg = maxInt(100, ((main + 100) / 200) * 100);
         } else if (eq == EQ_PIN) {
-            kg = MathUtil.iMax(50, kg);
+            kg = maxInt(50, kg);
         } else {
-            kg = MathUtil.iMin(1500, main + 100);
+            kg = minInt(1500, main + 100);
             reps = 10;
         }
         return nearest(ex, kg) | (reps << 16);

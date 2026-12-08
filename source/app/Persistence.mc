@@ -42,7 +42,7 @@ module Persistence {
             var h = new Cryptography.Hash({:algorithm => Cryptography.HASH_SHA256}); // cold-ok
             h.update([0x61, 0x62, 0x63]b);
             var d = h.digest();
-            if (d.size() != 32 || Bytes.u32(d, 0) != 0xBF1678BA || Bytes.u32(d, 4) != 0xEACF018F) {
+            if (d.size() != 32 || readU32(d, 0) != 0xBF1678BA || readU32(d, 4) != 0xEACF018F) {
                 return false;
             }
             _hash = h;
@@ -87,7 +87,7 @@ module Persistence {
         }
         dirty = dirty || session;
         profileDirty = profileDirty || profile;
-        if (session && (SessionStore.buf[SessionStore.H_PIN_SLOT] & 0xFF) != NO_IDX) {
+        if (session && SessionStore.buf[SessionStore.H_PIN_SLOT] != NO_IDX) {
             _pinSaved = false;
         }
         if (urgent || discarding || SessionCore.phase() == PH_FINISHING) {
@@ -195,7 +195,7 @@ module Persistence {
     function step() as Number {
         var before = error;
         var mask = _pass();
-        if (pending() && _passError != ERR_FUTURE) {
+        if (pending() && _passError != ERR_FUTURE && !((_finishStep == 3 || discarding) && FitSink.close != 0)) {
             Scheduler.set(Scheduler.S_FLUSH,
                 (_passError == ERR_IO || _passError == ERR_FULL) ? DEBOUNCE_MS : Scheduler.MIN_DELAY);
         }
@@ -254,6 +254,7 @@ module Persistence {
             return CM_UI;
         }
         if (discarding) {
+            if (FitSink.close != 0) { return 0; }
             // Persist pins before the session closes; a failing profile key does not block the discard.
             if (pin == NO_IDX && profileDirty && _saveProfile()) {
                 return 0;
@@ -319,6 +320,8 @@ module Persistence {
             }
             return 0;
         }
+        if (FitSink.close != 0) { return 0; }
+        SessionEdit.capture();
         if (_saveSession(true)) {
             _finishStep = 0;
             _indexSlot = 0;

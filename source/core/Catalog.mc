@@ -56,21 +56,21 @@ module Catalog {
             return false;
         }
         var sz = cat.size();
-        if (sz < CAT_HDR || (cat[0] & 0xFF) != CAT_SCHEMA) {
+        if (sz < CAT_HDR || cat[0] != CAT_SCHEMA) {
             return false;
         }
-        var n = cat[1] & 0xFF;
+        var n = cat[1];
         if (n > MAX_EX || sz != CAT_HDR + n * CAT_REC) {
             return false;
         }
         for (var d = 0; d < n; d++) {
             var o = CAT_HDR + d * CAT_REC;
-            var ex = cat[o + C_EX] & 0xFF;
-            var fl = cat[o + C_FLAGS] & 0xFF;
+            var ex = cat[o + C_EX];
+            var fl = cat[o + C_FLAGS];
             var eq = fl & F_EQ_MASK;
-            var tb = cat[o + C_TABLE] & 0xFF;
-            if (ex == NO_IDX || (_rev[ex] & 0xFF) != NO_IDX || eq > EQ_PLATE_HEAVY
-                || (cat[o + C_MUSCLE] & 0xFF) > 5 || (eq == EQ_TIMED) != ((fl & F_UNIT_SEC) != 0)
+            var tb = cat[o + C_TABLE];
+            if (ex == NO_IDX || _rev[ex] != NO_IDX || eq > EQ_PLATE_HEAVY
+                || cat[o + C_MUSCLE] > 5 || (eq == EQ_TIMED) != ((fl & F_UNIT_SEC) != 0)
                 || (tb != NO_IDX && tb >= _nTables)) {
                 Bytes.fill(_rev, 0, 255, NO_IDX);
                 return false;
@@ -88,7 +88,7 @@ module Catalog {
         if (sz < 1) {
             return false;
         }
-        var n = wt[0] & 0xFF;
+        var n = wt[0];
         if (n > MAX_TABLES) {
             return false;
         }
@@ -97,13 +97,13 @@ module Catalog {
             if (o >= sz) {
                 return false;
             }
-            var len = wt[o] & 0xFF;
+            var len = wt[o];
             if (len < 1 || len > MAX_TABLE_LEN || o + 1 + len * 2 > sz) {
                 return false;   // 빈 무게표 거부
             }
             var prev = -1;
             for (var i = 0; i < len; i++) {
-                var v = Bytes.u16(wt, o + 1 + i * 2);
+                var v = readU16(wt, o + 1 + i * 2);
                 if (v <= prev || v >= KG_UNSET) {
                     return false;
                 }
@@ -124,10 +124,10 @@ module Catalog {
     function loadRoutines(rt as ByteArray) as Boolean {
         _nRt = 0;
         var sz = rt.size();
-        if (sz < 2 || (rt[0] & 0xFF) != RT_SCHEMA) {
+        if (sz < 2 || rt[0] != RT_SCHEMA) {
             return false;
         }
-        var n = rt[1] & 0xFF;
+        var n = rt[1];
         if (n > MAX_ROUTINES) {
             return false;
         }
@@ -136,7 +136,7 @@ module Catalog {
             if (o + 2 > sz) {
                 return false;
             }
-            var cnt = rt[o + 1] & 0xFF;
+            var cnt = rt[o + 1];
             if (cnt < 1 || cnt > MAX_SLOTS || o + 2 + cnt * RT_ITEM > sz) {
                 return false;
             }
@@ -155,7 +155,7 @@ module Catalog {
         for (var d = 0; d < _n; d++) { _names[d] = null; }
     }
 
-    function setNameGroup(group as Number, names as Array<String>, routine as Number) as Void {
+    function setNameGroup(group as Number, names as Array<String>, routine as Number, active as Boolean) as Void {
         var i = 0;
         var count = routine < 0 ? SessionStore.nSlots() : itemCount(routine);
         for (var d = 0; d < _n && i < names.size(); d++) {
@@ -163,6 +163,7 @@ module Catalog {
             if (muscle(ex) != group) { continue; }
             var label = names[i];
             i++;
+            if (active && SessionEdit.hasChoice(ex)) { _names[d] = label; }
             for (var k = 0; k < count; k++) {
                 if (ex == (routine < 0 ? SessionStore.slEx(k) : itemEx(routine, k))) {
                     _names[d] = label;
@@ -183,39 +184,30 @@ module Catalog {
     }
 
     function exAt(d as Number) as Number {
-        return _cat[CAT_HDR + d * CAT_REC + C_EX] & 0xFF;
+        return _cat[CAT_HDR + d * CAT_REC + C_EX];
     }
 
     function dense(ex as Number) as Number {
         if (ex < 0 || ex >= 255) {
             return NO_IDX;
         }
-        return _rev[ex] & 0xFF;
+        return _rev[ex];
     }
 
     function exists(ex as Number) as Boolean {
-        var d = dense(ex);
-        if (d == NO_IDX) {
-            return false;
-        }
-        return (_cat[CAT_HDR + d * CAT_REC + C_FLAGS] & F_TOMBSTONE) == 0;
+        var o = _o(ex);
+        return o >= 0 && (_cat[o + C_FLAGS] & F_TOMBSTONE) == 0;
     }
 
-    // FR55 함수 호출 1회 ≈ 0.25ms (run3 역산): 핫 질의는 dense 를 인라인해 호출 깊이 1단으로 유지한다.
     function _o(ex as Number) as Number {
-        if (ex < 0 || ex >= 255) {
-            return -1;
-        }
-        var d = _rev[ex] & 0xFF;
-        return (d == NO_IDX) ? -1 : (CAT_HDR + d * CAT_REC);
+        var d = dense(ex);
+        return d == NO_IDX ? -1 : CAT_HDR + d * CAT_REC;
     }
 
     function _flags(ex as Number) as Number {
-        if (ex < 0 || ex >= 255) {
-            return EQ_BODYWEIGHT;
-        }
-        var d = _rev[ex] & 0xFF;
-        return (d == NO_IDX) ? EQ_BODYWEIGHT : (_cat[CAT_HDR + d * CAT_REC + C_FLAGS] & 0xFF);
+        if (ex < 0 || ex >= NO_IDX) { return EQ_BODYWEIGHT; }
+        var d = _rev[ex];
+        return d == NO_IDX ? EQ_BODYWEIGHT : _cat[CAT_HDR + d * CAT_REC + C_FLAGS];
     }
 
     function equip(ex as Number) as Number {
@@ -241,7 +233,7 @@ module Catalog {
         if (o < 0) {
             return 25;
         }
-        var s = _cat[o + C_STEP] & 0xFF;
+        var s = _cat[o + C_STEP];
         return (s != 0) ? s : presetStep(_cat[o + C_FLAGS] & F_EQ_MASK);
     }
 
@@ -250,7 +242,7 @@ module Catalog {
         if (o < 0) {
             return 0;
         }
-        var v = Bytes.u16(_cat, o + C_MINKG);
+        var v = readU16(_cat, o + C_MINKG);
         return (v == KG_UNSET) ? presetMin(_cat[o + C_FLAGS] & F_EQ_MASK) : v;
     }
 
@@ -259,18 +251,18 @@ module Catalog {
         if (o < 0) {
             return 0;
         }
-        var v = Bytes.u16(_cat, o + C_MAXKG);
+        var v = readU16(_cat, o + C_MAXKG);
         return (v == KG_UNSET) ? presetMax(_cat[o + C_FLAGS] & F_EQ_MASK) : v;
     }
 
     function tableId(ex as Number) as Number {
         var o = _o(ex);
-        return (o < 0) ? NO_IDX : (_cat[o + C_TABLE] & 0xFF);
+        return (o < 0) ? NO_IDX : _cat[o + C_TABLE];
     }
 
     function muscle(ex as Number) as Number {
         var o = _o(ex);
-        return (o < 0) ? 0 : (_cat[o + C_MUSCLE] & 0xFF);
+        return (o < 0) ? 0 : _cat[o + C_MUSCLE];
     }
 
     function name(ex as Number) as String {
@@ -288,42 +280,22 @@ module Catalog {
 
     (:testSupport)
     function tblKg(t as Number, i as Number) as Number {
-        return Bytes.u16(_wt, _wtOff[t] + i * 2);
+        return readU16(_wt, _wtOff[t] + i * 2);
     }
 
     // ---- 기구 프리셋 (seedgen.py PRESET_STEP_X10 와 동일, docs/10 §2-1) -----------------
     // 격자 최소 단위 = SCR_WORK 무게 수정 고정 단위 (ARG_MIN_STEP).
+    var _maxWeights as ByteArray = [0xB8, 0x0B, 0xD0, 0x07, 0x58, 0x02, 0xDC, 0x05, 0, 0, 0, 0, 0x88, 0x13]b;
+
     function presetStep(eq as Number) as Number {
-        if (eq == EQ_PIN || eq == EQ_DUMBBELL) {
-            return 10;
-        } else if (eq == EQ_TIMED) {
-            return 0;
-        }
-        return 25;
+        return eq == EQ_PIN || eq == EQ_DUMBBELL ? 10 : (eq == EQ_TIMED ? 0 : 25);
     }
 
-    // 격자 바닥: 바벨 = 빈봉 20kg, 덤벨 = 1kg, 그 외 0.
     function presetMin(eq as Number) as Number {
-        if (eq == EQ_BARBELL) {
-            return 200;
-        }
-        return (eq == EQ_DUMBBELL) ? 10 : 0;
+        return eq == EQ_BARBELL ? 200 : (eq == EQ_DUMBBELL ? 10 : 0);
     }
 
-    function presetMax(eq as Number) as Number {
-        if (eq == EQ_BARBELL) {
-            return 3000;
-        } else if (eq == EQ_PIN) {
-            return 2000;
-        } else if (eq == EQ_DUMBBELL) {
-            return 600;
-        } else if (eq == EQ_ASSISTED) {
-            return 1500;
-        } else if (eq == EQ_PLATE_HEAVY) {
-            return 5000;
-        }
-        return 0;
-    }
+    function presetMax(eq as Number) as Number { return readU16(_maxWeights, eq * 2); }
 
     // 준비·휴식 BACK 3단 순환표 (stepIdx 0,1,2). kg×10, 시간은 초. 무게표 종목은 1→2→3칸 (WeightModel.step).
     //   barbell/assisted ±5→10→2.5 · pin ±5→10→1 · dumbbell ±1→2→5 · timed 5→10→1초 · plate_heavy ±10→5→2.5
@@ -346,7 +318,7 @@ module Catalog {
     }
 
     function routineId(r as Number) as Number {
-        return _rt[_rtOff[r]] & 0xFF;
+        return _rt[_rtOff[r]];
     }
 
     function routineIndexOf(rid as Number) as Number {
@@ -359,7 +331,37 @@ module Catalog {
     }
 
     function itemCount(r as Number) as Number {
-        return _rt[_rtOff[r] + 1] & 0xFF;
+        var o = ProfileStore.routineOffset(routineId(r));
+        return o < 0 ? _rt[_rtOff[r] + 1] : ProfileStore.buf[o + 1];
+    }
+
+    function findItem(r as Number, ex as Number) as Number {
+        var o = _io(r, 0);
+        var end = o + _rt[o - 1] * RT_ITEM;
+        for (; o < end; o += RT_ITEM) {
+            if (_rt[o] == ex) { return o; }
+        }
+        return -1;
+    }
+
+    function totalMain(r as Number) as Number {
+        var total = 0;
+        var o = ProfileStore.routineOffset(routineId(r));
+        var n = itemCount(r);
+        for (var i = 0; i < n; i++) {
+            total += o < 0 ? readU8(_rt, _io(r, i) + 1) : ProfileStore.buf[o + 3 + i * 3];
+        }
+        return total;
+    }
+
+    function swapAt(ex as Number, i as Number) as Number {
+        return readU8(_cat, _o(ex) + 16 + i);
+    }
+
+    function pruneNames() as Void {
+        for (var d = 0; d < _n; d++) {
+            if (_names[d] != null && SessionStore.slotOf(exAt(d)) < 0) { _names[d] = null; }
+        }
     }
 
     function _io(r as Number, k as Number) as Number {
@@ -367,13 +369,17 @@ module Catalog {
     }
 
     function itemEx(r as Number, k as Number) as Number {
-        return _rt[_io(r, k)] & 0xFF;
+        var o = ProfileStore.routineOffset(routineId(r));
+        return o < 0 ? readU8(_rt, _io(r, k)) : ProfileStore.buf[o + 2 + k * 3];
     }
 
     function routineName(r as Number) as String { return _routineText(_rtNames, r, "?"); }
 
     // 홈 1줄 미리보기 (seedgen 생성: "인클라인 벤치프레스 · 랫풀다운 외 4").
-    function routinePreview(r as Number) as String { return _routineText(_rtPreview, r, ""); }
+    function routinePreview(r as Number) as String {
+        return r >= 0 && r < _nRt && ProfileStore.routineOffset(routineId(r)) >= 0
+            ? "업데이트한 루틴" : _routineText(_rtPreview, r, "");
+    }
 
     function _routineText(labels as Array<String>, r as Number, fallback as String) as String {
         return r < 0 || r >= labels.size() ? fallback : labels[r];

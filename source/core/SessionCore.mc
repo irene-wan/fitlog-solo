@@ -45,7 +45,7 @@ module SessionCore {
     // ---- 질의 --------------------------------------------------------------------------
     // 핫 질의는 SessionStore.buf 를 직접 읽는다 (FR55 호출 1회 ≈ 0.25ms, 접근자 3단 체인 제거).
     function phase() as Number {
-        var p = SessionStore.buf[SessionStore.H_PHASE] & 0xFF;
+        var p = SessionStore.buf[SessionStore.H_PHASE];
         return p == PH_IDLE && finishedView ? PH_FINISHED : p;
     }
 
@@ -56,9 +56,9 @@ module SessionCore {
     // 현재 draft 대상 세트 (PREP/IN_SET/TIMED_* = 현재, REST_* = 다음). 없으면 NO_IDX.
     function target() as Number {
         var b = SessionStore.buf;
-        var p = b[SessionStore.H_PHASE] & 0xFF;
+        var p = b[SessionStore.H_PHASE];
         if (p >= PH_PREP && p <= PH_REST_OVERTIME_SLEEP) {
-            return b[SessionStore.H_CURSET] & 0xFF;
+            return b[SessionStore.H_CURSET];
         }
         return NO_IDX;
     }
@@ -69,7 +69,7 @@ module SessionCore {
             return NO_IDX;
         }
         var b = SessionStore.buf;
-        return b[SessionStore.SLOT_OFF + (b[SessionStore.H_CURSLOT] & 0xFF) * SessionStore.SLOT_REC] & 0xFF;
+        return b[SessionStore.SLOT_OFF + b[SessionStore.H_CURSLOT] * SessionStore.SLOT_REC];
     }
 
     function targetIsTimed() as Boolean {
@@ -104,7 +104,7 @@ module SessionCore {
     }
 
     function timedRecordSec() as Number {
-        return MathUtil.iClamp(timedElapsedMs() / 1000 + Bytes.s16(SessionStore.buf, SessionStore.H_TCORR), 0, SEC_MAX);
+        return clampInt(timedElapsedMs() / 1000 + readS16(SessionStore.buf, SessionStore.H_TCORR), 0, SEC_MAX);
     }
 
     function undoEligible() as Boolean {
@@ -167,7 +167,7 @@ module SessionCore {
     // REST_RUNNING 0초 → OVERTIME(+여유 진동 5회) → +900초 → SLEEP(0Hz). 늦게 깨어 이미 900초를 넘었으면 바로 SLEEP(무진동).
     function normalize() as Number {
         var b = SessionStore.buf;
-        var p = b[SessionStore.H_PHASE] & 0xFF;
+        var p = b[SessionStore.H_PHASE];
         if (p < PH_TIMED_RUNNING || p > PH_REST_OVERTIME) {
             return 0;   // 준비·기록·휴식 SLEEP 등: 시간 만료 없음 (핫패스 조기 반환)
         }
@@ -269,6 +269,7 @@ module SessionCore {
             case A_GO_HOME:
                 if (p == PH_FINISHED) {
                     finishedView = false;
+                    SessionEdit.candidate = null;
                     return CM_PHASE | CM_USER;
                 } else {
                     return CM_CONSUMED;
@@ -295,9 +296,9 @@ module SessionCore {
     // ---- draft 조절 --------------------------------------------------------------------
     function _adjReps(p as Number, n as Number) as Number {
         if (p == PH_TIMED_PAUSED || p == PH_TIMED_DONE) {
-            var corr = Bytes.s16(SessionStore.buf, SessionStore.H_TCORR);
+            var corr = readS16(SessionStore.buf, SessionStore.H_TCORR);
             var base = timedElapsedMs() / 1000;
-            var rec = MathUtil.iClamp(base + corr + n, 0, SEC_MAX);
+            var rec = clampInt(base + corr + n, 0, SEC_MAX);
             var nc = rec - base;
             if (nc == corr) {
                 return CM_CONSUMED;
@@ -309,12 +310,12 @@ module SessionCore {
             return CM_CONSUMED;
         }
         var b = SessionStore.buf;
-        var t = b[SessionStore.H_CURSET] & 0xFF;
+        var t = b[SessionStore.H_CURSET];
         if (t == NO_IDX) {
             return CM_CONSUMED;
         }
         var o = SessionStore.SET_OFF + t * SessionStore.SET_REC;
-        var timed = Catalog.isTimed(b[SessionStore.SLOT_OFF + (b[SessionStore.H_CURSLOT] & 0xFF) * SessionStore.SLOT_REC] & 0xFF);
+        var timed = Catalog.isTimed(b[SessionStore.SLOT_OFF + b[SessionStore.H_CURSLOT] * SessionStore.SLOT_REC]);
         var cur = (DualAnchor.derive(t, false) >> 16) & 0xFFF;
         var v = cur + n;
         var lo = timed ? SEC_MIN : 0;
@@ -325,7 +326,7 @@ module SessionCore {
         }
         b[o + SessionStore.SE_VREPS] = v & 0xFF;
         b[o + SessionStore.SE_VREPS + 1] = (v >> 8) & 0xFF;
-        b[o + SessionStore.SE_FLAGS] = (b[o + SessionStore.SE_FLAGS] & 0xFF) | SF_MANUAL_REPS;
+        b[o + SessionStore.SE_FLAGS] = b[o + SessionStore.SE_FLAGS] | SF_MANUAL_REPS;
         return CM_DRAFT | CM_PERSIST | CM_USER;
     }
 
@@ -336,12 +337,12 @@ module SessionCore {
             return CM_CONSUMED;
         }
         var b = SessionStore.buf;
-        var t = b[SessionStore.H_CURSET] & 0xFF;
+        var t = b[SessionStore.H_CURSET];
         if (t == NO_IDX) {
             return CM_CONSUMED;
         }
         var o = SessionStore.SET_OFF + t * SessionStore.SET_REC;
-        var ex = b[SessionStore.SLOT_OFF + (b[SessionStore.H_CURSLOT] & 0xFF) * SessionStore.SLOT_REC] & 0xFF;
+        var ex = b[SessionStore.SLOT_OFF + b[SessionStore.H_CURSLOT] * SessionStore.SLOT_REC];
         var a = (arg < 0) ? -arg : arg;
         // 맨몸·시간 종목은 WeightModel.step 이 cur 를 그대로 돌려준다 → CM_CONSUMED.
         var cur = DualAnchor.derive(t, false) & 0xFFFF;
@@ -351,7 +352,7 @@ module SessionCore {
         }
         b[o + SessionStore.SE_VKG] = v & 0xFF;
         b[o + SessionStore.SE_VKG + 1] = (v >> 8) & 0xFF;
-        b[o + SessionStore.SE_FLAGS] = (b[o + SessionStore.SE_FLAGS] & 0xFF) | SF_MANUAL_KG;
+        b[o + SessionStore.SE_FLAGS] = b[o + SessionStore.SE_FLAGS] | SF_MANUAL_KG;
         return CM_DRAFT | CM_PERSIST | CM_USER;
     }
 
@@ -377,14 +378,14 @@ module SessionCore {
     // 대상 i 로 커서 이동 + 준비 화면(PREP / TIMED_PREP). i == NO_IDX 면 ALL_DONE.
     function _toPrep(i as Number) as Void {
         var store = SessionStore;
-        store.p8(SessionStore.H_CURSET, i);
+        store.selectSet(i);
         _clearTime();
         if (i == NO_IDX) {
+            if (store.curSlot() == NO_IDX) { store.p8(SessionStore.H_CURSLOT, 0); }
             store.setPhase(PH_ALL_DONE);
             _captureSummary();
             return;
         }
-        store.p8(SessionStore.H_CURSLOT, store.stSlot(i));
         store.setPhase(_isTimedSet(i) ? PH_TIMED_PREP : PH_PREP);
     }
 
@@ -436,8 +437,7 @@ module SessionCore {
             _toPrep(nx);
         } else {
             _clearTime();
-            store.p8(SessionStore.H_CURSET, nx);
-            store.p8(SessionStore.H_CURSLOT, store.stSlot(nx));
+            store.selectSet(nx);
             _startRest(_restSecFor(i));
         }
         _emit(EV_SET_DONE);
@@ -490,8 +490,7 @@ module SessionCore {
         store.stSetSeq(j, 0);
         store.p8(SessionStore.H_SEQ, q - 1);
         store.recomputeLastDone(s);
-        store.p8(SessionStore.H_CURSET, j);
-        store.p8(SessionStore.H_CURSLOT, s);
+        store.selectSet(j);
         store.p8(SessionStore.H_RESTOWNER, NO_IDX);
         store.setSflag(SFL_UNDO, false);
         hasCompletedAt = false;
@@ -544,9 +543,8 @@ module SessionCore {
         }
         store.moveBefore(slot, cs);
         store.p8(SessionStore.H_SWITCHED, (cs != NO_IDX && store.slotHasPending(cs)) ? cs : NO_IDX);
-        store.p8(SessionStore.H_CURSLOT, slot);
-        store.p8(SessionStore.H_CURSET, i);
-        store.setSflag(SFL_MODIFIED, true);
+        store.selectSet(i);
+        store.setSflag(SFL_MODIFIED | SFL_ROUTINE_EDIT, true);
         if (!isRest(p)) {
             _toPrep(i);
         }
@@ -563,7 +561,9 @@ module SessionCore {
         var f = store.slFirst(s);
         var e = f + store.slN(s);
         _skipPending(f, e);
-        store.setSflag(SFL_MODIFIED, true);
+        var flags = store._so(s) + SessionStore.SR_FLAGS;
+        store.p8(flags, store.h8(flags) | SLF_EXCLUDED);
+        store.setSflag(SFL_MODIFIED | SFL_ROUTINE_EDIT, true);
         _toPrep(store.nextTarget());
         return CM_ORDER | CM_CURSOR | CM_DRAFT | CM_PHASE | CM_TIMERS | CM_PERSIST | CM_USER;
     }
@@ -645,6 +645,7 @@ module SessionCore {
     // ---- 세션 시작 · 종료 · 폐기 ------------------------------------------------------
     function beginPrep(routineIdx as Number, uid as Number) as Number {
         finishedView = false;
+        SessionEdit.candidate = null;
         gatePending = false;
         hasCompletedAt = false;
         SessionStore.beginSession(Catalog.routineId(routineIdx), SeedMeta.SEED_REV, uid, nowEp);
@@ -738,6 +739,7 @@ module SessionCore {
     function discard() as Number {
         SessionStore.initEmpty();
         finishedView = false;
+        SessionEdit.candidate = null;
         gatePending = false;
         hasCompletedAt = false;
         _emit(EV_LEAVE);
@@ -747,6 +749,7 @@ module SessionCore {
     // ---- 재개 (부팅 시 1회, 채택된 버퍼 기준) -----------------------------------------
     function restore() as Number {
         finishedView = false;
+        SessionEdit.candidate = null;
         gatePending = false;
         hasCompletedAt = false;
         restUnknown = false;
@@ -777,7 +780,7 @@ module SessionCore {
         if (isRest(p)) {
             // 꺼진 동안 지난 deadline 은 진동 없이 OVERTIME/SLEEP 로 복원. RTC 무효면 SLEEP.
             var epoch = store.h32(SessionStore.H_DUE);
-            var rem = MathUtil.iClamp(epoch - nowEp, -100000, 1276) * 1000
+            var rem = clampInt(epoch - nowEp, -100000, 1276) * 1000
                 + store.h16(SessionStore.H_DUESUB) - nowSubMs;
             restUnknown = nowEp < RTC_MIN_EPOCH || epoch < RTC_MIN_EPOCH;
             dueMs = nowMs + (restUnknown ? -OVERTIME_SLEEP_MS : rem);
@@ -812,7 +815,7 @@ module SessionCore {
         if (isRest(p)) {
             _writeDue();
         } else if (p == PH_TIMED_RUNNING) {
-            var el = MathUtil.iClamp(timedElapsedMs(), 0, tTargetMs);
+            var el = clampInt(timedElapsedMs(), 0, tTargetMs);
             SessionStore.p32(SessionStore.H_TEL, el);
             SessionStore.p32(SessionStore.H_TREM, tTargetMs - el);
         }

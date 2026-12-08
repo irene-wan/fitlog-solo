@@ -1,5 +1,5 @@
-# Suite B: persistence, migration, history, cold planning failures and capacity.
+# Suite B: Session and profile images.
 project.manifest = manifest.xml
 base.sourcePath = source;source-perf/debug;test
 base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteC;device
+base.excludeAnnotations = canary;suiteA;suiteC;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device

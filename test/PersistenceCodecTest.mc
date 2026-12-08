@@ -2,8 +2,8 @@ import Toybox.Lang;
 import Toybox.Test;
 
 module PersistenceCodecTest {
-    (:test, :suiteB)
     // schema 2 (해시 훅 없음): 1,232B CRC-16 폴백 레코드.
+    (:test, :suiteB)
     function sessionValidation(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionStore.hasher = null;
@@ -24,16 +24,16 @@ module PersistenceCodecTest {
         b[950] = 0xFF;
         // SetPrevReps 범위 (횟수 ≤ 99, 없음 = 0xFFFF) · 구 schema 1 (992B) 거절
         var c = Bytes.clone(b);
-        Bytes.put16(c, SessionStore.PREVREPS_OFF + 2, 100);
-        Bytes.put16(c, SessionStore.H_CRC, SessionStore.crcOf(c));
+        writeU16(c, SessionStore.PREVREPS_OFF + 2, 100);
+        writeU16(c, SessionStore.H_CRC, SessionStore.crcOf(c));
         if (SessionStore.validate(c, 1) != SessionStore.V_BOUNDS) { return false; }
-        Bytes.put16(c, SessionStore.PREVREPS_OFF + 2, 99);
-        Bytes.put16(c, SessionStore.H_CRC, SessionStore.crcOf(c));
+        writeU16(c, SessionStore.PREVREPS_OFF + 2, 99);
+        writeU16(c, SessionStore.H_CRC, SessionStore.crcOf(c));
         if (SessionStore.validate(c, 1) != SessionStore.V_OK || SessionStore.validate(new [992]b, 1) != SessionStore.V_LEN) {
             return false;
         }
         b[SessionStore.H_CURSET] = 255;
-        Bytes.put16(b, SessionStore.H_CRC, SessionStore.crcOf(b));
+        writeU16(b, SessionStore.H_CRC, SessionStore.crcOf(b));
         return SessionStore.validate(b, 1) == SessionStore.V_BOUNDS;
     }
 
@@ -63,8 +63,8 @@ module PersistenceCodecTest {
     function _legacyImage() as ByteArray {
         var b = SessionStore.buf.slice(0, SessionStore.LEN_CRC);
         b[SessionStore.H_SCHEMA] = SessionStore.SCHEMA_CRC;
-        Bytes.put16(b, SessionStore.H_LEN, SessionStore.LEN_CRC);
-        Bytes.put16(b, SessionStore.H_CRC, SessionStore.crcOf(b));
+        writeU16(b, SessionStore.H_LEN, SessionStore.LEN_CRC);
+        writeU16(b, SessionStore.H_CRC, SessionStore.crcOf(b));
         return b;
     }
 
@@ -147,16 +147,16 @@ module PersistenceCodecTest {
         var l2 = HistoryCodec.upsert(null, 0, Fixture.EPOCH) as ByteArray;
         if (!HistoryCodec.l2Valid(l2) || l2.size() != 2 + 15 + 4 * 7) { return false; }
         for (var j = 0; j < pattern.size(); j++) {
-            if (Bytes.u16(l2, HistoryCodec.l2SetOff(2, j) + 2) != pattern[j]) { return false; }
+            if (readU16(l2, HistoryCodec.l2SetOff(2, j) + 2) != pattern[j]) { return false; }
         }
         var l1 = HistoryCodec.l1Empty(SeedMeta.SEED_REV);
         HistoryCodec.l1Update(l1, Fixture.TIMED, l2);
         return l1.size() == 4 + Catalog.count() * 9 && HistoryCodec.l1Valid(l1)
-            && Bytes.u16(l1, HistoryCodec.l1Find(l1, Fixture.TIMED) + HistoryCodec.E_TOPREPS) == 300
+            && readU16(l1, HistoryCodec.l1Find(l1, Fixture.TIMED) + HistoryCodec.E_TOPREPS) == 300
             && Fixture.equal(l2, HistoryCodec.upsert(l2, 0, Fixture.EPOCH) as ByteArray);
     }
 
-    (:test, :suiteB)
+    (:test, :suiteJ)
     function finishPowerLossBoundaries(logger as Test.Logger) as Boolean {
         for (var cut = 0; cut <= 7; cut++) {
             Fixture.reset();
@@ -190,7 +190,7 @@ module PersistenceCodecTest {
         return true;
     }
 
-    (:test, :suiteB)
+    (:test, :suiteJ)
     function pinIntentAndProfileRecovery(logger as Test.Logger) as Boolean {
         for (var cut = 0; cut < 4; cut++) {
             Fixture.reset();
@@ -248,15 +248,15 @@ module PersistenceCodecTest {
             || ProfileStore.bodyX10() != SeedMeta.BODY_KG_X10) { return false; }
         var raw = Bytes.clone(Preloader.read(5) as ByteArray);
         raw[ProfileStore.P_WARM + 4] = raw[ProfileStore.P_WARM];   // 중복 exId
-        Bytes.put16(raw, ProfileStore.P_CRC, ProfileStore.crcOf(raw));
+        writeU16(raw, ProfileStore.P_CRC, ProfileStore.crcOf(raw));
         if (ProfileStore.validate(raw, 1) != SessionStore.V_BOUNDS) { return false; }
         raw = Bytes.clone(Preloader.read(5) as ByteArray);
         raw[ProfileStore.P_WARM + 3] = 0;   // reps 0
-        Bytes.put16(raw, ProfileStore.P_CRC, ProfileStore.crcOf(raw));
+        writeU16(raw, ProfileStore.P_CRC, ProfileStore.crcOf(raw));
         return ProfileStore.validate(raw, 1) == SessionStore.V_BOUNDS && ProfileStore.validate(new [152]b, 1) == SessionStore.V_LEN;
     }
 
-    (:test, :suiteB)
+    (:test, :suiteJ)
     function thirtyCheckpointRestarts(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -289,7 +289,7 @@ module PersistenceCodecTest {
         return true;
     }
 
-    (:test, :suiteB)
+    (:test, :suiteJ)
     function debounceAndRetry(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -313,7 +313,7 @@ module PersistenceCodecTest {
     }
 
     // 종료 요청을 Dispatcher 경로로 넣고 실제 S_FLUSH 예약만으로 커밋을 진행한다.
-    (:suiteB)
+    (:suiteJ)
     function _end(code as Number) as Void {
         var p = SessionCore.phase();
         Dispatcher._effects(p, Lifecycle.action(code, 0));
@@ -321,7 +321,7 @@ module PersistenceCodecTest {
     }
 
     // W1만 완료 + 웜업 고정 후 종료: 기존 L1·L2 바이트 불변, 세션 EMPTY, 고정 유지.
-    (:test, :suiteB)
+    (:test, :suiteJ)
     function warmupOnlyFinishKeepsHistory(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -342,7 +342,7 @@ module PersistenceCodecTest {
     }
 
     // 휴식 고정 대기 중 종료: 미래 프로필(0) · 프로필 쓰기 실패 + 저장 종료(1) / 폐기(2).
-    (:test, :suiteB)
+    (:test, :suiteJ)
     function finishSurvivesProfileFaults(logger as Test.Logger) as Boolean {
         for (var m = 0; m < 3; m++) {
             Fixture.reset();

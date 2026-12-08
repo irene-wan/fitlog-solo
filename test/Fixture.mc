@@ -24,15 +24,19 @@ module Fixture {
             cat[o + Catalog.C_FLAGS] = fl[i];
             cat[o + Catalog.C_STEP] = (i == 1) ? 15 : 0;
             cat[o + Catalog.C_TABLE] = i == 8 ? 0 : NO_IDX;
-            Bytes.put16(cat, o + Catalog.C_MINKG, KG_UNSET);
-            Bytes.put16(cat, o + Catalog.C_MAXKG, KG_UNSET);
+            writeU16(cat, o + Catalog.C_MINKG, KG_UNSET);
+            writeU16(cat, o + Catalog.C_MAXKG, KG_UNSET);
+            writeU16(cat, o + 10, i == 4 ? 30 : 8);
+            writeU16(cat, o + 12, i == 4 ? 60 : 12);
+            cat[o + 14] = 30;
+            for (var j = 16; j < 20; j++) { cat[o + j] = NO_IDX; }
         }
         var tv = [45, 90, 140, 180, 230, 270, 320, 360, 410, 450, 500, 540, 590, 640, 680, 730, 770, 820, 860, 910];
         var wt = new [2 + tv.size() * 2]b;
         wt[0] = 1;
         wt[1] = tv.size();
         for (var i = 0; i < tv.size(); i++) {
-            Bytes.put16(wt, 2 + i * 2, tv[i]);
+            writeU16(wt, 2 + i * 2, tv[i]);
         }
         var rt = [1, 1, 0, 2, BAR, 2, 8, 0, 12, 0, 30, 0x84, 3, TIMED, 1, 60, 0, 60, 0, 30, 0, 0]b;
         return Catalog.load(cat, wt) && Catalog.loadRoutines(rt);
@@ -42,6 +46,14 @@ module Fixture {
         catalog();
         Clocks.useFake(0, EPOCH);
         Clocks.sync();
+        FitSink.fake = null;
+        FitSink.end(false);
+        HrSource.wanted = false;
+        HrSource.sync();
+        HrSource.hrAlert = false;
+        HrSource.hrBpm = 0;
+        CardioEngine.state = 0;
+        SessionEdit.candidate = null;
         Scheduler.reset();
         Scheduler.onTestSlot = null;
         SessionStore.p32(SessionStore.H_GEN, 0);

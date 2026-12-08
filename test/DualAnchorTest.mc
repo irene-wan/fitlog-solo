@@ -6,7 +6,7 @@ module DualAnchorTest {
     // manual kg/reps (-1 means unset), next kind, expected kg, reps by strategy, dual hint.
     // v2.4: 수동 중량 변경 = Epley(1~18회, DUAL·CONSERVATIVE). 행 11 = 오늘 미달 앵커 70×4→65 = 7회,
     // 행 21 = 보조 중량 이상치 → 계획 앵커 (체중 63 − 40 = 23)×10 → (63 − 42.5 = 20.5) = 15회.
-    (:test, :suiteB)
+    (:test, :suiteH)
     function decisionTable(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var rows = [
@@ -119,7 +119,7 @@ module DualAnchorTest {
     }
 
     // W1 현실 처방 · 본세트 격리 · 웜업 휴식 60초 고정 · PIN_WARMUP · L1/L2 제외.
-    (:test, :suiteB)
+    (:test, :suiteI)
     function warmupAndHistoryIsolation(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);
@@ -142,7 +142,7 @@ module DualAnchorTest {
         var l1 = HistoryCodec.l1Empty(SeedMeta.SEED_REV);
         HistoryCodec.l1Update(l1, Fixture.BAR, l2);
         var o = HistoryCodec.l1Find(l1, Fixture.BAR);
-        return l2.size() == 2 + 15 + 2 * 7 && Bytes.u16(l1, o + HistoryCodec.E_TOPKG) == 900
+        return l2.size() == 2 + 15 + 2 * 7 && readU16(l1, o + HistoryCodec.E_TOPKG) == 900
             && l1[o + HistoryCodec.E_NMAIN] == 1 && SessionStore.slLastDone(0) == 1;
     }
 
@@ -150,7 +150,7 @@ module DualAnchorTest {
     // 감사 P0/P1 (docs/11): 직전 90×10 · 100×8 혼합 중량 → 1세트 92.5kg = 같은 세트 90×10 기준 9회
     // (슬롯 마지막 100kg 혼용 시 13회). 1세트 90×10 완료 후 2세트 자동 100kg 을 90kg 으로 내리면
     // 오늘 실측 90kg 과 같아도 조정 전 자동 중량과 달라 Epley: 100×8 → 12회 (기존 8회).
-    (:test, :suiteB)
+    (:test, :suiteI)
     function warmupPinAndCancel(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);
@@ -168,7 +168,7 @@ module DualAnchorTest {
         Fixture.ready();
         if (SessionCore.phase() != PH_PREP || SessionStore.curSet() != 0 || !SessionCore.targetIsWarmup()) { return false; }
         UiState.openMenu();
-        if (UiState.menu[0] != A_PIN_WARMUP || UiState.menu[1] != A_CANCEL_WARMUP || UiState.menu[2] != UiState.U_END) {
+        if (UiState.menu[0] != A_PIN_WARMUP || UiState.menu[1] != A_CANCEL_WARMUP || UiState.menu[2] != UiState.U_COUNT || UiState.menu[3] != UiState.U_END) {
             return false;
         }
         UiState.depth = 0;

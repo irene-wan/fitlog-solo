@@ -6,11 +6,16 @@ module Lifecycle {
             case A_START_SESSION:
                 if (!Preloader.available || Persistence.sessionLocked || SessionCore.phase() != PH_IDLE
                     || SessionStore.h8(SessionStore.H_PIN_SLOT) != NO_IDX
-                    || arg < 0 || arg >= Catalog.routineCount()) {
+                    || arg < 0 || arg >= Catalog.routineCount() + 2) {
                     return CM_CONSUMED;
                 }
-                var uid = MathUtil.iMax(3, MathUtil.iMax(Clocks.ep(),
-                    MathUtil.iMax(SessionStore.h32(SessionStore.H_UID), ProfileStore.lastUid()) + 1));
+                if (arg >= Catalog.routineCount()) {
+                    Preloader.clearNames();
+                    ViewModel.clearNames();
+                    return CardioEngine.open(arg - Catalog.routineCount());
+                }
+                var uid = maxInt(3, maxInt(Clocks.ep(),
+                    maxInt(SessionStore.h32(SessionStore.H_UID), ProfileStore.lastUid()) + 1));
                 var m = SessionCore.beginPrep(arg, uid);
                 if (!Preloader.startPlan(arg)) {
                     SessionStore.initEmpty();

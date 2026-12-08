@@ -39,7 +39,7 @@ module HistoryCodec {
 
 module SessionStore {
     function slBadge(s as Number) as Number {
-        return Bytes.s16(buf, _so(s) + SR_BADGE);
+        return readS16(buf, _so(s) + SR_BADGE);
     }
 
     // 슬롯 내 본세트 번호(1부터).

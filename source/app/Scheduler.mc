@@ -10,7 +10,8 @@ module Scheduler {
     const S_VIBE = 2;     // 진동 펄스 간격
     const S_TASK = 3;     // Cold 작업 큐
     const S_HOLD = 4;     // 키 가드 (Phase 1 비활성 예약)
-    const N_SLOTS = 5;
+    const S_FIT = 5;
+    const N_SLOTS = 6;
     const MIN_DELAY = 50; // Connect IQ Timer 하한
 
     (:testSupport) var onTestSlot as Method? = null;
@@ -89,6 +90,8 @@ module Scheduler {
         }
         // Flash work gets a fresh timer turn after any due display or haptic work.
         if ((snap & ((1 << S_TICK) | (1 << S_VIBE) | (1 << S_HOLD))) != 0) {
+            snap &= ~((1 << S_FLUSH) | (1 << S_TASK) | (1 << S_FIT));
+        } else if ((snap & (1 << S_FIT)) != 0) {
             snap &= ~((1 << S_FLUSH) | (1 << S_TASK));
         } else if ((snap & (1 << S_FLUSH)) != 0) {
             snap &= ~(1 << S_TASK);

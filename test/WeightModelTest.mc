@@ -20,7 +20,7 @@ module WeightModelTest {
     }
 
     // 기구별 3단 순환 (W2C) + SCR_WORK 최소단위 고정.
-    (:test, :suiteA)
+    (:test, :suiteE)
     function cycleStepsAndMinStep(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var B = Fixture.BAR;

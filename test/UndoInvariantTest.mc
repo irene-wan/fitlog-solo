@@ -2,7 +2,7 @@ import Toybox.Lang;
 import Toybox.Test;
 
 module UndoInvariantTest {
-    (:test, :suiteA)
+    (:test, :suiteG)
     function repeatedFinalUndo(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 413, 8, 1);
@@ -20,7 +20,7 @@ module UndoInvariantTest {
         return SessionStore.stPKg(0) == 413 && SessionStore.stUid(0) == 1;
     }
 
-    (:test, :suiteA)
+    (:test, :suiteG)
     function randomizedInvariants(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var seed = 17;
@@ -56,7 +56,7 @@ module UndoInvariantTest {
         return true;
     }
 
-    (:suiteA)
+    (:suiteG)
     function _check(before as ByteArray) as Boolean {
         // I1 plans immutable; I2 explicit drafts protected; I3 anchor newest completed main;
         // I4 derivation deterministic; I5 Undo compacts seq; I6 W1 never anchors.
@@ -72,9 +72,9 @@ module UndoInvariantTest {
             if ((f & SF_MANUAL_REPS) != 0 && DualAnchor.repsOf(d) != SessionStore.stVReps(j)) { return false; }
             if (SessionStore.stStatus(j) == ST_DONE) {
                 var offset = SessionStore._eo(j);
-                if ((Bytes.u8(before, offset + SessionStore.SE_FLAGS) & SET_ST_MASK) == ST_DONE
-                    && (Bytes.u16(before, offset + SessionStore.SE_VKG) != SessionStore.stVKg(j)
-                        || Bytes.u16(before, offset + SessionStore.SE_VREPS) != SessionStore.stVReps(j))) {
+                if ((readU8(before, offset + SessionStore.SE_FLAGS) & SET_ST_MASK) == ST_DONE
+                    && (readU16(before, offset + SessionStore.SE_VKG) != SessionStore.stVKg(j)
+                        || readU16(before, offset + SessionStore.SE_VREPS) != SessionStore.stVReps(j))) {
                     return false;
                 }
                 seq++;
