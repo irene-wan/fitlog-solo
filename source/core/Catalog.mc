@@ -1,9 +1,9 @@
-// core/Catalog.mc — 카탈로그(종목 20B 레코드)·비균등 무게표·루틴 테이블 접근자.
+// core/mc — 카탈로그(종목 20B 레코드)·비균등 무게표·루틴 테이블 접근자.
 // exId → denseIndex 255B 역인덱스(0xFF 미등록)를 로드 시 구축해 희소 ID·tombstone 에 안전하다 (docs/10 §1-2.3).
 //
 // catBin : [schema u8][n u8] + n × 20B
 //   0 exId · 1 flags(bit0-2 기구 0..6, bit3 단위=초, bit4 tombstone) · 2 근육군 · 3 stepX10(0=프리셋)
-//   4 tableId(0xFF 없음) · 5 metX10 · 6 minKgX10 u16(0xFFFF=프리셋) · 8 maxKgX10 u16(0xFFFF=프리셋)
+//   4 fieldByte(0xFF 없음, C_TABLE, NO_IDX) · 5 metX10 · 6 minKgX10 u16(0xFFFF=프리셋) · 8 maxKgX10 u16(0xFFFF=프리셋)
 //   10 defMin u16 · 12 defMax u16 · 14 defRest5 · 15 예약 · 16..19 swap[4](0xFF 없음)
 // wtBin  : [n u8] + 표마다 [L u8] + L × kgX10 u16 (엄격 오름차순, 1 ≤ L ≤ 32, n ≤ 8)
 // rtBin  : [schema u8][nR u8] + 루틴마다 [routineId u8][nItems u8] + 항목 × 9B
@@ -52,9 +52,41 @@ module Catalog {
         _n = 0;
         _nTables = 0;
         Bytes.fill(_rev, 0, 255, NO_IDX);
-        if (!_loadTables(wt)) {
+        // 무게표: 표마다 엄격 오름차순 1..32칸, 빈 무게표 거부.
+        var wsz = wt.size();
+        if (wsz < 1) {
             return false;
         }
+        var wn = wt[0];
+        if (wn > MAX_TABLES) {
+            return false;
+        }
+        var wo = 1;
+        for (var t = 0; t < wn; t++) {
+            if (wo >= wsz) {
+                return false;
+            }
+            var len = wt[wo];
+            if (len < 1 || len > MAX_TABLE_LEN || wo + 1 + len * 2 > wsz) {
+                return false;
+            }
+            var prev = -1;
+            for (var i = 0; i < len; i++) {
+                var v = readU16(wt, wo + 1 + i * 2);
+                if (v <= prev || v >= KG_UNSET) {
+                    return false;
+                }
+                prev = v;
+            }
+            _wtOff[t] = wo + 1;
+            _wtLen[t] = len;
+            wo += 1 + len * 2;
+        }
+        if (wo != wsz) {
+            return false;
+        }
+        _wt = wt;
+        _nTables = wn;
         var sz = cat.size();
         if (sz < CAT_HDR || cat[0] != CAT_SCHEMA) {
             return false;
@@ -80,44 +112,6 @@ module Catalog {
         _names = new Array<String?>[n];
         _cat = cat;
         _n = n;
-        return true;
-    }
-
-    function _loadTables(wt as ByteArray) as Boolean {
-        var sz = wt.size();
-        if (sz < 1) {
-            return false;
-        }
-        var n = wt[0];
-        if (n > MAX_TABLES) {
-            return false;
-        }
-        var o = 1;
-        for (var t = 0; t < n; t++) {
-            if (o >= sz) {
-                return false;
-            }
-            var len = wt[o];
-            if (len < 1 || len > MAX_TABLE_LEN || o + 1 + len * 2 > sz) {
-                return false;   // 빈 무게표 거부
-            }
-            var prev = -1;
-            for (var i = 0; i < len; i++) {
-                var v = readU16(wt, o + 1 + i * 2);
-                if (v <= prev || v >= KG_UNSET) {
-                    return false;
-                }
-                prev = v;
-            }
-            _wtOff[t] = o + 1;
-            _wtLen[t] = len;
-            o += 1 + len * 2;
-        }
-        if (o != sz) {
-            return false;
-        }
-        _wt = wt;
-        _nTables = n;
         return true;
     }
 
@@ -157,25 +151,22 @@ module Catalog {
 
     function setNameGroup(group as Number, names as Array<String>, routine as Number, active as Boolean) as Void {
         var i = 0;
-        var count = routine < 0 ? SessionStore.nSlots() : itemCount(routine);
+        var count = routine < 0 ? SessionCore.buf[SessionCore.H_NSLOTS] : itemCount(routine);
         for (var d = 0; d < _n && i < names.size(); d++) {
             var ex = exAt(d);
-            if (muscle(ex) != group) { continue; }
+            if (fieldByte(ex, C_MUSCLE, 0) != group) { continue; }
             var label = names[i];
             i++;
-            if (active && SessionEdit.hasChoice(ex)) { _names[d] = label; }
+            for (var c = 0; active && c < choiceCount; c++) {
+                if (choices[c] == ex) { _names[d] = label; }
+            }
             for (var k = 0; k < count; k++) {
-                if (ex == (routine < 0 ? SessionStore.slEx(k) : itemEx(routine, k))) {
+                if (ex == (routine < 0 ? SessionCore.slotByte(k, SessionCore.SR_EX) : itemEx(routine, k))) {
                     _names[d] = label;
                     break;
                 }
             }
         }
-    }
-
-    function setRoutineNames(names as Array<String>, previews as Array<String>) as Void {
-        _rtNames = names;
-        _rtPreview = previews;
     }
 
     // ---- 종목 질의 ---------------------------------------------------------------------
@@ -243,7 +234,9 @@ module Catalog {
             return 0;
         }
         var v = readU16(_cat, o + C_MINKG);
-        return (v == KG_UNSET) ? presetMin(_cat[o + C_FLAGS] & F_EQ_MASK) : v;
+        if (v != KG_UNSET) { return v; }
+        var eq = _cat[o + C_FLAGS] & F_EQ_MASK;
+        return eq == EQ_BARBELL ? 200 : (eq == EQ_DUMBBELL ? 10 : 0);
     }
 
     function maxKg(ex as Number) as Number {
@@ -255,14 +248,9 @@ module Catalog {
         return (v == KG_UNSET) ? presetMax(_cat[o + C_FLAGS] & F_EQ_MASK) : v;
     }
 
-    function tableId(ex as Number) as Number {
+    function fieldByte(ex as Number, field as Number, fallback as Number) as Number {
         var o = _o(ex);
-        return (o < 0) ? NO_IDX : _cat[o + C_TABLE];
-    }
-
-    function muscle(ex as Number) as Number {
-        var o = _o(ex);
-        return (o < 0) ? 0 : _cat[o + C_MUSCLE];
+        return o < 0 ? fallback : _cat[o + field];
     }
 
     function name(ex as Number) as String {
@@ -274,10 +262,6 @@ module Catalog {
         return label == null ? "?" : label;
     }
 
-    function tblLen(t as Number) as Number {
-        return _wtLen[t];
-    }
-
     (:testSupport)
     function tblKg(t as Number, i as Number) as Number {
         return readU16(_wt, _wtOff[t] + i * 2);
@@ -285,19 +269,16 @@ module Catalog {
 
     // ---- 기구 프리셋 (seedgen.py PRESET_STEP_X10 와 동일, docs/10 §2-1) -----------------
     // 격자 최소 단위 = SCR_WORK 무게 수정 고정 단위 (ARG_MIN_STEP).
-    var _maxWeights as ByteArray = [0xB8, 0x0B, 0xD0, 0x07, 0x58, 0x02, 0xDC, 0x05, 0, 0, 0, 0, 0x88, 0x13]b;
-
     function presetStep(eq as Number) as Number {
         return eq == EQ_PIN || eq == EQ_DUMBBELL ? 10 : (eq == EQ_TIMED ? 0 : 25);
     }
 
-    function presetMin(eq as Number) as Number {
-        return eq == EQ_BARBELL ? 200 : (eq == EQ_DUMBBELL ? 10 : 0);
+    function presetMax(eq as Number) as Number {
+        return eq == EQ_BARBELL ? 3000 : (eq == EQ_PIN ? 2000 : (eq == EQ_DUMBBELL ? 600
+            : (eq == EQ_ASSISTED ? 1500 : (eq == EQ_PLATE_HEAVY ? 5000 : 0))));
     }
 
-    function presetMax(eq as Number) as Number { return readU16(_maxWeights, eq * 2); }
-
-    // 준비·휴식 BACK 3단 순환표 (stepIdx 0,1,2). kg×10, 시간은 초. 무게표 종목은 1→2→3칸 (WeightModel.step).
+    // 준비·휴식 BACK 3단 순환표 (stepIdx 0,1,2). kg×10, 시간은 초. 무게표 종목은 1→2→3칸 (Catalog.step).
     //   barbell/assisted ±5→10→2.5 · pin ±5→10→1 · dumbbell ±1→2→5 · timed 5→10→1초 · plate_heavy ±10→5→2.5
     function cycleStep(eq as Number, idx as Number) as Number {
         if (eq == EQ_TIMED) {
@@ -335,27 +316,10 @@ module Catalog {
         return o < 0 ? _rt[_rtOff[r] + 1] : ProfileStore.buf[o + 1];
     }
 
-    function findItem(r as Number, ex as Number) as Number {
-        var o = _io(r, 0);
-        var end = o + _rt[o - 1] * RT_ITEM;
-        for (; o < end; o += RT_ITEM) {
-            if (_rt[o] == ex) { return o; }
-        }
-        return -1;
-    }
-
-    function swapAt(ex as Number, i as Number) as Number {
-        return readU8(_cat, _o(ex) + 16 + i);
-    }
-
     function pruneNames() as Void {
         for (var d = 0; d < _n; d++) {
-            if (_names[d] != null && SessionStore.slotOf(exAt(d)) < 0) { _names[d] = null; }
+            if (_names[d] != null && SessionCore.slotOf(exAt(d)) < 0) { _names[d] = null; }
         }
-    }
-
-    function _io(r as Number, k as Number) as Number {
-        return _rtOff[r] + 2 + k * RT_ITEM;
     }
 
     // Active item: exId in the low byte, then main-set count and rest/5.
@@ -366,7 +330,7 @@ module Catalog {
             o += 2 + k * 3;
             return b[o] | (b[o + 1] << 8) | (b[o + 2] << 16);
         }
-        o = _io(r, k);
+        o = _rtOff[r] + 2 + k * RT_ITEM;
         return _rt[o] | (_rt[o + 1] << 8) | (_rt[o + 6] << 16);
     }
 
@@ -374,22 +338,35 @@ module Catalog {
         return item(r, k) & 0xFF;
     }
 
-    function totalMain(r as Number) as Number {
-        var total = 0;
-        var n = itemCount(r);
-        for (var i = 0; i < n; i++) { total += (item(r, i) >> 8) & 0xFF; }
-        return total;
+    function routineName(r as Number) as String {
+        return r < 0 || r >= _rtNames.size() ? "?" : _rtNames[r];
     }
-
-    function routineName(r as Number) as String { return _routineText(_rtNames, r, "?"); }
 
     // 홈 1줄 미리보기 (seedgen 생성: "인클라인 벤치프레스 · 랫풀다운 외 4").
     function routinePreview(r as Number) as String {
         return r >= 0 && r < _nRt && ProfileStore.routineOffset(routineId(r)) >= 0
-            ? "업데이트한 루틴" : _routineText(_rtPreview, r, "");
+            ? "업데이트한 루틴" : (r < 0 || r >= _rtPreview.size() ? "" : _rtPreview[r]);
     }
 
-    function _routineText(labels as Array<String>, r as Number, fallback as String) as String {
-        return r < 0 || r >= labels.size() ? fallback : labels[r];
+    var choices as ByteArray = new [15]b;
+    var choiceCount = 0;
+    var group = 0;
+
+    function orderedGroup(index as Number) as Number {
+        var catalog = Catalog;
+        var mask = 0;
+        var r = catalog.routineIndexOf(SessionCore.buf[SessionCore.H_ROUTINE]);
+        for (var i = 0; r >= 0 && i < catalog.itemCount(r); i++) {
+            mask |= 1 << catalog.fieldByte(catalog.itemEx(r, i), C_MUSCLE, 0);
+        }
+        for (var pass = 1; pass >= 0; pass--) {
+            for (var g = 0; g < 6; g++) {
+                if (((mask >> g) & 1) == pass) {
+                    if (index == 0) { return g; }
+                    index--;
+                }
+            }
+        }
+        return 0;
     }
 }

@@ -55,7 +55,7 @@ module Perf {
 
     function boot() as Void {
         var stats = System.getSystemStats();
-        System.println("B," + Clocks.ep() + ",2.1," + SeedMeta.SEED_REV + "," + stats.totalMemory);
+        System.println("B," + Scheduler.ep() + ",2.1," + SeedMeta.SEED_REV + "," + stats.totalMemory);
         _wakeStart = System.getTimer();
     }
 

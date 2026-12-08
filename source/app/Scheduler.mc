@@ -3,6 +3,8 @@
 // _active == 0 이면 Timer.stop() (완전 0Hz). 시각 비교는 getTimer 모듈러 (a-b)<0 전용.
 import Toybox.Lang;
 import Toybox.Timer;
+import Toybox.System;
+import Toybox.Time;
 
 module Scheduler {
     const S_TICK = 0;     // 1Hz 표시 틱 (휴식·시간 운동 진행 중만)
@@ -44,7 +46,7 @@ module Scheduler {
     // 지연 재무장 (W2D): 이미 같거나 더 이른 발화가 무장돼 있으면 due 만 갱신하고 Timer.stop/start 0회.
     // 일찍 깬 onFire 는 아직 due 가 아닌 슬롯을 건너뛰고 남은 시간으로 1회 재무장한다 (입력마다 재무장 제거).
     function set(slot as Number, delayMs as Number) as Void {
-        var due = Clocks.ms() + ((delayMs < 0) ? 0 : delayMs);
+        var due = ms() + ((delayMs < 0) ? 0 : delayMs);
         _due[slot] = due;
         _active |= (1 << slot);
         if (_inFire) {
@@ -56,7 +58,7 @@ module Scheduler {
 
     // 이미 더 이른 예약이 있으면 유지 (병합).
     function setEarliest(slot as Number, delayMs as Number) as Void {
-        var at = Clocks.ms() + ((delayMs < 0) ? 0 : delayMs);
+        var at = ms() + ((delayMs < 0) ? 0 : delayMs);
         if ((_active & (1 << slot)) != 0 && at - _due[slot] >= 0) {
             return;
         }
@@ -81,7 +83,7 @@ module Scheduler {
         Perf.wake();
         _inFire = true;
         _edited = 0;
-        var now = Clocks.ms();
+        var now = ms();
         var snap = 0;
         for (var s = 0; s < N_SLOTS; s++) {
             if ((_active & (1 << s)) != 0 && now - _due[s] >= 0) {
@@ -113,7 +115,7 @@ module Scheduler {
             armedDelay = -1;
             return;
         }
-        var now = Clocks.ms();
+        var now = ms();
         var best = 0;
         var found = false;
         for (var s = 0; s < N_SLOTS; s++) {
@@ -175,4 +177,54 @@ module Scheduler {
         t.start(_cb as Method, best, false);
     }
 
+    const BOOT = 1;
+    const PLAN = 2;
+    const EDIT = 3;
+    var _job = 0;
+    var _arg = 0;
+
+    function clearTask() as Void {
+        _job = 0;
+        clear(S_TASK);
+    }
+
+    function queueTask(job as Number, arg as Number) as Boolean {
+        if (_job != 0) { return false; }
+        _job = job;
+        _arg = arg;
+        setEarliest(S_TASK, MIN_DELAY);
+        return true;
+    }
+
+    (:device)
+    var _ep0 as Number = 0;
+    (:device)
+    var _t0 as Number = 0;
+
+    (:device)
+    function resync() as Void {
+        _t0 = System.getTimer();
+        _ep0 = Time.now().value();
+    }
+
+    (:device)
+    function ms() as Number {
+        return System.getTimer();
+    }
+
+    (:device)
+    function ep() as Number {
+        return _ep0 + (System.getTimer() - _t0) / 1000;
+    }
+
+    // SessionCore 에 현재 시각 주입 (dispatch/tick 직전).
+    (:device)
+    function sync() as Void {
+        var now = System.getTimer();
+        var elapsed = now - _t0;
+        var core = SessionCore;
+        core.nowMs = now;
+        core.nowEp = _ep0 + elapsed / 1000;
+        core.nowSubMs = elapsed % 1000;
+    }
 }

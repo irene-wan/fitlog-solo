@@ -44,48 +44,52 @@ module Fixture {
 
     function reset() as Void {
         catalog();
-        Clocks.useFake(0, EPOCH);
-        Clocks.sync();
+        Scheduler.useFake(0, EPOCH);
+        Scheduler.sync();
         FitSink.fake = null;
+        FitSink.fakeFault = null;
         FitSink.end(false);
+        FitSink.fitWarn = false;
+        HrSource.fakeBpm = null;
         HrSource.wanted = false;
         HrSource.sync();
         HrSource.hrAlert = false;
         HrSource.hrBpm = 0;
         CardioEngine.state = 0;
-        SessionEdit.candidate = null;
+        SessionCore.routineCandidate = null;
         Scheduler.reset();
         Scheduler.onTestSlot = null;
-        SessionStore.p32(SessionStore.H_GEN, 0);
-        SessionStore.p32(SessionStore.H_UID, 0);
-        SessionStore.p16(SessionStore.H_PIN_SEC, 0);
-        SessionStore.initEmpty();
-        ProfileStore.setGen(0);
+        writeU32(SessionCore.buf, SessionCore.H_GEN, 0);
+        writeU32(SessionCore.buf, SessionCore.H_UID, 0);
+        writeU16(SessionCore.buf, SessionCore.H_PIN_SEC, 0);
+        SessionCore.initEmpty();
+        writeU32(ProfileStore.buf, ProfileStore.P_GEN, 0);
         ProfileStore.initDefault(SeedMeta.SEED_REV, SeedMeta.BODY_KG_X10);
         DualAnchor.mode = ANCHOR_DUAL;
         SessionCore.evN = 0;
         Persistence.reset();
         Persistence.initHash();
-        Preloader.fakeReadFailKey = -1;
-        TaskQueue.clear();
+        Persistence.fakeReadFailKey = -1;
+        Scheduler.clearTask();
         Persistence.fakeValues = null;
         Persistence.fakeFailKey = -1;
         Persistence.fakeWrites = 0;
-        Preloader.readFailed = false;
-        Preloader.loaded = false;
-        Preloader.available = false;
+        Persistence.readFailed = false;
+        Persistence.loaded = false;
+        Persistence.available = false;
         Dispatcher.visible = false;
+        Dispatcher.frameDrawn();
         Dispatcher.pendingKey = 0;
         Dispatcher.swallow = 0;
-        UiState.depth = 0;
-        UiState.home = 0;
-        UiState.gate = 0;
-        UiState._target = NO_IDX;
-        RawHold.enabled = false;
-        RawHold.cancel();
+        ViewModel.depth = 0;
+        ViewModel.home = 0;
+        ViewModel.gate = 0;
+        ViewModel._target = NO_IDX;
+        InputAdapter.enabled = false;
+        InputAdapter.cancel();
         Feedback.cancel();
-        RawHold.abandoned = 0;
-        RawHold.suppress = 0;
+        InputAdapter.abandoned = 0;
+        InputAdapter.suppress = 0;
     }
 
     // 세션 시작 → PREP(또는 TIMED_PREP) + UiState 기본 stepIdx 동기화 (Dispatcher 경로와 동일).
@@ -96,7 +100,7 @@ module Fixture {
     }
 
     function ready() as Void {
-        UiState.sync(PH_PREPARING, false, SessionCore.ready());
+        ViewModel.sync(PH_PREPARING, false, SessionCore.ready());
     }
 
     // PREP → IN_SET → 완료 (현재 draft 그대로).
@@ -107,24 +111,24 @@ module Fixture {
 
     // 직전 세션 기록 주입 (Planner 가 L2 에서 채우는 값과 동일 위치).
     function prev(s as Number, kg as Number, reps as Number) as Void {
-        var f = SessionStore.slFirst(s);
-        for (var i = f; i < f + SessionStore.slN(s); i++) {
-            SessionStore.stSetPrevKg(i, kg);
-            SessionStore.stSetPrevReps(i, reps);
+        var f = SessionCore.slotByte(s, SessionCore.SR_FIRST);
+        for (var i = f; i < f + SessionCore.slotByte(s, SessionCore.SR_NSETS); i++) {
+            SessionCore.stSetPrevKg(i, kg);
+            SessionCore.stSetPrevReps(i, reps);
         }
     }
 
     function slot(ex as Number, kg as Number, reps as Number, n as Number) as Number {
-        var s = SessionStore.addSlot(ex, ex == TIMED ? reps : 8, ex == TIMED ? reps : 12, 30, BADGE_NEW, -25);
+        var s = SessionCore.addSlot(ex, ex == TIMED ? reps : 8, ex == TIMED ? reps : 12, 30, BADGE_NEW, -25);
         for (var i = 0; i < n; i++) {
-            SessionStore.appendSet(s, KIND_MAIN, kg, reps);
+            SessionCore.appendSet(s, KIND_MAIN, kg, reps);
         }
         return s;
     }
 
     function at(ms as Number) as Void {
-        Clocks.useFake(ms, EPOCH + ms / 1000);
-        Clocks.sync();
+        Scheduler.useFake(ms, EPOCH + ms / 1000);
+        Scheduler.sync();
     }
 
     function fakeStorage() as Void {
@@ -133,16 +137,16 @@ module Fixture {
 
     function reload() as Number {
         Persistence.reset();
-        SessionStore.p32(SessionStore.H_GEN, 0);
-        SessionStore.p16(SessionStore.H_PIN_SEC, 0);
-        SessionStore.initEmpty();
-        ProfileStore.setGen(0);
+        writeU32(SessionCore.buf, SessionCore.H_GEN, 0);
+        writeU16(SessionCore.buf, SessionCore.H_PIN_SEC, 0);
+        SessionCore.initEmpty();
+        writeU32(ProfileStore.buf, ProfileStore.P_GEN, 0);
         ProfileStore.initDefault(SeedMeta.SEED_REV, SeedMeta.BODY_KG_X10);
-        Preloader._select(Preloader.read(3), 0, true);
-        Preloader._select(Preloader.read(5), 1, true);
-        Preloader._select(Preloader.read(1), 0, false);
-        Preloader._select(Preloader.read(2), 1, false);
-        var stored = Preloader.read(Persistence.L1_KEY);
+        Persistence._select(Persistence.read(3), 0, true);
+        Persistence._select(Persistence.read(5), 1, true);
+        Persistence._select(Persistence.read(1), 0, false);
+        Persistence._select(Persistence.read(2), 1, false);
+        var stored = Persistence.read(Persistence.L1_KEY);
         if (HistoryCodec.l1Valid(stored)) {
             Persistence.l1 = stored as ByteArray;
         }

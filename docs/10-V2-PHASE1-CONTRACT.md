@@ -62,7 +62,8 @@
 | `5` | `timed` | **`5초` → `10초` → `1초`** | `0` (`5초`) | `5초` (`TIMED_DONE`/`PAUSED`) | 5~3600초 |
 | `6` | `plate_heavy` | **`±10` → `±5` → `±2.5`** kg | **`0` (`±10`)** | `±2.5 kg` | 0~500kg |
 
-- `seedRev = 4`. 덤벨은 균등 1kg 격자를 사용한다. 바벨의 격자 바닥은 20kg 빈봉이다. `matrix-wire-10lb`를 쓰는 와이어 핀로드 종목은 실제 무게표에서 1/2/3칸을 이동하며 기록 화면에서는 1칸씩 움직인다. 레그프레스(exId 6)와 핵스쿼트(exId 14)는 `plate_heavy`다.
+- `seedRev = 4`. 덤벨은 균등 1kg 격자를 사용한다. 바벨의 격자 바닥은 20kg 빈봉(`minKg = 200`, kg×10)이다. 레그프레스(exId 6)와 핵스쿼트(exId 14)는 `plate_heavy`다.
+- **`matrix-wire-10lb` 무게표** (kg): `[4.5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 50, 54, 59, 64, 68, 73, 77, 82, 86, 91]`. 와이어 핀로드 종목(루틴 기준 `랫풀다운`·`삼두 운동`·`시티드로우`, 카탈로그의 케이블·푸시다운 계열 포함)에 적용한다. 준비·휴식은 **`1칸 → 2칸 → 3칸`** 순환, 기록 화면은 1칸씩 움직인다. 그 밖의 `pin` 종목(한국형 표준 핀 머신)은 위 표의 `±5 → ±10 → ±1 kg`를 따른다.
 - `KG_UNSET = 0xFFFF`는 준비·휴식·기록의 무게 포커스에서 **미설정**으로 표시한다. 첫 UP은 첫 유효 중량으로 이동하며, 이 상태에서 DOWN은 무게를 유지한다.
 
 ### 2-2. Dual-Anchor + Epley 1RM 동적 추천 (`1 ~ 18회` 순수 정수 연산)
@@ -138,5 +139,6 @@
 
 - 컴팩션 후 foreground 상한은 **release 76,500B**, **profile 79,635B**다. Phase 2 기능을 올리기 전 동일 FR55에서 **98,000B 이하**의 최고 메모리와 Run 4 대비 **4,600B 이상**의 동시 힙·스택 절감을 검증한다. 통합 릴리즈 메모리 목표는 **110,000B 미만**이다.
 - 숫자 프레임의 `t_dc` p95 목표는 **110ms 이하**다. 같은 입력에서 `t_logic`, `t_vm`, `t_dc`가 Run 4 기준선보다 느려지지 않아야 한다. 96개 레코드의 profile 캡처는 숨김·종료에서 배출하고 초과분은 `lost`에 센다. 실제 수치는 동일 기기에서 새로 수집한다.
-- 정적 게이트는 `python3 tools/seedgen.py --check`와 `python3 tools/lint.py`다. `release`, `profile`, `test`, `test-b`, `test-c`, `canary`를 FR55용으로 빌드할 때 경고·오류 0건을 요구한다. 각 테스트 foreground 상한은 **115,000B**다.
-- `python3 tools/run_tests.py`는 `test`(A, 코어·스케줄러), `test-b`(B, 저장·마이그레이션·계획), `test-c`(C, 입력·화면·계측)의 전체 회귀 테스트를 실행한다. `--canary`는 별도 PRG에서 의도된 실패 1건을 검사한다.
+- 정적 게이트는 `python3 tools/seedgen.py --check`와 `python3 tools/lint.py`다. `release`, `profile`, 테스트 6종, `canary`를 FR55용으로 빌드할 때 경고·오류 0건을 요구한다. 각 테스트 foreground 상한은 **115,000B**다.
+- **분할 테스트 계약**: FR55 128KB 한도 때문에 회귀 테스트를 6개 PRG로 나눈다. `test.jungle`(`:suiteA`) · `test-b.jungle`(`:suiteB`) · `test-c.jungle`(`:suiteC`) · `test-d.jungle`(`:suiteD`) · `test-e.jungle`(`:suiteE`) · `test-f.jungle`(`:suiteF`). 각 jungle은 나머지 suite 주석과 `canary`·`device`를 제외한다. `canary.jungle`은 의도된 실패 1건을 포함하는 러너 자가 점검용이다.
+- `python3 tools/run_tests.py`가 6개 PRG를 순서대로 빌드·실행하고 `--canary`가 canary PRG를 검사한다. 테스트 이름은 `tools/run_tests.py`의 고정 명부 `SUITES`와 소스의 `(:test, :suiteX)` 주석이 정확히 일치해야 한다. 새 `(:test)` 함수는 반드시 `SUITES`에 등록한다.

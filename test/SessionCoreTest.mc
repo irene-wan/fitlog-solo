@@ -7,17 +7,17 @@ module SessionCoreTest {
         Fixture.reset();
         Fixture.fakeStorage();
         Dispatcher.frameDrawn();
-        Preloader.loaded = true;
-        Preloader.available = true;
+        Persistence.loaded = true;
+        Persistence.available = true;
         SessionCore.restore();
         // 목록은 DOWN = 다음(+1) · UP = 이전(-1). 숫자(무게·횟수·PIN)는 UP = +1.
-        if (Keymap.argument(UiState.U_HOME_MOVE, Keymap.DOWN) != 1 || Keymap.argument(UiState.U_HOME_MOVE, Keymap.UP) != -1
-            || !ViewModel.refresh(CM_ALL) || !Dispatcher.key(Keymap.START) || SessionCore.phase() != PH_PREPARING) { return false; }
+        if (ViewModel.argument(ViewModel.U_HOME_MOVE, ViewModel.DOWN) != 1 || ViewModel.argument(ViewModel.U_HOME_MOVE, ViewModel.UP) != -1
+            || !ViewModel.refresh(CM_ALL) || !Dispatcher.key(ViewModel.START) || SessionCore.phase() != PH_PREPARING) { return false; }
         for (var i = 0; i < 12; i++) {
-            Dispatcher.key(Keymap.START);
+            Dispatcher.key(ViewModel.START);
         }
         // Allow one name-load pass and one history pass per item, then the ready pass.
-        var planPasses = 2 * Catalog.itemCount(UiState.home) + 1;
+        var planPasses = 2 * Catalog.itemCount(ViewModel.home) + 1;
         for (var j = 0; j < planPasses && SessionCore.phase() == PH_PREPARING; j++) {
             if (!Scheduler.fireNext()) { break; }
         }
@@ -26,37 +26,37 @@ module SessionCoreTest {
             return false;
         }
         // HOME → START → PREPARING → PH_PREP(①) → START → IN_SET(②) → START → REST(③) → START → IN_SET
-        if (SessionStore.seq() != 0 || Persistence.fakeWrites != 0 || !ViewModel.refresh(CM_ALL)) { return false; }
-        Dispatcher.key(Keymap.MENU);   // 설정 목록 (≥3개): DOWN 0 → 1, UP 1 → 0
-        Dispatcher.key(Keymap.DOWN);
-        var down = UiState.cursor();
-        Dispatcher.key(Keymap.UP);
-        if (down != 1 || UiState.cursor() != 0 || UiState.menuCount < 3) { return false; }
-        Dispatcher.key(Keymap.BACK);
-        Dispatcher.key(Keymap.START);
+        if (SessionCore.buf[SessionCore.H_SEQ] != 0 || Persistence.fakeWrites != 0 || !ViewModel.refresh(CM_ALL)) { return false; }
+        Dispatcher.key(ViewModel.MENU_KEY);   // 설정 목록 (≥3개): DOWN 0 → 1, UP 1 → 0
+        Dispatcher.key(ViewModel.DOWN);
+        var down = ViewModel.cursor();
+        Dispatcher.key(ViewModel.UP);
+        if (down != 1 || ViewModel.cursor() != 0 || ViewModel.menuCount < 3) { return false; }
+        Dispatcher.key(ViewModel.BACK);
+        Dispatcher.key(ViewModel.START);
         if (SessionCore.phase() != PH_IN_SET || Persistence.fakeWrites != 0 || !ViewModel.refresh(CM_ALL)) { return false; }
-        Dispatcher.key(Keymap.START);
+        Dispatcher.key(ViewModel.START);
         if (SessionCore.phase() != PH_REST_RUNNING || Persistence.fakeWrites != 0 || !ViewModel.refresh(CM_ALL)) { return false; }
-        UiState.openPin();   // PIN 은 숫자: UP +15초, DOWN -15초
-        var sec = UiState.pinSeconds;
-        Dispatcher.key(Keymap.UP);
-        var up = UiState.pinSeconds;
-        Dispatcher.key(Keymap.DOWN);
-        if (up != sec + PIN_STEP_SEC || UiState.pinSeconds != sec) { return false; }
-        Dispatcher.key(Keymap.BACK);
-        Dispatcher.key(Keymap.START);
+        ViewModel.openPin();   // PIN 은 숫자: UP +15초, DOWN -15초
+        var sec = ViewModel.pinSeconds;
+        Dispatcher.key(ViewModel.UP);
+        var up = ViewModel.pinSeconds;
+        Dispatcher.key(ViewModel.DOWN);
+        if (up != sec + PIN_STEP_SEC || ViewModel.pinSeconds != sec) { return false; }
+        Dispatcher.key(ViewModel.BACK);
+        Dispatcher.key(ViewModel.START);
         if (SessionCore.phase() != PH_IN_SET || SessionCore.undoEligible() || Persistence.fakeWrites != 0) { return false; }
         // The first flush must produce a valid SHA-256-sealed A/B image.
         Dispatcher.onSlot(Scheduler.S_FLUSH);
-        var g = SessionStore.gen() & 1;
-        if (Persistence.fakeWrites != 1 || SessionStore.validate(Preloader.read(1 + g), g) != SessionStore.V_OK
+        var g = readU32(SessionCore.buf, SessionCore.H_GEN) & 1;
+        if (Persistence.fakeWrites != 1 || SessionCore.validate(Persistence.read(1 + g), g) != SessionCore.V_OK
             || !ViewModel.refresh(CM_ALL)) { return false; }
         Fixture.at(1800000);   // 이어하기 게이트 (3개 목록)
         SessionCore.restore();
-        Dispatcher.key(Keymap.DOWN);
-        var gate = UiState.gate;
-        Dispatcher.key(Keymap.UP);
-        return SessionCore.gatePending && gate == 1 && UiState.gate == 0 && ViewModel.refresh(CM_ALL);
+        Dispatcher.key(ViewModel.DOWN);
+        var gate = ViewModel.gate;
+        Dispatcher.key(ViewModel.UP);
+        return SessionCore.gatePending && gate == 1 && ViewModel.gate == 0 && ViewModel.refresh(CM_ALL);
     }
 
     (:test, :suiteE)
@@ -65,22 +65,22 @@ module SessionCoreTest {
         SessionCore.beginPrep(0, Fixture.EPOCH);
         Fixture.slot(Fixture.BAR, 900, 8, 2);
         for (var i = 0; i < 20; i++) {
-            if (Keymap.current(Keymap.START) != A_NONE || SessionCore.dispatch(A_COMPLETE_SET, 0) != CM_CONSUMED) {
+            if (ViewModel.current(ViewModel.START) != A_NONE || SessionCore.dispatch(A_COMPLETE_SET, 0) != CM_CONSUMED) {
                 return false;
             }
         }
         Fixture.ready();
         // ① PREP: START = 기록 진입, BACK = 단위 순환, UP/DOWN = 무게, COMPLETE 직접 불가
-        if (SessionCore.phase() != PH_PREP || SessionStore.curSet() != 0 || SessionStore.seq() != 0
-            || Keymap.current(Keymap.START) != A_ENTER_SET || Keymap.current(Keymap.BACK) != UiState.U_STEP
-            || Keymap.current(Keymap.UP) != A_ADJ_WEIGHT || Keymap.current(Keymap.HOLD_BACK) != UiState.U_REORDER
+        if (SessionCore.phase() != PH_PREP || SessionCore.buf[SessionCore.H_CURSET] != 0 || SessionCore.buf[SessionCore.H_SEQ] != 0
+            || ViewModel.current(ViewModel.START) != A_ENTER_SET || ViewModel.current(ViewModel.BACK) != ViewModel.U_STEP
+            || ViewModel.current(ViewModel.UP) != A_ADJ_WEIGHT || ViewModel.current(ViewModel.HOLD_BACK) != ViewModel.U_REORDER
             || SessionCore.dispatch(A_COMPLETE_SET, 0) != CM_CONSUMED || SessionCore.needsTick()) { return false; }
         SessionCore.dispatch(A_ENTER_SET, 0);
-        if (SessionCore.phase() != PH_IN_SET || Keymap.current(Keymap.START) != A_COMPLETE_SET
-            || Keymap.current(Keymap.BACK) != UiState.U_FIELD || Keymap.current(Keymap.UP) != A_ADJ_REPS) { return false; }
+        if (SessionCore.phase() != PH_IN_SET || ViewModel.current(ViewModel.START) != A_COMPLETE_SET
+            || ViewModel.current(ViewModel.BACK) != ViewModel.U_FIELD || ViewModel.current(ViewModel.UP) != A_ADJ_REPS) { return false; }
         Fixture.start(Fixture.TIMED, 0, 60, 1);
-        return SessionCore.phase() == PH_TIMED_PREP && Keymap.current(Keymap.START) == A_TIMED_START
-            && Keymap.current(Keymap.BACK) == UiState.U_STEP && Keymap.current(Keymap.UP) == A_ADJ_REPS;
+        return SessionCore.phase() == PH_TIMED_PREP && ViewModel.current(ViewModel.START) == A_TIMED_START
+            && ViewModel.current(ViewModel.BACK) == ViewModel.U_STEP && ViewModel.current(ViewModel.UP) == A_ADJ_REPS;
     }
 
     // 0초 → REST_OVERTIME(+여유 진동, 1Hz) → +900초 → REST_OVERTIME_SLEEP(0Hz). 버튼 의미 불변.
@@ -92,8 +92,8 @@ module SessionCoreTest {
         Fixture.slot(Fixture.TIMED, 0, 60, 2);
         Fixture.ready();
         Fixture.doSet();
-        if (Keymap.current(Keymap.BACK) != UiState.U_STEP || Keymap.current(Keymap.UP) != A_ADJ_REPS
-            || SessionCore.restRemainMs() != 150000 || SessionStore.h8(SessionStore.H_REST5) != 30) { return false; }
+        if (ViewModel.current(ViewModel.BACK) != ViewModel.U_STEP || ViewModel.current(ViewModel.UP) != A_ADJ_REPS
+            || SessionCore.restRemainMs() != 150000 || SessionCore.buf[SessionCore.H_REST5] != 30) { return false; }
         SessionCore.evN = 0;
         Fixture.at(149999);
         if (SessionCore.normalize() != 0 || !SessionCore.needsTick() || SessionCore.msToNextTick() != 1) { return false; }
@@ -103,7 +103,7 @@ module SessionCoreTest {
             || !SessionCore.needsTick() || SessionCore.overtimeMs() != 0 || SessionCore.msToNextTick() != 1000) { return false; }
         Fixture.at(150400);
         if (SessionCore.overtimeMs() != 400 || SessionCore.msToNextTick() != 600
-            || Keymap.current(Keymap.START) != A_ENTER_SET || Keymap.current(Keymap.BACK) != UiState.U_STEP) { return false; }
+            || ViewModel.current(ViewModel.START) != A_ENTER_SET || ViewModel.current(ViewModel.BACK) != ViewModel.U_STEP) { return false; }
         Fixture.at(1049999);
         if (SessionCore.normalize() != 0 || SessionCore.phase() != PH_REST_OVERTIME) { return false; }
         Fixture.at(1050000);
@@ -136,8 +136,8 @@ module SessionCoreTest {
         Fixture.at(30000);
         SessionCore.dispatch(A_REST_PIN, 90);   // 경과 30 → 남은 60
         if (SessionCore.phase() != PH_REST_RUNNING || SessionCore.restRemainMs() != 60000
-            || SessionStore.h8(SessionStore.H_REST5) != 18 || SessionStore.slRestSec(0) != 90
-            || SessionStore.h8(SessionStore.H_PIN_SLOT) != 0 || SessionStore.h16(SessionStore.H_PIN_SEC) != 90) { return false; }
+            || SessionCore.buf[SessionCore.H_REST5] != 18 || SessionCore.slRestSec(0) != 90
+            || SessionCore.buf[SessionCore.H_PIN_OWNER] != Fixture.BAR || readU16(SessionCore.buf, SessionCore.H_PIN_SEC) != 90) { return false; }
         Fixture.at(70000);
         SessionCore.dispatch(A_REST_PIN, 60);   // 경과 70 ≥ 60 → +10 초과
         if (SessionCore.phase() != PH_REST_OVERTIME || SessionCore.overtimeMs() != 10000 || SessionCore.evN != 0) { return false; }
@@ -152,10 +152,10 @@ module SessionCoreTest {
         SessionCore.dispatch(A_REST_PIN, 300);  // 경과 1020 → +720 초과
         if (SessionCore.phase() != PH_REST_OVERTIME || SessionCore.overtimeMs() != 720000) { return false; }
         SessionCore.checkpoint();
-        SessionStore.seal();
+        SessionCore.seal();
         Fixture.at(1021500);
         SessionCore.restore();
-        return SessionStore.validate(SessionStore.buf, 0) == SessionStore.V_OK
+        return SessionCore.validate(SessionCore.buf, 0) == SessionCore.V_OK
             && SessionCore.phase() == PH_REST_OVERTIME && SessionCore.overtimeMs() == 721500;
     }
 
@@ -163,21 +163,25 @@ module SessionCoreTest {
     function timedEarlyAndCorrection(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.TIMED, 0, 300, 2);
-        UiState.action(UiState.U_STEP, 0);
-        if (Keymap.argument(A_ADJ_REPS, Keymap.UP) != 10) { return false; }
-        UiState.action(UiState.U_STEP, 0);
-        if (Keymap.argument(A_ADJ_REPS, Keymap.DOWN) != -1) { return false; }
+        ViewModel.action(ViewModel.U_STEP, 0);
+        if (ViewModel.argument(A_ADJ_REPS, ViewModel.UP) != 10) { return false; }
+        ViewModel.action(ViewModel.U_STEP, 0);
+        if (ViewModel.argument(A_ADJ_REPS, ViewModel.DOWN) != -1) { return false; }
         SessionCore.dispatch(A_TIMED_START, 0);
         Fixture.at(32000);
-        if (Keymap.current(Keymap.BACK) != A_NONE || Keymap.current(Keymap.MENU) != UiState.U_PAUSE_MENU) { return false; }
+        if (ViewModel.current(ViewModel.BACK) != A_NONE || ViewModel.current(ViewModel.MENU_KEY) != ViewModel.U_PAUSE_MENU) { return false; }
         SessionCore.dispatch(A_TIMED_PAUSE, 0);
         Fixture.at(62000);
-        if (SessionCore.timedRecordSec() != 32 || Keymap.current(Keymap.BACK) != A_TIMED_FINISH
-            || Keymap.argument(A_ADJ_REPS, Keymap.UP) != TIMED_FIX_SEC) { return false; }
+        if (SessionCore.timedRecordSec() != 32 || ViewModel.current(ViewModel.BACK) != A_TIMED_FINISH
+            || ViewModel.argument(A_ADJ_REPS, ViewModel.UP) != TIMED_FIX_SEC) { return false; }
         SessionCore.dispatch(A_TIMED_FINISH, 0);
-        if (SessionStore.stVReps(0) != 32 || SessionCore.phase() != PH_REST_RUNNING) { return false; }
+        if (SessionCore.setWord(0, SessionCore.SE_VREPS) != 32 || SessionCore.phase() != PH_REST_RUNNING) { return false; }
         SessionCore.dispatch(A_ENTER_SET, 0);
+        // 실기기에서는 Dispatcher 가 입력마다 ev 를 비운다 (4칸 버퍼). 같은 경계를 재현해 뒤의 EV_TIMED_DONE 이
+        // 넘침으로 버려지지 않게 하고, 새 시간 세트 시작이 진입 신호(FIT 지연 LAP 해제) 1건만 내는지 확인한다.
+        SessionCore.evN = 0;
         SessionCore.dispatch(A_TIMED_START, 0);
+        if (SessionCore.evN != 1 || SessionCore.ev[0] != EV_ENTER_SET) { return false; }
         Fixture.at(72000);
         SessionCore.dispatch(A_TIMED_PAUSE, 0);
         SessionCore.dispatch(A_ADJ_REPS, 5);
@@ -188,13 +192,13 @@ module SessionCoreTest {
         Fixture.at(390000);
         SessionCore.normalize();
         if (SessionCore.phase() != PH_TIMED_DONE || SessionCore.timedRecordSec() != 305 || SessionCore.ev[SessionCore.evN - 1] != EV_TIMED_DONE
-            || SessionCore.needsTick() || Keymap.current(Keymap.BACK) != A_NONE) { return false; }
+            || SessionCore.needsTick() || ViewModel.current(ViewModel.BACK) != A_NONE) { return false; }
         SessionCore.dispatch(A_ADJ_REPS, -5);
         SessionCore.dispatch(A_ADJ_REPS, 5);
         SessionCore.evN = 0;
         SessionCore.dispatch(A_COMPLETE_SET, 0);
         // 마지막 세트 수동 완료 → ALL_DONE, 진동 이벤트 없음
-        if (SessionStore.stVReps(1) != 305 || SessionCore.phase() != PH_ALL_DONE || SessionCore.evN != 1
+        if (SessionCore.setWord(1, SessionCore.SE_VREPS) != 305 || SessionCore.phase() != PH_ALL_DONE || SessionCore.evN != 1
             || SessionCore.ev[0] != EV_SET_DONE) { return false; }
         SessionCore.dispatch(A_UNDO_LAST, 0);
         return SessionCore.phase() == PH_TIMED_DONE && SessionCore.timedRecordSec() == 305;
@@ -215,8 +219,8 @@ module SessionCoreTest {
         Fixture.at(1800000);
         SessionCore.restore();
         if (!SessionCore.gatePending) { return false; }
-        Clocks.useFake(1000, Fixture.EPOCH - 1);
-        Clocks.sync();
+        Scheduler.useFake(1000, Fixture.EPOCH - 1);
+        Scheduler.sync();
         SessionCore.restore();
         return SessionCore.gatePending && SessionCore.undoEligible();
     }
@@ -230,18 +234,18 @@ module SessionCoreTest {
         Fixture.ready();
         Fixture.doSet();
         Fixture.at(5000);
-        UiState.openPin();
-        if (UiState.pinSlot != 0 || UiState.pinEx != Fixture.BAR) { return false; }
+        ViewModel.openPin();
+        if (ViewModel.pinSlot != 0 || ViewModel.pinEx != Fixture.BAR) { return false; }
         SessionCore.dispatch(A_MOVE_NEXT, 1);
-        if (SessionStore.curSlot() != 1 || SessionStore.restOwner() != 0 || SessionCore.restRemainMs() != 145000) {
+        if (SessionCore.buf[SessionCore.H_CURSLOT] != 1 || SessionCore.buf[SessionCore.H_RESTOWNER] != 0 || SessionCore.restRemainMs() != 145000) {
             return false;
         }
-        SessionCore.dispatch(A_REST_PIN, (UiState.pinSlot << 16) | 180);
-        UiState.depth = 0;
-        if (!UiState.openReorder() || UiState.pinned != 0 || UiState.slots[0] != 0) { return false; }
+        SessionCore.dispatch(A_REST_PIN, (ViewModel.pinSlot << 16) | 180);
+        ViewModel.depth = 0;
+        if (!ViewModel.openReorder() || ViewModel.pinned != 0 || ViewModel.slots[0] != 0) { return false; }
         SessionCore.dispatch(A_MOVE_NEXT, 0);
-        return SessionStore.curSlot() == 0 && SessionStore.restOwner() == 0 && SessionCore.restRemainMs() == 175000
-            && SessionStore.h8(SessionStore.H_SWITCHED) == 1 && SessionStore.slRestSec(1) == 150;
+        return SessionCore.buf[SessionCore.H_CURSLOT] == 0 && SessionCore.buf[SessionCore.H_RESTOWNER] == 0 && SessionCore.restRemainMs() == 175000
+            && SessionCore.buf[SessionCore.H_SWITCHED] == 1 && SessionCore.slRestSec(1) == 150;
     }
 
     (:test, :suiteA)
@@ -251,50 +255,50 @@ module SessionCoreTest {
         for (var s = 0; s < 16; s++) {
             Fixture.slot(Fixture.BAR, 900, 8, s < 2 ? 20 : 1);
         }
-        var before = Bytes.clone(SessionStore.buf);
+        var before = Bytes.clone(SessionCore.buf);
         // insert → remove 바이트 왕복 동일 (Set + SetPrevReps memmove), 완료 세트·범위 밖 제거 거절
-        SessionStore.stSetPrevReps(21, 9);
-        SessionStore.stSetPrevKg(21, 500);
-        var mid = Bytes.clone(SessionStore.buf);
-        if (SessionStore.insertSet(1, 21, KIND_WARMUP, 550, 8) != 21 || SessionStore.stPrevReps(22) != 9
-            || SessionStore.stPrevKg(22) != 500 || SessionStore.stPrevKg(21) != KG_UNSET
-            || SessionStore.stPrevReps(21) != PREV_NONE || !SessionStore.removeSet(21) || !Fixture.equal(mid, SessionStore.buf)
-            || SessionStore.removeSet(54) || SessionStore.removeSet(-1)) { return false; }
-        SessionStore.stSetPrevReps(21, PREV_NONE);
-        SessionStore.stSetPrevKg(21, KG_UNSET);
-        SessionStore.stSetStatus(0, ST_DONE);
-        if (SessionStore.removeSet(0)) { return false; }
-        SessionStore.stSetStatus(0, ST_PENDING);
-        if (SessionStore.addSlot(Fixture.DB, 8, 12, 30, 0, 0) != -1
-            || SessionStore.insertSet(0, 0, KIND_MAIN, 900, 8) != -1 || !Fixture.equal(before, SessionStore.buf)) {
+        SessionCore.stSetPrevReps(21, 9);
+        SessionCore.stSetPrevKg(21, 500);
+        var mid = Bytes.clone(SessionCore.buf);
+        if (SessionCore.insertSet(1, 21, KIND_WARMUP, 550, 8) != 21 || SessionCore.stPrevReps(22) != 9
+            || SessionCore.stPrevKg(22) != 500 || SessionCore.stPrevKg(21) != KG_UNSET
+            || SessionCore.stPrevReps(21) != PREV_NONE || !SessionCore.removeSet(21) || !Fixture.equal(mid, SessionCore.buf)
+            || SessionCore.removeSet(54) || SessionCore.removeSet(-1)) { return false; }
+        SessionCore.stSetPrevReps(21, PREV_NONE);
+        SessionCore.stSetPrevKg(21, KG_UNSET);
+        SessionCore.stSetStatus(0, ST_DONE);
+        if (SessionCore.removeSet(0)) { return false; }
+        SessionCore.stSetStatus(0, ST_PENDING);
+        if (SessionCore.addSlot(Fixture.DB, 8, 12, 30, 0, 0) != -1
+            || SessionCore.insertSet(0, 0, KIND_MAIN, 900, 8) != -1 || !Fixture.equal(before, SessionCore.buf)) {
             return false;
         }
-        var a = SessionStore.stUid(0);
-        var b = SessionStore.stUid(20);
-        if (SessionStore.insertSet(0, 0, KIND_WARMUP, 550, 8) != 0
-            || SessionStore.insertSet(1, 25, KIND_WARMUP, 550, 8) != 25
-            || SessionStore.insertSet(15, 56, KIND_WARMUP, 550, 8) != 56
-            || SessionStore.appendSet(15, KIND_DROP, 550, 8) != 57
-            || SessionStore.appendSet(15, KIND_DROP, 550, 8) != 58
-            || SessionStore.appendSet(15, KIND_DROP, 550, 8) != 59
-            || SessionStore.appendSet(15, KIND_DROP, 550, 8) != -1) {
+        var a = SessionCore.setByte(0, SessionCore.SE_UID);
+        var b = SessionCore.setByte(20, SessionCore.SE_UID);
+        if (SessionCore.insertSet(0, 0, KIND_WARMUP, 550, 8) != 0
+            || SessionCore.insertSet(1, 25, KIND_WARMUP, 550, 8) != 25
+            || SessionCore.insertSet(15, 56, KIND_WARMUP, 550, 8) != 56
+            || SessionCore.appendSet(15, KIND_DROP, 550, 8) != 57
+            || SessionCore.appendSet(15, KIND_DROP, 550, 8) != 58
+            || SessionCore.appendSet(15, KIND_DROP, 550, 8) != 59
+            || SessionCore.appendSet(15, KIND_DROP, 550, 8) != -1) {
             return false;
         }
         // 감사 P0: 활성 60개에서 W1 A/B 교대 취소·재추가 → UID 61..255, 포화 시 미사용 최소 양수(55).
         // 앱이 발급한 UID 는 부팅 검증(uid ≥ 1 · 중복 없음)을 항상 통과해야 한다.
         for (var k = 0; k < 200; k++) {
             var at = (k % 2) * 25;
-            if (!SessionStore.removeSet(at) || SessionStore.insertSet(at / 25, at, KIND_WARMUP, 550, 8) != at) {
+            if (!SessionCore.removeSet(at) || SessionCore.insertSet(at / 25, at, KIND_WARMUP, 550, 8) != at) {
                 return false;
             }
         }
-        SessionStore.slSetRest5(0, 255);
-        SessionStore.slSetRest5(0, 256);
+        SessionCore.slSetRest5(0, 255);
+        SessionCore.slSetRest5(0, 256);
         Fixture.ready();
-        SessionStore.seal();
-        return SessionStore.stUid(1) == a && SessionStore.stUid(21) == b && SessionStore.slRestSec(0) == 1275
-            && SessionStore.stUid(0) == 63 && SessionStore.stUid(25) == 64
-            && SessionStore.nSets() == 60 && SessionStore.validate(SessionStore.buf, 0) == SessionStore.V_OK;
+        SessionCore.seal();
+        return SessionCore.setByte(1, SessionCore.SE_UID) == a && SessionCore.setByte(21, SessionCore.SE_UID) == b && SessionCore.slRestSec(0) == 1275
+            && SessionCore.setByte(0, SessionCore.SE_UID) == 63 && SessionCore.setByte(25, SessionCore.SE_UID) == 64
+            && SessionCore.buf[SessionCore.H_NSETS] == 60 && SessionCore.validate(SessionCore.buf, 0) == SessionCore.V_OK;
     }
 
     (:test, :suiteD)
@@ -304,8 +308,8 @@ module SessionCoreTest {
         SessionCore.dispatch(A_TIMED_START, 0);
         Fixture.at(32000);
         SessionCore.checkpoint();
-        SessionStore.seal();
-        if (SessionStore.validate(SessionStore.buf, 0) != SessionStore.V_OK) { return false; }
+        SessionCore.seal();
+        if (SessionCore.validate(SessionCore.buf, 0) != SessionCore.V_OK) { return false; }
         Fixture.at(90000);
         SessionCore.restore();
         if (SessionCore.phase() != PH_TIMED_PAUSED || SessionCore.timedRecordSec() != 32) { return false; }
@@ -324,31 +328,31 @@ module SessionCoreTest {
         Fixture.slot(Fixture.DB, 150, 8, 2);
         Fixture.ready();
         // HOLD START 삭제 (START 즉시 반응): 종료는 HOLD UP 설정 → 운동 종료. U_END 는 비파괴 종료 확인만 연다.
-        if (Keymap.current(Keymap.HOLD_START) != A_NONE || UiState.action(UiState.U_END, 0) != CM_UI
-            || UiState.overlay() != UiState.CONFIRM || Persistence.discarding) { return false; }
-        UiState.depth = 0;
-        UiState.openMenu();
-        if (UiState.menuCount != 5 || UiState.menu[0] != A_INSERT_SET || UiState.menu[1] != A_END_EXERCISE
-            || UiState.menu[2] != UiState.U_COUNT || UiState.menu[3] != UiState.U_END || UiState.menu[4] != UiState.U_REORDER
-            || !ViewModel._menuLabel(UiState.menu[4]).equals("다른 종목 선택")) { return false; }
-        UiState.depth = 0;
-        RawHold.enabled = true;   // HOLD BACK 검증 통과 시 폴백 숨김
-        UiState.openMenu();
-        if (UiState.menuCount != 4 || UiState.menu[3] != UiState.U_END) { return false; }
-        UiState.depth = 0;
-        RawHold.enabled = false;
+        if (ViewModel.current(ViewModel.HOLD_START) != A_NONE || ViewModel.action(ViewModel.U_END, 0) != CM_UI
+            || ViewModel.overlay() != ViewModel.CONFIRM || Persistence.discarding) { return false; }
+        ViewModel.depth = 0;
+        ViewModel.openMenu();
+        if (ViewModel.menuCount != 5 || ViewModel.menu[0] != A_INSERT_SET || ViewModel.menu[1] != A_END_EXERCISE
+            || ViewModel.menu[2] != ViewModel.U_COUNT || ViewModel.menu[3] != ViewModel.U_END || ViewModel.menu[4] != ViewModel.U_REORDER
+            || !ViewModel._menuLabel(ViewModel.menu[4]).equals("다른 종목 선택")) { return false; }
+        ViewModel.depth = 0;
+        InputAdapter.enabled = true;   // HOLD BACK 검증 통과 시 폴백 숨김
+        ViewModel.openMenu();
+        if (ViewModel.menuCount != 4 || ViewModel.menu[3] != ViewModel.U_END) { return false; }
+        ViewModel.depth = 0;
+        InputAdapter.enabled = false;
         SessionCore.dispatch(A_END_EXERCISE, 0);
-        if (SessionCore.phase() != PH_PREP || SessionStore.curSlot() != 1 || SessionStore.stStatus(0) != ST_SKIPPED
-            || SessionStore.stStatus(1) != ST_SKIPPED || !SessionStore.hasSflag(SFL_MODIFIED)) { return false; }
+        if (SessionCore.phase() != PH_PREP || SessionCore.buf[SessionCore.H_CURSLOT] != 1 || SessionCore.stStatus(0) != ST_SKIPPED
+            || SessionCore.stStatus(1) != ST_SKIPPED || !SessionCore.hasSflag(SFL_MODIFIED)) { return false; }
         Fixture.doSet();
-        UiState.openMenu();   // 휴식: 10초 내 되돌리기 부스팅 → 휴식 시간 변경 → 운동 종료 (후보 없음: 폴백 없음)
-        if (UiState.menuCount != 5 || UiState.menu[0] != A_UNDO_LAST || UiState.menu[1] != UiState.U_PIN
-            || UiState.menu[2] != UiState.U_COUNT || UiState.menu[3] != UiState.U_END) { return false; }
-        UiState.depth = 0;
+        ViewModel.openMenu();   // 휴식: 10초 내 되돌리기 부스팅 → 휴식 시간 변경 → 운동 종료 (후보 없음: 폴백 없음)
+        if (ViewModel.menuCount != 5 || ViewModel.menu[0] != A_UNDO_LAST || ViewModel.menu[1] != ViewModel.U_PIN
+            || ViewModel.menu[2] != ViewModel.U_COUNT || ViewModel.menu[3] != ViewModel.U_END) { return false; }
+        ViewModel.depth = 0;
         Fixture.at(11000);
-        UiState.openMenu();
-        if (UiState.menu[0] != UiState.U_PIN || UiState.menu[1] != A_UNDO_LAST) { return false; }
-        UiState.depth = 0;
+        ViewModel.openMenu();
+        if (ViewModel.menu[0] != ViewModel.U_PIN || ViewModel.menu[1] != A_UNDO_LAST) { return false; }
+        ViewModel.depth = 0;
         SessionCore.dispatch(A_ENTER_SET, 0);
         SessionCore.dispatch(A_END_EXERCISE, 0);
         return SessionCore.phase() == PH_ALL_DONE && SessionCore.sumDone == 1 && SessionCore.sumPlanned == 4
@@ -361,35 +365,35 @@ module SessionCoreTest {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);
         Fixture.doSet();
-        EventBus.drain();
+        Dispatcher.drainEvents();
         if (Feedback.remaining() != 0 || Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
         Fixture.at(150000);
         SessionCore.normalize();
-        EventBus.drain();
+        Dispatcher.drainEvents();
         if (Feedback.remaining() != 4 || Feedback.onMs() != 600 || Feedback.periodMs() != 1100
             || Scheduler.dueOf(Scheduler.S_VIBE) != 151100) { return false; }
         // 감사 P1: 첫 진동 직후 150→180초 연장 → 카운트다운 복귀, 이전 만료의 남은 진동 취소.
         var m = SessionCore.dispatch(A_REST_PIN, 180);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         if ((m & CM_EVENTS) == 0 || SessionCore.restRemainMs() != 30000 || Feedback.remaining() != 0
             || Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
         // 감사 P1: RTC 무효 재부팅 복원 휴식은 경과 불명 → 300초로 고정해도 SLEEP(0Hz) 유지, 설정값만 저장.
         SessionCore.checkpoint();
-        Clocks.useFake(150000, 1000);
-        Clocks.sync();
+        Scheduler.useFake(150000, 1000);
+        Scheduler.sync();
         SessionCore.restore();
         SessionCore.dispatch(A_REST_PIN, 300);
-        if (SessionCore.phase() != PH_REST_OVERTIME_SLEEP || SessionStore.slRestSec(0) != 300) { return false; }
+        if (SessionCore.phase() != PH_REST_OVERTIME_SLEEP || SessionCore.slRestSec(0) != 300) { return false; }
         for (var i = 0; i < 4; i++) {
             Feedback.pulse();
         }
         if (Feedback.remaining() != 0) { return false; }
         Feedback.event(EV_REST_DUE);
         SessionCore.dispatch(A_ENTER_SET, 0);   // 진입 → 남은 진동 취소
-        EventBus.drain();
+        Dispatcher.drainEvents();
         if (Feedback.remaining() != 0 || Scheduler.isActive(Scheduler.S_VIBE)) { return false; }
         SessionCore.dispatch(A_COMPLETE_SET, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         if (SessionCore.phase() != PH_ALL_DONE || Feedback.remaining() != 0 || Scheduler.isActive(Scheduler.S_VIBE)) {
             return false;
         }
@@ -419,47 +423,47 @@ module SessionCoreTest {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 400, 10, 3);
         Fixture.prev(0, 400, 10);
-        Preloader.loaded = true;
+        Persistence.loaded = true;
         Dispatcher.visible = true;
         Dispatcher._framePending = false;
         Dispatcher._render(CM_ALL);
-        Dispatcher.key(Keymap.START);
-        Dispatcher.key(Keymap.UP);
-        Dispatcher.key(Keymap.UP);
+        Dispatcher.key(ViewModel.START);
+        Dispatcher.key(ViewModel.UP);
+        Dispatcher.key(ViewModel.UP);
         if (!_see(logger, "12|10회 추천")) { return false; }
-        Dispatcher.press(Keymap.UP);   // onKeyPressed 미리보기 → 원복
+        Dispatcher.press(ViewModel.UP);   // onKeyPressed 미리보기 → 원복
         if (!_see(logger, "13|10회 추천")) { return false; }
         Dispatcher.rollback();
         if (!_see(logger, "12|10회 추천")) { return false; }
         // 무게 수정 40 → 42.5kg: 직전 40×10 기준 Epley 8회. 기록 횟수 12회는 그대로.
-        Dispatcher.key(Keymap.BACK);
-        Dispatcher.key(Keymap.UP);
+        Dispatcher.key(ViewModel.BACK);
+        Dispatcher.key(ViewModel.UP);
         if (!_see(logger, "42.5|8회 추천") || !ViewModel.aux.equals("12 회")) { return false; }
-        Dispatcher.key(Keymap.BACK);
+        Dispatcher.key(ViewModel.BACK);
         if (!_see(logger, "12|8회 추천")) { return false; }
         // 42.5×12 완료 → 다음 세트 과부하 11회 추천, 기록 중 DOWN 에도 고정.
-        Dispatcher.key(Keymap.START);
+        Dispatcher.key(ViewModel.START);
         if (!_see(logger, "42.5|11회 추천")) { return false; }
-        Dispatcher.key(Keymap.START);
+        Dispatcher.key(ViewModel.START);
         for (var i = 0; i < 7; i++) {
-            Dispatcher.key(Keymap.DOWN);
+            Dispatcher.key(ViewModel.DOWN);
         }
         if (!_see(logger, "4|11회 추천")) { return false; }
         // 42.5×4 미달 → 마지막 세트 빨강 힌트, 기록 중 UP 에도 힌트 유지.
-        Dispatcher.key(Keymap.START);
-        Dispatcher.key(Keymap.START);
-        Dispatcher.key(Keymap.UP);
+        Dispatcher.key(ViewModel.START);
+        Dispatcher.key(ViewModel.START);
+        Dispatcher.key(ViewModel.UP);
         if (!_see(logger, "5|직전 4회 / 감량 권장")) { return false; }
         // 웜업 W1 (빈봉 처방 10회 추천): 기록 중 UP 에도 고정.
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);
         SessionCore.dispatch(A_INSERT_SET, KIND_WARMUP);
-        Preloader.loaded = true;
+        Persistence.loaded = true;
         Dispatcher.visible = true;
         Dispatcher._framePending = false;
         Dispatcher._render(CM_ALL);
-        Dispatcher.key(Keymap.START);
-        Dispatcher.key(Keymap.UP);
+        Dispatcher.key(ViewModel.START);
+        Dispatcher.key(ViewModel.UP);
         var ok = _see(logger, "11|10회 추천");
         Dispatcher.visible = false;
         return ok;

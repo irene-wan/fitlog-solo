@@ -1,7 +1,7 @@
-// ui/UiState.mc — 오버레이 스택 · 포커스/3단 단위 · 2원화 설정 메뉴 (docs/10 v2.4 §1-2). 도메인 불변.
+// ui/mc — 오버레이 스택 · 포커스/3단 단위 · 2원화 설정 메뉴 (docs/10 v2.4 §1-2). 도메인 불변.
 import Toybox.Lang;
 
-module UiState {
+module ViewModel {
     const MENU = 1;
     const REORDER = 2;
     const PIN = 3;
@@ -63,18 +63,19 @@ module UiState {
 
     (:testSupport)
     function weight() as Boolean {
-        return (SessionStore.buf[SessionStore.H_UIF] & UIF_WEIGHT) != 0;
+        return (SessionCore.buf[SessionCore.H_UIF] & UIF_WEIGHT) != 0;
     }
 
     function stepIdx() as Number {
-        return (SessionStore.buf[SessionStore.H_UIF] & UIF_STEP_MASK) >> UIF_STEP_SHIFT;
+        return (SessionCore.buf[SessionCore.H_UIF] & UIF_STEP_MASK) >> UIF_STEP_SHIFT;
     }
 
-    // 3단 단위 순환 가능: 준비·휴식·시간 준비 + (중량 기구 또는 시간 종목).
+    // 3단 단위 순환 가능: 준비·휴식·시간 준비 + (중량 기구 또는 시간 종목) = 맨몸 외 전부
+    // (Catalog.load 가 「초 단위 ⇔ EQ_TIMED」를 강제, 대상 없음 = 맨몸 취급).
     function canStep() as Boolean {
         var p = SessionCore.phase();
         return (p == PH_PREP || p == PH_TIMED_PREP || SessionCore.isRest(p))
-            && (SessionCore.targetIsTimed() || Catalog.usesWeight(SessionCore.targetEx()));
+            && Catalog.equip(SessionCore.targetEx()) != EQ_BODYWEIGHT;
     }
 
     // 화면 그룹: 준비(1) · 기록(2) · 휴식(3, RUNNING/OVERTIME/SLEEP 동일) · 기타(0).
@@ -95,9 +96,9 @@ module UiState {
         if ((changed & (CM_PHASE | CM_CURSOR)) != 0 && !loaded && (_target != target || _group(before) != _group(p))) {
             var st = 0;
             if (target != NO_IDX) {
-                st = WeightModel.defaultStepIdx(SessionCore.targetEx(), DualAnchor.kgOf(SessionCore.draft()));
+                st = Catalog.defaultStepIdx(SessionCore.targetEx(), DualAnchor.kgOf(SessionCore.draft()));
             }
-            SessionStore.p8(SessionStore.H_UIF, st << UIF_STEP_SHIFT);
+            SessionCore.buf[SessionCore.H_UIF] = st << UIF_STEP_SHIFT;
         }
         _target = target;
         if (p == PH_IDLE || p >= PH_FINISHING) {
@@ -112,9 +113,14 @@ module UiState {
         }
     }
 
-    function _add(code as Number) as Void {
-        menu[menuCount] = code;
-        menuCount++;
+    // Each byte is an optional action, in display order. Zero skips the row.
+    function _menuRows(actions as Number) as Void {
+        var n = menuCount;
+        for (; actions != 0; actions >>= 8) {
+            var code = actions & 0xFF;
+            if (code != 0) { menu[n] = code; n++; }
+        }
+        menuCount = n;
     }
 
     // 「설정」 (HOLD UP): 화면별 3~4개, 종목 전환 중복 0%. HOLD BACK 미지원이면 하단 「다른 종목 선택」 폴백.
@@ -124,154 +130,156 @@ module UiState {
         var rest = SessionCore.isRest(p);
         if (rest || p == PH_ALL_DONE) {
             var boost = SessionCore.undoBoosted();
-            if (boost) { _add(A_UNDO_LAST); }
             var target = SessionCore.pinTargetSlot();
-            var pin = SessionStore.h8(SessionStore.H_PIN_SLOT);
-            if (rest && target < SessionStore.nSlots() && !Persistence.profileLocked && (pin == NO_IDX || pin == target)) {
-                _add(U_PIN);
-            }
-            if (!boost && SessionCore.undoEligible()) { _add(A_UNDO_LAST); }
+            var pin = SessionCore.buf[SessionCore.H_PIN_OWNER];
+            var canPin = rest && target < SessionCore.buf[SessionCore.H_NSLOTS] && !Persistence.profileLocked
+                && (pin == NO_IDX || pin == SessionCore.slotByte(target, SessionCore.SR_EX));
+            _menuRows((boost ? A_UNDO_LAST : 0) | (canPin ? U_PIN << 8 : 0)
+                | (!boost && SessionCore.undoEligible() ? A_UNDO_LAST << 16 : 0));
         } else if (SessionCore.targetIsWarmup()) {
-            if (!Persistence.profileLocked) { _add(A_PIN_WARMUP); }
-            _add(A_CANCEL_WARMUP);
+            _menuRows((Persistence.profileLocked ? 0 : A_PIN_WARMUP) | A_CANCEL_WARMUP << 8);
         } else {
-            if (SessionCore.canWarmup()) { _add(A_INSERT_SET); }
-            if (p == PH_PREP || (p >= PH_IN_SET && p <= PH_TIMED_DONE && p != PH_TIMED_RUNNING)) { _add(A_END_EXERCISE); }
+            var canSkip = p >= PH_PREP && p <= PH_TIMED_DONE && p != PH_TIMED_RUNNING;
+            _menuRows((SessionCore.canWarmup() ? A_INSERT_SET : 0) | (canSkip ? A_END_EXERCISE << 8 : 0));
         }
-        if (SessionCore.target() != NO_IDX) { _add(U_COUNT); }
-        _add(U_END);
-        if (!RawHold.enabled && (p == PH_PREP || p == PH_IN_SET || p == PH_TIMED_PREP || rest || p == PH_ALL_DONE)) {
-            _add(U_REORDER);
-        }
+        var canReorder = !InputAdapter.enabled && (p >= PH_PREP && p <= PH_TIMED_PREP || rest || p == PH_ALL_DONE);
+        _menuRows((SessionCore.target() != NO_IDX ? U_COUNT : 0) | U_END << 8 | (canReorder ? U_REORDER << 16 : 0));
         push(MENU);
     }
 
     // 종목 전환 후보: 직전 미완료 종목 ★ 1번 핀 + slotOrder 순 미완료 종목 (현재 제외).
-    function _collectSlots() as Boolean {
-        var header = SessionStore.buf;
-        var store = SessionStore;
-        var current = header[SessionStore.H_CURSLOT];
-        var candidate = header[SessionStore.H_SWITCHED];
-        slotCount = 0;
-        pinned = NO_IDX;
-        if (candidate < header[SessionStore.H_NSLOTS] && candidate != current && store.slotHasPending(candidate)) {
-            pinned = candidate;
-            slots[slotCount] = candidate;
-            slotCount++;
+    function openReorder() as Boolean {
+        var header = SessionCore.buf;
+        var store = SessionCore;
+        var current = header[SessionCore.H_CURSLOT];
+        var candidate = header[SessionCore.H_SWITCHED];
+        var ns = header[SessionCore.H_NSLOTS];
+        var out = slots;
+        var n = 0;
+        if (candidate < ns && candidate != current && store.firstPendingOf(candidate) != NO_IDX) {
+            out[0] = candidate;
+            n = 1;
+        } else {
+            candidate = NO_IDX;
         }
-        for (var i = 0; i < header[SessionStore.H_NSLOTS]; i++) {
-            var s = store.orderAt(i);
-            if (s != current && s != pinned && store.slotHasPending(s)) {
-                slots[slotCount] = s;
-                slotCount++;
+        pinned = candidate;
+        for (var i = 0; i < ns; i++) {
+            var s = header[SessionCore.ORDER_OFF + i];
+            if (s != current && s != candidate && store.firstPendingOf(s) != NO_IDX) {
+                out[n] = s;
+                n++;
             }
         }
-        return slotCount > 0;
-    }
-
-    function openReorder() as Boolean {
-        _collectSlots();
+        slotCount = n;
         push(REORDER);
         return true;
     }
 
     function openPin() as Void {
         pinSlot = SessionCore.pinTargetSlot();
-        pinEx = SessionStore.slEx(pinSlot);
-        var sec = SessionStore.slRestSec(pinSlot);
+        pinEx = SessionCore.slotByte(pinSlot, SessionCore.SR_EX);
+        var sec = SessionCore.slRestSec(pinSlot);
         pinSeconds = clampInt(((sec + 7) / PIN_STEP_SEC) * PIN_STEP_SEC, PIN_MIN_SEC, PIN_MAX_SEC);
         push(PIN);
     }
 
     function action(code as Number, arg as Number) as Number {
-        switch (code) {
-            case U_HOME_MOVE:
-                var n = Catalog.routineCount();
-                if (n == 0) { return CM_CONSUMED; }
-                home = (home + arg + n + 2) % (n + 2);
-                return CM_UI;
-            case U_GATE_MOVE:
-                gate = (gate + arg + 3) % 3;
-                return CM_UI;
-            case U_MENU:
-                if (SessionCore.phase() == PH_IDLE) {
-                    push(SETTINGS);
-                    _cursors[depth - 1] = DualAnchor.mode;
-                } else {
-                    openMenu();
-                }
-                return CM_UI;
-            case U_PAUSE_MENU:
-                var m = SessionCore.apply(A_TIMED_PAUSE, 0);
-                openMenu();
-                return m | CM_UI;
-            case U_BACK:
-                if (overlay() == SessionEdit.ADD || overlay() == SessionEdit.SWAP) {
-                    Catalog.pruneNames();
-                    TextCache.clear();
-                }
-                pop();
-                return CM_UI;
-            case U_COUNT:
-                push(SessionEdit.COUNT);
-                return CM_UI;
-            case U_ADJUST: return SessionEdit.adjust(arg);
-            case U_COMMIT: return SessionEdit.commit();
-            case U_MOVE:
-                return _move(arg);
-            case U_SELECT:
-                return _select();
-            case U_FIELD:
-                // SCR_WORK: [무게] ↔ [↕회] 1클릭 전환 (무게 기구만).
-                if (SessionCore.phase() == PH_IN_SET && Catalog.usesWeight(SessionCore.targetEx())) {
-                    return _setFlags(SessionStore.h8(SessionStore.H_UIF) ^ UIF_WEIGHT);
-                }
-                return CM_CONSUMED;
-            case U_STEP:
-                if (canStep()) {
-                    var f = SessionStore.h8(SessionStore.H_UIF);
-                    return _setFlags((f & ~UIF_STEP_MASK) | (((stepIdx() + 1) % 3) << UIF_STEP_SHIFT));
-                }
-                return CM_CONSUMED;
-            case U_REORDER:
-                depth = 0;
-                openReorder();
-                return CM_UI;
-            case U_PIN:
-                openPin();
-                return CM_UI;
-            case U_END:
-                // 설정 「운동 종료」: 완료 0개여도 비파괴 종료 확인만 연다 (docs/10 §1-2).
-                push(CONFIRM);
-                return CM_UI;
+        // dir 부호는 ViewModel.argument 가 정한다: PIN 은 휴식초 증감, 목록은 커서 인덱스 증감.
+        if (code == U_MOVE) {
+            var screen = overlay();
+            if (screen == PIN) {
+                var sec = clampInt(pinSeconds + arg * PIN_STEP_SEC, PIN_MIN_SEC, PIN_MAX_SEC);
+                if (sec == pinSeconds) { return CM_CONSUMED; }
+                pinSeconds = sec;
+            } else {
+                var count = rowCount(screen);
+                _cursors[depth - 1] = (cursor() + arg + count) % count;
+            }
+            return CM_UI;
         }
-        return CM_CONSUMED;
-    }
-
-    // 순수 UI 플래그 (단위 순환·포커스): 1.2KB 저장을 예약하지 않는다 (CM_UIF → 다음 저장·숨김에 동반, W2D).
-    function _setFlags(flags as Number) as Number {
-        SessionStore.buf[SessionStore.H_UIF] = flags;
-        return CM_UI | CM_UIF;
-    }
-
-    // dir 부호는 Keymap.argument 가 정한다: PIN 은 휴식초 증감, 목록은 커서 인덱스 증감.
-    function _move(dir as Number) as Number {
-        var screen = overlay();
-        if (screen == PIN) {
-            var sec = clampInt(pinSeconds + dir * PIN_STEP_SEC, PIN_MIN_SEC, PIN_MAX_SEC);
-            if (sec == pinSeconds) { return CM_CONSUMED; }
-            pinSeconds = sec;
+        if (code == U_STEP) {
+            if (canStep()) {
+                // 순수 UI 플래그 (단위 순환·포커스): 1.2KB 저장을 예약하지 않는다 (CM_UIF → 다음 저장·숨김에 동반, W2D).
+                var b = SessionCore.buf;
+                b[SessionCore.H_UIF] = (b[SessionCore.H_UIF] & ~UIF_STEP_MASK) | (((stepIdx() + 1) % 3) << UIF_STEP_SHIFT);
+                return CM_UI | CM_UIF;
+            }
+            return CM_CONSUMED;
+        }
+        if (code == U_FIELD) {
+            // SCR_WORK: [무게] ↔ [↕회] 1클릭 전환 (무게 기구만).
+            if (SessionCore.phase() == PH_IN_SET && Catalog.usesWeight(SessionCore.targetEx())) {
+                var b = SessionCore.buf;
+                b[SessionCore.H_UIF] = b[SessionCore.H_UIF] ^ UIF_WEIGHT;
+                return CM_UI | CM_UIF;
+            }
+            return CM_CONSUMED;
+        }
+        if (code == U_HOME_MOVE) {
+            var n = Catalog.routineCount();
+            if (n == 0) { return CM_CONSUMED; }
+            home = (home + arg + n + 2) % (n + 2);
+            return CM_UI;
+        }
+        if (code == U_GATE_MOVE) {
+            gate = (gate + arg + 3) % 3;
+            return CM_UI;
+        }
+        if (code == U_ADJUST) {
+            var edited = SessionCore.editCount(arg);
+            if (edited < 0) { return Dispatcher.discard(); }
+            if ((edited & CM_UI) != 0) { depth = 0; }
+            return edited;
+        }
+        if (code == U_SELECT) {
+            return _select();
+        }
+        if (code == U_BACK) {
+            if (overlay() == ADD || overlay() == SWAP) {
+                Catalog.pruneNames();
+                TextCache.clear();
+            }
+            pop();
+            return CM_UI;
+        }
+        if (code == U_MENU) {
+            if (SessionCore.phase() == PH_IDLE) {
+                push(SETTINGS);
+                _cursors[depth - 1] = DualAnchor.mode;
+            } else {
+                openMenu();
+            }
+            return CM_UI;
+        }
+        if (code == U_PAUSE_MENU) {
+            var m = SessionCore.apply(A_TIMED_PAUSE, 0);
+            openMenu();
+            return m | CM_UI;
+        }
+        if (code == U_COMMIT) {
+            return commitRoutine();
+        }
+        if (code == U_REORDER) {
+            depth = 0;
+            openReorder();
+        } else if (code == U_PIN) {
+            openPin();
+        } else if (code == U_COUNT || code == U_END) {
+            // 설정 「운동 종료」: 완료 0개여도 비파괴 종료 확인만 연다 (docs/10 §1-2).
+            push(code == U_COUNT ? COUNT : CONFIRM);
         } else {
-            var count = screen == MENU ? menuCount : (screen == REORDER ? editRows() : (screen == SETTINGS ? 3 : 2));
-            if (screen == SessionEdit.GROUP) { count = 6; }
-            if (screen == SessionEdit.SWAP || screen == SessionEdit.ADD) { count = SessionEdit.count; }
-            _cursors[depth - 1] = (cursor() + dir + count) % count;
+            return CM_CONSUMED;
         }
         return CM_UI;
     }
 
-    function editRows() as Number {
-        return slotCount + (SessionCore.target() == NO_IDX ? 1 : 2);
+    function rowCount(screen as Number) as Number {
+        if (screen == HOME_ROWS) { return Catalog.routineCount() + 2; }
+        if (screen == MENU) { return menuCount; }
+        if (screen == REORDER) { return slotCount + (SessionCore.target() == NO_IDX ? 1 : 2); }
+        if (screen == GROUP) { return 6; }
+        if (screen == SWAP || screen == ADD) { return Catalog.choiceCount; }
+        return screen == SETTINGS || screen == RESUME_ROWS ? 3 : 2;
     }
 
     function _select() as Number {
@@ -283,8 +291,8 @@ module UiState {
         }
         if (screen == MENU) {
             var code = menu[k];
-            if (code == U_END && SessionStore.seq() == 0) {
-                return Lifecycle.discard();   // 메뉴 「운동 종료」 선택 자체가 확인: 기록 0 → 저장 없이 폐기
+            if (code == U_END && SessionCore.buf[SessionCore.H_SEQ] == 0) {
+                return Dispatcher.discard();   // 메뉴 「운동 종료」 선택 자체가 확인: 기록 0 → 저장 없이 폐기
             }
             if (code == U_END || code == U_REORDER || code == U_PIN) {
                 return action(code, 0);
@@ -297,31 +305,45 @@ module UiState {
             depth = 0;
             return CM_UI | SessionCore.apply(A_REST_PIN, (pinSlot << 16) | pinSeconds);
         }
-        if (screen == SessionEdit.COUNT) {
+        if (screen == COUNT) {
             depth = 0;
             return CM_UI;
         }
-        if (screen == SessionEdit.GROUP) {
-            SessionEdit.group = SessionEdit.orderedGroup(k);
-            TaskQueue.push(TaskQueue.EDIT, SessionEdit.LOAD_GROUP);
+        if (screen == GROUP) {
+            Catalog.group = Catalog.orderedGroup(k);
+            Scheduler.queueTask(Scheduler.EDIT, Dispatcher.LOAD_GROUP);
             return CM_UI;
         }
-        if (screen == SessionEdit.SWAP || screen == SessionEdit.ADD) {
-            var job = screen == SessionEdit.SWAP ? SessionEdit.APPLY_SWAP : SessionEdit.APPLY_ADD;
-            TaskQueue.push(TaskQueue.EDIT, job | SessionEdit.choices[k]);
+        if (screen == SWAP || screen == ADD) {
+            var job = screen == SWAP ? Dispatcher.APPLY_SWAP : Dispatcher.APPLY_ADD;
+            Scheduler.queueTask(Scheduler.EDIT, job | Catalog.choices[k]);
             return CM_UI;
         }
         if (screen == REORDER) {
             if (k >= slotCount) {
                 if (k == slotCount && SessionCore.target() != NO_IDX) {
-                    TaskQueue.push(TaskQueue.EDIT, SessionEdit.LOAD_SWAP);
-                } else { push(SessionEdit.GROUP); }
+                    Scheduler.queueTask(Scheduler.EDIT, Dispatcher.LOAD_SWAP);
+                } else { push(GROUP); }
                 return CM_UI;
             }
             depth = 0;
             return CM_UI | SessionCore.apply(A_MOVE_NEXT, slots[k]);
         }
         pop();
-        return CM_UI | (k == 0 ? Lifecycle.action(A_FINISH_SESSION, 0) : 0);
+        return CM_UI | (k == 0 ? Dispatcher.action(A_FINISH_SESSION, 0) : 0);
+    }
+
+    const SWAP = 6;
+    const GROUP = 7;
+    const ADD = 8;
+    const COUNT = 9;
+
+    function commitRoutine() as Number {
+        var row = SessionCore.routineCandidate;
+        if (row == null || Persistence.profileLocked || Persistence.routineUpdate != null) { return CM_CONSUMED; }
+        Persistence.routineUpdate = row;
+        Scheduler.setEarliest(Scheduler.S_FLUSH, Scheduler.MIN_DELAY);
+        SessionCore.routineCandidate = null;
+        return CM_UI;
     }
 }

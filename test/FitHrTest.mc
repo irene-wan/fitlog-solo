@@ -5,7 +5,7 @@ module FitHrTest {
     var events as Array<Array<Number>> = [];
 
     function event(raw as Number, kg as Number, amount as Number) as Boolean {
-        events.add([raw, kg, amount, Clocks.ms()]);
+        events.add([raw, kg, amount, Scheduler.ms()]);
         return true;
     }
 
@@ -13,26 +13,107 @@ module FitHrTest {
         Fixture.reset();
         events = [];
         Fixture.start(Fixture.BAR, 500, 12, 3);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         FitSink.fake = new Method(FitHrTest, :event);
         FitSink.request();
         FitSink.run(false);
+    }
+
+    var faultMask = 0;
+
+    function allow(op as Number) as Boolean {
+        if ((faultMask & 4) != 0 && op == 2) { throw new Lang.Exception(); }
+        return (faultMask & (1 << op)) == 0;
+    }
+
+    (:test, :suiteA)
+    function fitRetryKeepsLapAndTombstone(logger as Test.Logger) as Boolean {
+        Fixture.reset();
+        events = [];
+        Fixture.start(Fixture.BAR, 500, 12, 2);
+        FitSink.fake = new Method(FitHrTest, :event);
+        FitSink.fakeFault = new Method(FitHrTest, :allow);
+        FitSink.request();
+        Fixture.doSet();
+        Dispatcher.drainEvents();
+        faultMask = 1;
+        FitSink.run(false);
+        if (!FitSink.fitWarn || FitSink.next != 1 || events.size() != 0) { return false; }
+        Fixture.at(10000);
+        faultMask = 2;
+        FitSink.run(false);
+        if (FitSink.next != 1 || events.size() != 1) { return false; }
+        faultMask = 0;
+        FitSink.run(false);
+        SessionCore.apply(A_UNDO_LAST, 0);
+        Dispatcher.drainEvents();
+        SessionCore.apply(A_COMPLETE_SET, 0);
+        Dispatcher.drainEvents();
+        Fixture.at(11500);
+        faultMask = 2;
+        FitSink.run(false);
+        if (FitSink.tomb == 0 || FitSink.next != 1 || events.size() != 2) { return false; }
+        faultMask = 0;
+        FitSink.run(false);
+        Fixture.at(21500);
+        FitSink.run(false);
+        return events.size() == 4 && events[2][0] == events[1][0]
+            && events[2][2] == 0xFFFF && events[3][0] == events[1][0] && events[3][2] == 12;
+    }
+
+    (:test, :suiteA)
+    function fitCloseFailureReleasesLocalFinish(logger as Test.Logger) as Boolean {
+        setup();
+        Fixture.fakeStorage();
+        Fixture.doSet();
+        Dispatcher._effects(SessionCore.phase(), SessionCore.apply(A_FINISH_SESSION, 0));
+        faultMask = 12;
+        FitSink.fakeFault = new Method(FitHrTest, :allow);
+        FitSink.run(false);
+        if (!FitSink.fitWarn || !FitSink._releasePending || FitSink.close != 0) { return false; }
+        for (var i = 0; i < 8 && Persistence.busy(); i++) { Persistence.step(); }
+        if (SessionCore.phase() != PH_FINISHED) { return false; }
+        var n = events.size();
+        FitSink.request();
+        FitSink.run(false);
+        if (FitSink.opened || events.size() != n) { return false; }
+        faultMask = 0;
+        FitSink.run(false);
+        return FitSink.opened && !FitSink._releasePending;
+    }
+
+    (:test, :suiteA)
+    function appendedTimedStartReleasesFitDelay(logger as Test.Logger) as Boolean {
+        Fixture.reset();
+        Fixture.start(Fixture.BAR, 500, 12, 1);
+        FitSink.request();
+        FitSink.run(false);
+        Fixture.doSet();
+        Dispatcher.drainEvents();
+        if (!FitSink.waiting || SessionCore.phase() != PH_ALL_DONE) { return false; }
+        SessionCore.editExercise(Fixture.TIMED, false, null);
+        var fresh = SessionCore.apply(A_TIMED_START, 0);
+        Dispatcher.drainEvents();
+        FitSink.run(false);
+        if ((fresh & CM_EVENTS) == 0 || FitSink.next != 2) { return false; }
+        SessionCore.apply(A_TIMED_PAUSE, 0);
+        return (SessionCore.apply(A_TIMED_START, 0) & CM_EVENTS) == 0;
     }
 
     (:test, :suiteD)
     function fitDelayUndoAndResume(logger as Test.Logger) as Boolean {
         setup();
         Fixture.doSet();
-        EventBus.drain();
+        Dispatcher.drainEvents();
         Fixture.at(9999);
         FitSink.run(false);
         if (events.size() != 1 || events[0][1] != Fixture.EPOCH) { return false; }
         SessionCore.apply(A_UNDO_LAST, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         FitSink.run(false);
         if (events.size() != 1) { return false; }
         SessionCore.apply(A_COMPLETE_SET, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         Fixture.at(19999);
         FitSink.run(false);
         FitSink.run(true);
@@ -40,7 +121,7 @@ module FitHrTest {
         FitSink.run(false);
         if (events.size() != 4 || events[3][1] != Fixture.EPOCH || events[1][2] != 12) { return false; }
         SessionCore.apply(A_UNDO_LAST, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         FitSink.run(false);
         return events.size() == 5 && events[4][0] == events[1][0]
             && events[4][1] == KG_UNSET && events[4][2] == 0xFFFF;
@@ -50,28 +131,28 @@ module FitHrTest {
     function fitGapAndDiscard(logger as Test.Logger) as Boolean {
         setup();
         Fixture.doSet();
-        EventBus.drain();
+        Dispatcher.drainEvents();
         Fixture.at(10000);
         FitSink.run(false);
         SessionCore.apply(A_UNDO_LAST, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         SessionCore.apply(A_COMPLETE_SET, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         FitSink.run(false);
         if (events.size() != 2) { return false; }
         Fixture.at(11500);
         FitSink.run(false);
         if (events.size() != 3 || events[2][2] != 0xFFFF) { return false; }
         SessionCore.apply(A_ENTER_SET, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         Fixture.at(12999);
         FitSink.run(false);
         if (events.size() != 3) { return false; }
         Fixture.at(13000);
         FitSink.run(false);
         if (events.size() != 4 || events[3][0] != events[2][0] || events[3][2] != 12) { return false; }
-        Lifecycle.discard();
-        EventBus.drain();
+        Dispatcher.discard();
+        Dispatcher.drainEvents();
         FitSink.run(false);
         return events.size() == 5 && events[4][1] == 0 && !FitSink.opened;
     }
@@ -88,9 +169,9 @@ module FitHrTest {
         Fixture.at(300000);
         SessionCore.normalize();
         SessionCore.apply(A_COMPLETE_SET, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         SessionCore.apply(A_ENTER_SET, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         FitSink.run(false);
         if (events.size() != 2 || events[1][0] != ((Fixture.TIMED << 8) | 1)
             || events[1][1] != KG_UNSET || events[1][2] != 300) { return false; }
@@ -99,7 +180,7 @@ module FitHrTest {
         SessionCore.apply(A_TIMED_PAUSE, 0);
         SessionCore.apply(A_TIMED_FINISH, 0);
         SessionCore.apply(A_FINISH_SESSION, 0);
-        EventBus.drain();
+        Dispatcher.drainEvents();
         FitSink.run(false);
         if (events.size() != 2 || FitSink.close != FitSink.FINISH) { return false; }
         Fixture.at(301500);

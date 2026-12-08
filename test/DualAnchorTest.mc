@@ -34,24 +34,24 @@ module DualAnchorTest {
         ];
         for (var i = 0; i < rows.size(); i++) {
             var v = rows[i];
-            SessionStore.beginSession(0, SeedMeta.SEED_REV, Fixture.EPOCH, Fixture.EPOCH);
-            var s = SessionStore.addSlot(v[0], 8, 12, 30, 0, 0);
-            SessionStore.appendSet(s, KIND_MAIN, v[1], 8);
-            SessionStore.appendSet(s, v[8], v[4], v[5]);
-            SessionStore.stSetStatus(0, ST_DONE);
-            SessionStore.stSetSeq(0, 1);
-            SessionStore.stSetVal(0, v[2], v[3]);
-            SessionStore.recomputeLastDone(s);
-            var flags = SessionStore.stFlags(1);
+            SessionCore.beginSession(0, SeedMeta.SEED_REV, Fixture.EPOCH, Fixture.EPOCH);
+            var s = SessionCore.addSlot(v[0], 8, 12, 30, 0, 0);
+            SessionCore.appendSet(s, KIND_MAIN, v[1], 8);
+            SessionCore.appendSet(s, v[8], v[4], v[5]);
+            SessionCore.stSetStatus(0, ST_DONE);
+            SessionCore.buf[SessionCore.setOffset(0) + SessionCore.SE_SEQ] = 1;
+            SessionCore.stSetVal(0, v[2], v[3]);
+            SessionCore.recomputeLastDone(s);
+            var flags = SessionCore.setByte(1, SessionCore.SE_FLAGS);
             if (v[6] >= 0) {
-                SessionStore.stSetVKg(1, v[6]);
+                SessionCore.stSetVKg(1, v[6]);
                 flags |= SF_MANUAL_KG;
             }
             if (v[7] >= 0) {
-                SessionStore.stSetVReps(1, v[7]);
+                SessionCore.stSetVReps(1, v[7]);
                 flags |= SF_MANUAL_REPS;
             }
-            SessionStore.stSetFlags(1, flags);
+            SessionCore.buf[SessionCore.setOffset(1) + SessionCore.SE_FLAGS] = flags;
             for (var mode = ANCHOR_DUAL; mode <= ANCHOR_OFF; mode++) {
                 DualAnchor.mode = mode;
                 var d = DualAnchor.derive(1, false);
@@ -110,8 +110,8 @@ module DualAnchorTest {
         Fixture.reset();
         Fixture.start(Fixture.DB, 130, 12, 3);
         for (var i = 0; i < 3; i++) {
-            SessionStore.stSetPrevKg(i, i == 0 ? 130 : 150);
-            SessionStore.stSetPrevReps(i, 12);
+            SessionCore.stSetPrevKg(i, i == 0 ? 130 : 150);
+            SessionCore.stSetPrevReps(i, 12);
         }
         SessionCore.dispatch(A_ADJ_WEIGHT, 1);
         d = SessionCore.draft();
@@ -125,8 +125,8 @@ module DualAnchorTest {
         Fixture.start(Fixture.BAR, 900, 8, 2);
         if (!SessionCore.canWarmup() || SessionCore.warmupFor(0) != 450 + (10 << 16)) { return false; }
         SessionCore.dispatch(A_INSERT_SET, KIND_WARMUP);
-        if (SessionStore.stPKg(0) != 450 || SessionStore.stPReps(0) != 10 || SessionStore.stPKg(1) != 900
-            || SessionStore.mainNo(1) != 1 || SessionCore.phase() != PH_PREP || !SessionCore.targetIsWarmup()
+        if (SessionCore.setWord(0, SessionCore.SE_PKG) != 450 || SessionCore.setWord(0, SessionCore.SE_PREPS) != 10 || SessionCore.setWord(1, SessionCore.SE_PKG) != 900
+            || SessionCore.mainNo(1) != 1 || SessionCore.phase() != PH_PREP || !SessionCore.targetIsWarmup()
             || SessionCore.canWarmup()) { return false; }
         SessionCore.dispatch(A_ADJ_WEIGHT, 1);   // 웜업 무게 수정 → 본세트 전파 금지
         if (DualAnchor.kgOf(SessionCore.draft()) != 500 || DualAnchor.kgOf(DualAnchor.derive(1, false)) != 900
@@ -135,15 +135,15 @@ module DualAnchorTest {
             || SessionCore.dispatch(A_PIN_WARMUP, 0) != CM_CONSUMED) { return false; }
         Fixture.doSet();
         SessionCore.dispatch(A_REST_PIN, 120);   // 웜업 휴식은 60초 고정 (종목 기본만 변경)
-        if (SessionCore.restRemainMs() != 60000 || SessionStore.slLastDone(0) != NO_IDX
-            || DualAnchor.kgOf(SessionCore.draft()) != 900 || SessionStore.slRestSec(0) != 120) { return false; }
+        if (SessionCore.restRemainMs() != 60000 || SessionCore.slotByte(0, SessionCore.SR_LASTDONE) != NO_IDX
+            || DualAnchor.kgOf(SessionCore.draft()) != 900 || SessionCore.slRestSec(0) != 120) { return false; }
         Fixture.doSet();
         var l2 = HistoryCodec.upsert(null, 0, Fixture.EPOCH) as ByteArray;
         var l1 = HistoryCodec.l1Empty(SeedMeta.SEED_REV);
         HistoryCodec.l1Update(l1, Fixture.BAR, l2);
         var o = HistoryCodec.l1Find(l1, Fixture.BAR);
         return l2.size() == 2 + 15 + 2 * 7 && readU16(l1, o + HistoryCodec.E_TOPKG) == 900
-            && l1[o + HistoryCodec.E_NMAIN] == 1 && SessionStore.slLastDone(0) == 1;
+            && l1[o + HistoryCodec.E_NMAIN] == 1 && SessionCore.slotByte(0, SessionCore.SR_LASTDONE) == 1;
     }
 
     // 다음 세션: 고정 W1 자동 삽입 + 직전 기록(SetPrevKg/SetPrevReps) 1회 채움 + 이 웜업 취소.
@@ -156,29 +156,29 @@ module DualAnchorTest {
         Fixture.start(Fixture.BAR, 900, 8, 2);
         SessionCore.dispatch(A_ADJ_REPS, 2);
         Fixture.doSet();
-        SessionStore.stSetStatus(1, ST_DONE);
-        SessionStore.stSetVal(1, 1000, 8);
+        SessionCore.stSetStatus(1, ST_DONE);
+        SessionCore.stSetVal(1, 1000, 8);
         var l2 = HistoryCodec.upsert(null, 0, Fixture.EPOCH) as ByteArray;
         ProfileStore.setWarmPin(Fixture.BAR, 475, 10);
         SessionCore.beginPrep(0, Fixture.EPOCH + 1);
-        if (Planner.planItem(0, 0, l2) != 0 || SessionStore.nSets() != 3 || SessionStore.stKind(0) != KIND_WARMUP
-            || SessionStore.stPKg(0) != 475 || SessionStore.stPReps(0) != 10 || SessionStore.stPrevKg(1) != 900
-            || SessionStore.stPrevKg(0) != KG_UNSET || SessionStore.stPrevReps(0) != PREV_NONE || SessionStore.stPrevReps(1) != 10
-            || SessionStore.stPrevKg(2) != 1000 || SessionStore.stPrevReps(2) != 8 || SessionStore.stPKg(1) != 900) { return false; }
+        if (Catalog.planItem(0, 0, l2) != 0 || SessionCore.buf[SessionCore.H_NSETS] != 3 || SessionCore.stKind(0) != KIND_WARMUP
+            || SessionCore.setWord(0, SessionCore.SE_PKG) != 475 || SessionCore.setWord(0, SessionCore.SE_PREPS) != 10 || SessionCore.stPrevKg(1) != 900
+            || SessionCore.stPrevKg(0) != KG_UNSET || SessionCore.stPrevReps(0) != PREV_NONE || SessionCore.stPrevReps(1) != 10
+            || SessionCore.stPrevKg(2) != 1000 || SessionCore.stPrevReps(2) != 8 || SessionCore.setWord(1, SessionCore.SE_PKG) != 900) { return false; }
         Fixture.ready();
-        if (SessionCore.phase() != PH_PREP || SessionStore.curSet() != 0 || !SessionCore.targetIsWarmup()) { return false; }
-        UiState.openMenu();
-        if (UiState.menu[0] != A_PIN_WARMUP || UiState.menu[1] != A_CANCEL_WARMUP || UiState.menu[2] != UiState.U_COUNT || UiState.menu[3] != UiState.U_END) {
+        if (SessionCore.phase() != PH_PREP || SessionCore.buf[SessionCore.H_CURSET] != 0 || !SessionCore.targetIsWarmup()) { return false; }
+        ViewModel.openMenu();
+        if (ViewModel.menu[0] != A_PIN_WARMUP || ViewModel.menu[1] != A_CANCEL_WARMUP || ViewModel.menu[2] != ViewModel.U_COUNT || ViewModel.menu[3] != ViewModel.U_END) {
             return false;
         }
-        UiState.depth = 0;
+        ViewModel.depth = 0;
         SessionCore.dispatch(A_CANCEL_WARMUP, 0);
-        SessionStore.seal();
-        if (SessionStore.nSets() != 2 || SessionStore.curSet() != 0 || !SessionStore.isMain(0)
-            || SessionStore.stPrevReps(0) != 10 || SessionStore.stPrevKg(0) != 900 || SessionStore.stPrevReps(1) != 8
-            || SessionStore.stPrevKg(2) != KG_UNSET || SessionStore.stPrevReps(2) != PREV_NONE || SessionCore.phase() != PH_PREP
-            || !SessionStore.hasSflag(SFL_MODIFIED) || !SessionCore.canWarmup()
-            || SessionStore.validate(SessionStore.buf, 0) != SessionStore.V_OK) { return false; }
+        SessionCore.seal();
+        if (SessionCore.buf[SessionCore.H_NSETS] != 2 || SessionCore.buf[SessionCore.H_CURSET] != 0 || !SessionCore.isMain(0)
+            || SessionCore.stPrevReps(0) != 10 || SessionCore.stPrevKg(0) != 900 || SessionCore.stPrevReps(1) != 8
+            || SessionCore.stPrevKg(2) != KG_UNSET || SessionCore.stPrevReps(2) != PREV_NONE || SessionCore.phase() != PH_PREP
+            || !SessionCore.hasSflag(SFL_MODIFIED) || !SessionCore.canWarmup()
+            || SessionCore.validate(SessionCore.buf, 0) != SessionCore.V_OK) { return false; }
         SessionCore.dispatch(A_ADJ_WEIGHT, 1 | ARG_MIN_STEP);
         var d = SessionCore.draft();
         if (DualAnchor.kgOf(d) != 925 || DualAnchor.repsOf(d) != 9) { return false; }

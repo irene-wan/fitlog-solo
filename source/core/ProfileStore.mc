@@ -30,20 +30,22 @@ module ProfileStore {
     var buf as ByteArray = new [LEN]b;
 
     function initDefault(seedRev as Number, bodyX10 as Number) as Void {
-        var g = readU32(buf, P_GEN);
-        if (buf.size() != LEN) { buf = new [LEN]b; }
-        Bytes.fill(buf, 0, LEN, 0);
-        buf[0] = MAGIC0;
-        buf[1] = MAGIC1;
-        buf[2] = LEGACY;
-        writeU16(buf, P_LEN, LEN);
-        writeU32(buf, P_GEN, g);
-        writeU16(buf, P_SEEDREV, seedRev);
-        buf[P_STRATEGY] = ANCHOR_DUAL;
-        writeU16(buf, P_BODY, bodyX10);
+        var b = buf;
+        var g = readU32(b, P_GEN);
+        if (b.size() != LEN) {
+            b = new [LEN]b;
+            buf = b;
+        }
+        Bytes.fill(b, 0, LEN, 0);
+        b[0] = MAGIC0;
+        b[1] = MAGIC1;
+        b[2] = LEGACY;
+        writeU16(b, P_LEN, LEN);
+        writeU32(b, P_GEN, g);
+        writeU16(b, P_SEEDREV, seedRev);
+        b[P_STRATEGY] = ANCHOR_DUAL;
+        writeU16(b, P_BODY, bodyX10);
     }
-
-    function progression() as Number { return buf[P_PROGRESSION]; }
 
     (:testSupport)
     function setProgression(strategy as Number) as Void { buf[P_PROGRESSION] = strategy; }
@@ -57,58 +59,21 @@ module ProfileStore {
 
     function commitRoutine(row as ByteArray) as Void {
         var bytes = Bytes;
+        var b = buf;
+        var size = b.size();
+        var n = row.size();
         var o = routineOffset(row[0]);
-        if (o < 0) { o = buf.size(); }
-        var end = o == buf.size() ? o : o + 2 + buf[o + 1] * 3;
-        var next = new [buf.size() - (end - o) + row.size()]b;
-        bytes.copy(buf, 0, next, 0, o);
-        bytes.copy(row, 0, next, o, row.size());
-        bytes.copy(buf, end, next, o + row.size(), buf.size() - end);
+        if (o < 0) { o = size; }
+        var end = o == size ? o : o + 2 + b[o + 1] * 3;
+        var next = new [size - (end - o) + n]b;
+        bytes.copy(b, 0, next, 0, o);
+        bytes.copy(row, 0, next, o, n);
+        bytes.copy(b, end, next, o + n, size - end);
+        next[2] = SCHEMA;
+        writeU16(next, P_LEN, next.size());
         buf = next;
-        buf[2] = SCHEMA;
-        writeU16(buf, P_LEN, buf.size());
     }
 
-    function gen() as Number {
-        return readU32(buf, P_GEN);
-    }
-
-    function setGen(g as Number) as Void {
-        writeU32(buf, P_GEN, g);
-    }
-
-    function strategy() as Number {
-        return buf[P_STRATEGY];
-    }
-
-    function setStrategy(v as Number) as Void {
-        buf[P_STRATEGY] = v;
-    }
-
-    // 체중 kg×10 (보조 중량 Epley 유효 부하 = 체중 − 보조).
-    function bodyX10() as Number {
-        return readU16(buf, P_BODY);
-    }
-
-    function lastUid() as Number {
-        return readU32(buf, P_LASTUID);
-    }
-
-    function setLastUid(u as Number) as Void {
-        writeU32(buf, P_LASTUID, u);
-    }
-
-    function nPins() as Number {
-        return buf[P_NPINS];
-    }
-
-    function _find(ex as Number, start as Number, width as Number, count as Number) as Number {
-        var end = start + width * count;
-        for (var o = start; o < end; o += width) {
-            if (buf[o] == ex) { return o; }
-        }
-        return end;
-    }
 
     function pinRest(ex as Number) as Number {
         return _pin(ex, false, 0, 0) * 5;
@@ -116,10 +81,6 @@ module ProfileStore {
 
     function validPin(sec as Number) as Boolean {
         return sec >= PIN_MIN_SEC && sec <= PIN_MAX_SEC && sec % PIN_STEP_SEC == 0;
-    }
-
-    function setPin(ex as Number, sec as Number) as Boolean {
-        return validPin(sec) && _pin(ex, false, sec / 5, 0) != 0;
     }
 
     // 웜업 고정 핀: kgX10 | (reps << 16), 없으면 0.
@@ -135,28 +96,31 @@ module ProfileStore {
 
     // A zero value reads the pin. A write returns 1 only if it changed the image.
     function _pin(ex as Number, warm as Boolean, value as Number, reps as Number) as Number {
+        var b = buf;
         var start = warm ? P_WARM : P_PINS;
         var width = warm ? 4 : 2;
         var field = warm ? P_NWARM : P_NPINS;
-        var n = buf[field];
-        var o = _find(ex, start, width, n);
-        var found = o < start + n * width;
+        var n = b[field];
+        var end = start + n * width;
+        var o = start;
+        while (o < end && b[o] != ex) { o += width; }
+        var found = o < end;
         var old = 0;
         if (found) {
-            old = warm ? readU16(buf, o + 1) | (buf[o + 3] << 16) : buf[o + 1];
+            old = warm ? readU16(b, o + 1) | (b[o + 3] << 16) : b[o + 1];
         }
         if (value == 0) { return old; }
         if (ex < 0 || ex >= NO_IDX || old == (value | (reps << 16))) { return 0; }
         if (!found) {
             if (n == (warm ? MAX_WARM : MAX_PINS)) { return 0; }
-            buf[field] = n + 1;
-            buf[o] = ex;
+            b[field] = n + 1;
+            b[o] = ex;
         }
         if (warm) {
-            writeU16(buf, o + 1, value);
-            buf[o + 3] = reps;
+            writeU16(b, o + 1, value);
+            b[o + 3] = reps;
         } else {
-            buf[o + 1] = value;
+            b[o + 1] = value;
         }
         return 1;
     }
@@ -172,25 +136,50 @@ module ProfileStore {
     function validate(v as Object?, parity as Number) as Number {
         var bytes = Bytes;
         if (!(v instanceof Lang.ByteArray)) {
-            return SessionStore.V_TYPE;
+            return SessionCore.V_TYPE;
         }
         var b = v as ByteArray;
         if (b.size() < LEN || b.size() > LEN + Catalog.MAX_ROUTINES * (2 + MAX_SLOTS * 3)
             || readU16(b, P_LEN) != b.size()) {
-            return SessionStore.V_LEN;
+            return SessionCore.V_LEN;
         }
         var version = bytes.imageVersion(b, MAGIC0, SCHEMA);
-        if (version != SessionStore.V_OK) { return version; }
+        if (version != SessionCore.V_OK) { return version; }
         if (b[2] != (b.size() == LEN ? LEGACY : SCHEMA) || crcOf(b) != readU16(b, P_CRC)) {
-            return SessionStore.V_CRC;
+            return SessionCore.V_CRC;
         }
         var result = bytes.imageParity(b, parity);
-        if (result != SessionStore.V_OK) { return result; }
+        if (result != SessionCore.V_OK) { return result; }
         if (b[P_NPINS] > MAX_PINS || b[P_STRATEGY] > ANCHOR_OFF || b[P_NWARM] > MAX_WARM) {
-            return SessionStore.V_BOUNDS;
+            return SessionCore.V_BOUNDS;
         }
-        if (b[P_PROGRESSION] > Progression.PROG_OFF || !_validRoutines(b)) {
-            return SessionStore.V_BOUNDS;
+        if (b[P_PROGRESSION] > Catalog.PROG_OFF) {
+            return SessionCore.V_BOUNDS;
+        }
+        // 편집 루틴 행: [routineId][nItems] + 항목 × 3B, 루틴·종목 중복 없음, 본세트 합 ≤ MAX_SETS.
+        var used = 0;
+        var size = b.size();
+        for (var ro = LEN; ro < size;) {
+            if (ro + 2 > size) { return SessionCore.V_BOUNDS; }
+            var ri = Catalog.routineIndexOf(b[ro]);
+            var cnt = b[ro + 1];
+            ro += 2;
+            if (ri < 0 || (used & (1 << ri)) != 0 || cnt == 0 || cnt > MAX_SLOTS || ro + cnt * 3 > size) {
+                return SessionCore.V_BOUNDS;
+            }
+            used |= 1 << ri;
+            var once = new [32]b;
+            var total = 0;
+            for (var k = 0; k < cnt; k++) {
+                var rx = b[ro];
+                var count = b[ro + 1];
+                if (!Catalog.exists(rx) || bytes.seenSet(once, rx) || count < 1 || count > MAX_MAIN_PER_SLOT) {
+                    return SessionCore.V_BOUNDS;
+                }
+                total += count;
+                ro += 3;
+            }
+            if (total > MAX_SETS) { return SessionCore.V_BOUNDS; }
         }
         var seen = new [64]b;
         var nw = b[P_NWARM];
@@ -200,7 +189,7 @@ module ProfileStore {
             var wk = readU16(b, o + 1);
             var wr = b[o + 3];
             if (wx == NO_IDX || bytes.seenSet(seen, wx) || wk == 0 || wk == KG_UNSET || wr < 1 || wr > REPS_MAX) {
-                return SessionStore.V_BOUNDS;
+                return SessionCore.V_BOUNDS;
             }
         }
         var n = b[P_NPINS];
@@ -208,35 +197,10 @@ module ProfileStore {
             var ex = b[P_PINS + i * 2];
             var sec = b[P_PINS + i * 2 + 1] * 5;
             if (ex == NO_IDX || bytes.seenSet(seen, ex + 256) || !validPin(sec)) {
-                return SessionStore.V_BOUNDS;
+                return SessionCore.V_BOUNDS;
             }
         }
-        return SessionStore.V_OK;
-    }
-
-    function _validRoutines(b as ByteArray) as Boolean {
-        var used = 0;
-        for (var o = LEN; o < b.size();) {
-            if (o + 2 > b.size()) { return false; }
-            var r = Catalog.routineIndexOf(b[o]);
-            var n = b[o + 1];
-            o += 2;
-            if (r < 0 || (used & (1 << r)) != 0 || n == 0 || n > MAX_SLOTS || o + n * 3 > b.size()) { return false; }
-            used |= 1 << r;
-            var seen = new [32]b;
-            var total = 0;
-            for (var i = 0; i < n; i++) {
-                var ex = b[o];
-                var count = b[o + 1];
-                if (!Catalog.exists(ex) || Bytes.seenSet(seen, ex) || count < 1 || count > MAX_MAIN_PER_SLOT) {
-                    return false;
-                }
-                total += count;
-                o += 3;
-            }
-            if (total > MAX_SETS) { return false; }
-        }
-        return true;
+        return SessionCore.V_OK;
     }
 
     function adopt(b as ByteArray) as Void {

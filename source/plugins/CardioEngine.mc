@@ -19,7 +19,6 @@ module CardioEngine {
     var due = 0;
     var left = 0;
     var warning = 0;
-    var _presets as ByteArray = [60, 60, 8, 30, 90, 10, 120, 60, 6]b;
 
     function label(index as Number) as String { return index == 0 ? "인터벌 러닝" : "인클라인 워킹"; }
 
@@ -33,17 +32,18 @@ module CardioEngine {
         return CM_UI;
     }
 
+    // 프리셋 (질주/회복/라운드): 0 = 60/60×8 · 1 = 30/90×10 · 2 = 120/60×6 · 3(직접 설정)은 0번 값에서 시작.
     function _defaults() as Void {
-        var o = (preset % 3) * 3;
-        run = _presets[o];
-        rest = _presets[o + 1];
-        rounds = _presets[o + 2];
+        var p = preset % 3;
+        run = p == 0 ? 60 : (p == 1 ? 30 : 120);
+        rest = p == 1 ? 90 : 60;
+        rounds = p == 0 ? 8 : (p == 1 ? 10 : 6);
     }
 
     function visibleHr() as Boolean { return showHr && state == RUNNING; }
 
     function seconds() as Number {
-        return ceilDiv(state == RUNNING ? maxInt(0, due - Clocks.ms()) : left, 1000);
+        return ceilDiv(state == RUNNING ? maxInt(0, due - Scheduler.ms()) : left, 1000);
     }
 
     function elapsedSec() as Number {
@@ -52,7 +52,7 @@ module CardioEngine {
 
     function pause() as Void {
         if (state == RUNNING) {
-            left = maxInt(0, due - Clocks.ms());
+            left = maxInt(0, due - Scheduler.ms());
             state = PAUSED;
             Feedback.cancel();
         }
@@ -60,7 +60,7 @@ module CardioEngine {
 
     function key(k as Number) as Number {
         if (state == SETUP) {
-            var dir = k == Keymap.UP ? 1 : (k == Keymap.DOWN ? -1 : 0);
+            var dir = k == ViewModel.UP ? 1 : (k == ViewModel.DOWN ? -1 : 0);
             if (dir != 0) {
                 if (mode == 1) { run = clampInt(run + dir * 300, 300, 7200); }
                 else if (field == 0) {
@@ -69,56 +69,55 @@ module CardioEngine {
                 } else if (field == 1) { run = clampInt(run + dir * 5, 5, 600); }
                 else if (field == 2) { rest = clampInt(rest + dir * 5, 5, 600); }
                 else { rounds = clampInt(rounds + dir, 1, 20); }
-            } else if (k == Keymap.BACK) {
+            } else if (k == ViewModel.BACK) {
                 if (field == 0) { state = 0; } else { field--; }
-            } else if (k == Keymap.START) {
+            } else if (k == ViewModel.START) {
                 if (mode == 0 && preset == 3 && field < 3) { field++; }
                 else {
                     state = RUNNING;
                     round = 1;
                     recovery = false;
-                    due = Clocks.ms() + run * 1000;
+                    due = Scheduler.ms() + run * 1000;
                     warning = 0;
                     showHr = false;
                     Feedback.start(1, 120, 0);
                 }
             } else { return 0; }
         } else if (state == SUMMARY) {
-            if (k != Keymap.BACK && k != Keymap.START) { return 0; }
+            if (k != ViewModel.BACK && k != ViewModel.START) { return 0; }
             state = 0;
-        } else if (k == Keymap.UP || k == Keymap.DOWN) {
+        } else if (k == ViewModel.UP || k == ViewModel.DOWN) {
             showHr = !showHr;
-        } else if (k == Keymap.START) {
+        } else if (k == ViewModel.START) {
             if (state == RUNNING) { pause(); }
             else {
-                due = Clocks.ms() + left;
+                due = Scheduler.ms() + left;
                 state = RUNNING;
             }
-        } else if (k == Keymap.BACK && state == PAUSED) { state = SUMMARY; }
+        } else if (k == ViewModel.BACK && state == PAUSED) { state = SUMMARY; }
         else { return 0; }
         return CM_UI;
     }
 
     function tick() as Number {
-        var now = Clocks.ms();
+        var now = Scheduler.ms();
         var changed = false;
         while (now - due >= 0) {
+            changed = true;
             if (mode == 1 || (recovery && round == rounds)) {
                 left = 0;
                 state = SUMMARY;
-                Feedback.start(2, 250, 430);
-                return CM_UI;
+                break;
             }
             if (recovery) { round++; }
             recovery = !recovery;
             due += (recovery ? rest : run) * 1000;
             warning = 0;
-            changed = true;
         }
         var sec = seconds();
         if (changed) { Feedback.start(2, 250, 430); }
         else if (mode == 0 && sec <= 3 && sec != warning) { Feedback.start(1, 80, 0); }
         warning = sec;
-        return CM_TIMER;
+        return state == SUMMARY ? CM_UI : CM_TIMER;
     }
 }

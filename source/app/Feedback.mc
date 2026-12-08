@@ -27,16 +27,21 @@ module Feedback {
             cancel();
         } else if (e == EV_REST_DUE || e == EV_TIMED_DONE) {
             var rest = e == EV_REST_DUE;
-            start(rest ? 5 : 2, rest ? REST_ON_MS : TIMED_ON_MS, rest ? REST_PERIOD_MS : TIMED_PERIOD_MS);
+            _prepare(rest ? 5 : 2, rest ? REST_ON_MS : TIMED_ON_MS, rest ? REST_PERIOD_MS : TIMED_PERIOD_MS);
+            pulse();
         }
     }
 
     function start(n as Number, duration as Number, period as Number) as Void {
+        _prepare(n, duration, period);
+        Scheduler.set(Scheduler.S_VIBE, Scheduler.MIN_DELAY);
+    }
+
+    function _prepare(n as Number, duration as Number, period as Number) as Void {
         cancel();
         _left = n;
         _period = period;
         if (_on != duration) { _on = duration; _pattern = null; }
-        pulse();
     }
 
     (:testSupport)

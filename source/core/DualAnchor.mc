@@ -40,7 +40,7 @@ module DualAnchor {
         var r = refKg;
         var n = newKg;
         if (Catalog.isAssisted(ex)) {
-            var body = ProfileStore.bodyX10();
+            var body = readU16(ProfileStore.buf, ProfileStore.P_BODY);
             r = body - refKg;
             n = body - newKg;
         }
@@ -53,20 +53,20 @@ module DualAnchor {
     // 세트 버퍼 u16 직접 읽기 (핫패스: SessionStore 접근자 3단 체인 대신 호출 0회 인라인과 같은 비용).
     // Epley 기준 앵커 (refKg, refReps, 출처). 오늘 비이상치 미달이면 오늘 앵커, 아니면 직전 세션, 없으면 계획.
     function ref(i as Number) as Number {
-        var b = SessionStore.buf;
-        var o = SessionStore.SET_OFF + i * SessionStore.SET_REC;
-        var so = SessionStore.SLOT_OFF + b[o] * SessionStore.SLOT_REC;
-        var p = b[so + SessionStore.SR_LASTDONE];
+        var b = SessionCore.buf;
+        var o = SessionCore.SET_OFF + i * SessionCore.SET_REC;
+        var so = SessionCore.SLOT_OFF + b[o] * SessionCore.SLOT_REC;
+        var p = b[so + SessionCore.SR_LASTDONE];
         if (p != NO_IDX) {
-            var po = SessionStore.SET_OFF + p * SessionStore.SET_REC;
+            var po = SessionCore.SET_OFF + p * SessionCore.SET_REC;
             var aReps = b[po + 10] | (b[po + 11] << 8);
             var minR = b[so + 6] | (b[so + 7] << 8);
             if (aReps < (b[po + 6] | (b[po + 7] << 8)) && aReps >= maxInt(3, minR / 2)) {
                 return pack(b[po + 8] | (b[po + 9] << 8), aReps, REF_TODAY);
             }
         }
-        var k = SessionStore.PREVKG_OFF + i * 2;
-        var r = SessionStore.PREVREPS_OFF + i * 2;
+        var k = SessionCore.PREVKG_OFF + i * 2;
+        var r = SessionCore.PREVREPS_OFF + i * 2;
         var pk = b[k] | (b[k + 1] << 8);
         var pr = b[r] | (b[r + 1] << 8);
         if (pk != KG_UNSET && pr != PREV_NONE) {
@@ -77,25 +77,25 @@ module DualAnchor {
 
     // 핫패스 (클릭·프레임마다 1회): 버퍼 직접 읽기 + 캐시된 WeightModel 격자. 의미는 v2.4 결정표 그대로.
     function derive(i as Number, ignoreReps as Boolean) as Number {
-        var b = SessionStore.buf;
-        var o = SessionStore.SET_OFF + i * SessionStore.SET_REC;
+        var b = SessionCore.buf;
+        var o = SessionCore.SET_OFF + i * SessionCore.SET_REC;
         var f = b[o + 1];
         var vKg = b[o + 8] | (b[o + 9] << 8);
         var vReps = b[o + 10] | (b[o + 11] << 8);
         if ((f & SET_ST_MASK) != ST_PENDING) {
             return pack(vKg, vReps, HINT_NONE);
         }
-        var so = SessionStore.SLOT_OFF + b[o] * SessionStore.SLOT_REC;
+        var so = SessionCore.SLOT_OFF + b[o] * SessionCore.SLOT_REC;
         var ex = b[so];
         var timed = Catalog.isTimed(ex);
         var planKg = b[o + 4] | (b[o + 5] << 8);
         var planReps = b[o + 6] | (b[o + 7] << 8);
         var isMainSet = (f & SET_KIND_MASK) == 0;
-        var p = isMainSet ? b[so + SessionStore.SR_LASTDONE] : NO_IDX;   // 웜업·드롭은 앵커 없음 (I6)
+        var p = isMainSet ? b[so + SessionCore.SR_LASTDONE] : NO_IDX;   // 웜업·드롭은 앵커 없음 (I6)
         var manualKg = (f & SF_MANUAL_KG) != 0;
 
         var minR = b[so + 6] | (b[so + 7] << 8);
-        var po = SessionStore.SET_OFF + (p == NO_IDX ? 0 : p) * SessionStore.SET_REC;
+        var po = SessionCore.SET_OFF + (p == NO_IDX ? 0 : p) * SessionCore.SET_REC;
         var aReps = p == NO_IDX ? 0 : (b[po + 10] | (b[po + 11] << 8));
         var aKg = p == NO_IDX ? KG_UNSET : (b[po + 8] | (b[po + 9] << 8));
         var outlier = p != NO_IDX && aReps < maxInt(3, minR / 2);
@@ -105,8 +105,8 @@ module DualAnchor {
         var auto = planKg;
         if (p != NO_IDX && !timed) {
             var aPlan = b[po + 4] | (b[po + 5] << 8);
-            auto = (planKg == aPlan) ? aKg : WeightModel.offset(ex, planKg, WeightModel.stepDelta(ex, aPlan, aKg));
-            if (outlier && WeightModel.easier(ex, planKg, auto)) {
+            auto = (planKg == aPlan) ? aKg : Catalog.carry(ex, planKg, aPlan, aKg);
+            if (outlier && Catalog.easier(ex, planKg, auto)) {
                 auto = planKg;
             }
         }

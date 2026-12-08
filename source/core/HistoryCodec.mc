@@ -90,10 +90,6 @@ module HistoryCodec {
         return L2_HDR + b[o + R_NSETS] * L2_SET;
     }
 
-    function l2Uid(b as ByteArray, o as Number) as Number {
-        return readU32(b, o + R_UID);
-    }
-
     function l2SetOff(o as Number, k as Number) as Number {
         return o + L2_HDR + k * L2_SET;
     }
@@ -116,22 +112,22 @@ module HistoryCodec {
     // Take only the planned main sets; write their record directly into the L2 image.
     function upsert(old as ByteArray?, s as Number, uid as Number) as ByteArray? {
         var bytes = Bytes;
-        var store = SessionStore;
-        var ns = store.mainCount(s);
+        var store = SessionCore;
+        var ns = store.countMain(s, -1);
         if (ns == 0) { return null; }
-        var first = store.slFirst(s);
+        var first = store.slotByte(s, SessionCore.SR_FIRST);
         var end = store.slotEnd(s);
-        var ex = store.slEx(s);
+        var ex = store.slotByte(s, SessionCore.SR_EX);
         var head = 2;
         var w = l2SetOff(head, ns);
         var offsets = 0;
         var kept = 1;
         var size = w;
-        // Preloader.history supplies an already validated image.
+        // Persistence.history supplies an already validated image.
         if (old != null) {
             for (var o = head; o < old.size() && kept < L2_MAX_REC;) {
                 var len = l2RecLen(old, o);
-                if (l2Uid(old, o) != uid) {
+                if (readU32(old, o + R_UID) != uid) {
                     // Two offsets fit in one Number, newest in the low word.
                     offsets |= o << ((kept - 1) * 16);
                     size += len;
@@ -156,19 +152,18 @@ module HistoryCodec {
         writeU32(r, head + R_UID, uid);
         r[head + R_CFG] = cfg;
         r[head + R_PLANNED] = ns;
-        writeU16(r, head + R_MIN, store.slMin(s));
-        writeU16(r, head + R_MAX, store.slMax(s));
+        var b = SessionCore.buf;
+        bytes.copy(b, store._so(s) + SessionCore.SR_MIN, r, head + R_MIN, 4);
         writeU16(r, head + R_REST, store.slRestSec(s));
         writeU16(r, head + R_STEP, Catalog.stepX10(ex));
         r[head + R_NSETS] = ns;
         var so = head + L2_HDR;
-        var b = SessionStore.buf;
         for (var j = first; j < end; j++) {
             if (!store.isMain(j)) { continue; }
             var done = store.stStatus(j) == ST_DONE;
-            var set = SessionStore.SET_OFF + j * SessionStore.SET_REC;
-            bytes.copy(b, set + (done ? SessionStore.SE_VKG : SessionStore.SE_PKG), r, so, done ? 4 : 2);
-            bytes.copy(b, set + SessionStore.SE_PREPS, r, so + 4, 2);
+            var set = SessionCore.SET_OFF + j * SessionCore.SET_REC;
+            bytes.copy(b, set + (done ? SessionCore.SE_VKG : SessionCore.SE_PKG), r, so, done ? 4 : 2);
+            bytes.copy(b, set + SessionCore.SE_PREPS, r, so + 4, 2);
             r[so + 6] = done ? L2_DONE : L2_SKIPPED;
             so += L2_SET;
         }
@@ -207,73 +202,62 @@ module HistoryCodec {
         return d < b[1] ? L1_HDR + d * L1_ENT : -1;
     }
 
-    function dayOf(uid as Number) as Number {
-        if (uid < RTC_MIN_EPOCH) {
-            return DAY_UNKNOWN;   // 시드·RTC 무효 회차는 날짜 미상
-        }
-        var d = (uid - DAY0_EPOCH) / 86400;
-        return (d >= DAY_UNKNOWN) ? (DAY_UNKNOWN - 1) : d;
-    }
-
-    // L2(최신 우선)로부터 L1 항목 9B 를 결정론적으로 계산해 b[o+1..o+9] 에 쓴다.
-    function _fillEntry(b as ByteArray, o as Number, l2 as ByteArray) as Void {
-
-        var n = l2Count(l2);
-        var flags = 0;
-        var topKg = 0;
-        var topReps = 0;
-        var nMain = 0;
-        var day = DAY_UNKNOWN;
-        var streak = 0;
-        if (n > 0) {
-            var r0 = 2;
-            var cfg0 = l2[r0 + R_CFG];
-            day = (cfg0 & CFG_SEED) != 0 ? DAY_UNKNOWN : dayOf(l2Uid(l2, r0));
-            if ((cfg0 & CFG_UNIT_SEC) != 0) {
-                flags |= LF_UNIT_SEC;
-            }
-            if ((cfg0 & CFG_ASSISTED) != 0) {
-                flags |= LF_ASSISTED;
-            }
-            var ns = l2[r0 + R_NSETS];
-            for (var k = 0; k < ns; k++) {
-                var so = l2SetOff(r0, k);
-                if (!done(l2, so)) {
-                    continue;
-                }
-                nMain++;
-                var kg = readU16(l2, so);
-                var reps = readU16(l2, so + 2);
-                var better = (nMain == 1) || (kg != KG_UNSET && (topKg == KG_UNSET || ((cfg0 & CFG_ASSISTED) != 0 ? kg < topKg : kg > topKg))) || (kg == topKg && reps > topReps);
-                if (better) {
-                    topKg = kg;
-                    topReps = reps;
-                }
-            }
-            flags |= (nMain > 0) ? LF_HAS : LF_ALL_SKIPPED;
-            var ro = r0;
-            for (var r = 0; r < n; r++, ro += l2RecLen(l2, ro)) {
-                if (((l2[ro + R_CFG] ^ cfg0) & CFG_UNIT_SEC) != 0) {
-                    flags |= LF_MIXED;
-                }
-                if (streak == r && l2DoneCount(l2, ro) > 0) {
-                    streak++;
-                }
-            }
-        }
-        writeU16(b, o + E_DAY, day);
-        writeU16(b, o + E_TOPKG, topKg);
-        writeU16(b, o + E_TOPREPS, topReps);
-        b[o + E_NMAIN] = nMain;
-        b[o + E_STREAK] = streak;
-        b[o + E_FLAGS] = flags;
-    }
-
     // The working index belongs to the caller until its single-key commit.
     function l1Update(index as ByteArray, ex as Number, l2 as ByteArray) as Void {
         var o = l1Find(index, ex);
         if (o >= 0) {
-            _fillEntry(index, o, l2);
+            // L2(최신 우선)로부터 L1 항목 9B 를 결정론적으로 계산해 index[o+1..o+9] 에 쓴다.
+            var n = l2Count(l2);
+            var flags = 0;
+            var topKg = 0;
+            var topReps = 0;
+            var nMain = 0;
+            var day = DAY_UNKNOWN;
+            var streak = 0;
+            if (n > 0) {
+                var r0 = 2;
+                var cfg0 = l2[r0 + R_CFG];
+                var uid = readU32(l2, r0 + R_UID);
+                // 시드·RTC 무효 회차는 날짜 미상
+                if ((cfg0 & CFG_SEED) == 0 && uid >= RTC_MIN_EPOCH) {
+                    day = minInt((uid - DAY0_EPOCH) / 86400, DAY_UNKNOWN - 1);
+                }
+                if ((cfg0 & CFG_UNIT_SEC) != 0) {
+                    flags |= LF_UNIT_SEC;
+                }
+                if ((cfg0 & CFG_ASSISTED) != 0) {
+                    flags |= LF_ASSISTED;
+                }
+                var ns = l2[r0 + R_NSETS];
+                for (var k = 0; k < ns; k++) {
+                    var so = l2SetOff(r0, k);
+                    if (!done(l2, so)) {
+                        continue;
+                    }
+                    nMain++;
+                    var kg = readU16(l2, so);
+                    var reps = readU16(l2, so + 2);
+                    var better = (nMain == 1) || (kg != KG_UNSET && (topKg == KG_UNSET || ((cfg0 & CFG_ASSISTED) != 0 ? kg < topKg : kg > topKg))) || (kg == topKg && reps > topReps);
+                    if (better) {
+                        topKg = kg;
+                        topReps = reps;
+                    }
+                }
+                flags |= (nMain > 0) ? LF_HAS : LF_ALL_SKIPPED;
+                var ro = r0;
+                for (var r = 0; r < n; r++, ro += l2RecLen(l2, ro)) {
+                    if (((l2[ro + R_CFG] ^ cfg0) & CFG_UNIT_SEC) != 0) {
+                        flags |= LF_MIXED;
+                    }
+                    if (streak == r && l2DoneCount(l2, ro) > 0) {
+                        streak++;
+                    }
+                }
+            }
+            writeU32(index, o + E_DAY, day | topKg << 16);
+            writeU16(index, o + E_TOPREPS, topReps);
+            index[o + E_NMAIN] = nMain;
+            writeU16(index, o + E_STREAK, streak | flags << 8);
         }
     }
 

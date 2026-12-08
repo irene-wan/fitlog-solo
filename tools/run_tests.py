@@ -21,6 +21,7 @@ SUITES = {
 crcVector integerPatterns sparseCatalog unsetAndOffGrid epleyVectorsAndAnchor
 cycleStepsAndMinStep
 capacityAndInsertion stepCycleAndWorkMinStep
+fitRetryKeepsLapAndTombstone fitCloseFailureReleasesLocalFinish appendedTimedStartReleasesFitDelay
 """.split()),
     ":suiteB": frozenset("""
 sessionValidation sha256Seal schemaMigration abDamageAndDiscard historyWidths profileWarmPins
@@ -31,6 +32,8 @@ snapshotAndSingleRearm lazyRearmOnLaterDue wrapAndDelayedTick
     ":suiteC": frozenset("""
 profileCancelsNoOpInput coalescedFrameNoFitAndSaveYield unsetWorkWeightPreview
 decisionTable warmupSpecs
+cardioDeadlineKeyKeepsSummary inputServicesWaitForFrame
+mixedVersionSessionKeepsServicesOff
 """.split()),
     ":suiteD": frozenset("""
 progressionRepSelection progressionWeightSafety progressionConfiguration editSwapAndCommit
@@ -43,6 +46,7 @@ firstSetAndPreparation reorderPinAndRestOwner gatesAndUndoBoost endExerciseAndFa
 repeatedFinalUndo randomizedInvariants
 warmupAndHistoryIsolation warmupPinAndCancel unknownRestRemainsAsleep
 planBlocksUnreadableHistory fitTimedAmountAndFinish
+editNewSlotHonorsWarmupPin removedSlotRestPinReplaysByExercise
 """.split()),
     ":suiteF": frozenset("""
 dispatcherHomeToWorkout vibrationAndSilentLastSet workRepsKeepRecommendation
@@ -50,6 +54,7 @@ restPinCancelsExpiryPulses
 reservedAndHoldAlternatives rawGuardsAndDuplicate fr55HoldBackWithoutRelease
 lateReleaseNoDuplicate startFiresOnSelectImmediately pressPreviewConfirmOnBehavior
 holdUpRollsBackThenMenu backPreviewNoSaveAndHideRollback opposingDirectionBeforeHoldUp
+routineUpdateWaitsForFrameAndRetries
 """.split()),
 }
 EXPECTED = frozenset().union(*SUITES.values())

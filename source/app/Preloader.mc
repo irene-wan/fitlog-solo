@@ -3,7 +3,7 @@ import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.StringUtil;
 
-module Preloader {
+module Persistence {
     var loaded = false;
     var available = false;
     var readFailed = false;
@@ -28,11 +28,11 @@ module Preloader {
 
     (:testSupport)
     function read(key as Number) as Object? {
-        var fake = Persistence.fakeValues;
+        var fake = fakeValues;
         if (fake == null) { return _load(key, null); }
         readFailed = key == fakeReadFailKey;
         if (readFailed) {
-            Persistence.error = Persistence.ERR_IO;
+            error = ERR_IO;
             return null;
         }
         return fake.get(key);
@@ -52,19 +52,15 @@ module Preloader {
             }
         } catch (e) {
             if (id == null) { readFailed = true; }
-            Persistence.error = id == null ? Persistence.ERR_IO : Persistence.ERR_SEED;
+            error = id == null ? ERR_IO : ERR_SEED;
             result = null;
         }
         Perf.ioEnd(false, key, size, 0);
         return result;
     }
 
-    function resource(id as ResourceId) as Object? {
-        return _load(0, id);
-    }
-
     function blob(id as ResourceId) as ByteArray {
-        var s = resource(id);
+        var s = _load(0, id);
         if (!(s instanceof Lang.String)) {
             return new [0]b;
         }
@@ -76,7 +72,7 @@ module Preloader {
     }
 
     function history(ex as Number) as ByteArray? {
-        var raw = read(Persistence.L2_BASE + ex);
+        var raw = read(L2_BASE + ex);
         if (HistoryCodec.l2Valid(raw)) {
             return raw as ByteArray;
         }
@@ -84,12 +80,12 @@ module Preloader {
             var b = raw as ByteArray;
             if (b.size() > 0 && b[0] > HistoryCodec.L2_SCHEMA) {
                 readFailed = true;
-                Persistence.error = Persistence.ERR_FUTURE;
+                error = ERR_FUTURE;
             }
         }
         if (raw != null && !readFailed) {
             readFailed = true;
-            Persistence.error = Persistence.ERR_IO;
+            error = ERR_IO;
         }
         return null;
     }
@@ -100,7 +96,7 @@ module Preloader {
     }
 
     function loadNames(ex as Number) as Boolean {
-        var group = Catalog.muscle(ex);
+        var group = Catalog.fieldByte(ex, Catalog.C_MUSCLE, 0);
         var bit = 1 << group;
         if ((_loadedGroups & bit) != 0) {
             return true;
@@ -111,7 +107,7 @@ module Preloader {
     }
 
     function groupNames(group as Number, routine as Number, active as Boolean) as Void {
-        var names = resource(_nameIds[group]);
+        var names = _load(0, _nameIds[group]);
         if (names instanceof Lang.Array) { Catalog.setNameGroup(group, names as Array<String>, routine, active); }
     }
 
@@ -122,12 +118,7 @@ module Preloader {
         _seed = null;
         _seedOffset = 2;
         _catSeed = null;
-        TaskQueue.push(TaskQueue.BOOT, 0);
-    }
-
-    function _bootNext(stage as Number) as Number {
-        TaskQueue.push(TaskQueue.BOOT, stage);
-        return 0;
+        Scheduler.queueTask(Scheduler.BOOT, 0);
     }
 
     const B_CANDIDATE = 5;
@@ -135,177 +126,159 @@ module Preloader {
     const B_REBUILD = 20;
     const B_NAMES = 90;
 
+    // Cold 부팅 단계: 단계마다 1패스, 다음 단계를 S_TASK 로 다시 예약. 그릴 준비가 되면 변경 마스크 반환.
     function bootStep(stage as Number) as Number {
-        var candidate = stage - B_CANDIDATE;
-        if (candidate >= 0 && candidate < 4) {
-            var profile = candidate < 2;
-            var parity = candidate & 1;
+        var next = stage + 1;
+        if (stage >= B_CANDIDATE && stage < 9) {
+            var profile = stage < 7;
+            var parity = (stage - B_CANDIDATE) & 1;
             _select(read(profile ? 3 + parity * 2 : 1 + parity), parity, profile);
-            return _bootNext(stage + 1);
-        }
-        switch (stage) {
-            case 0:
-                _catSeed = blob(Rez.JsonData.catBin);
-                break;
-            case 1:
-                available = Catalog.load(_catSeed as ByteArray, blob(Rez.JsonData.wtBin));
-                _catSeed = null;
-                break;
-            case 2:
-                available = available && Catalog.loadRoutines(blob(Rez.JsonData.rtBin));
-                if (!available) {
-                    Persistence.error = Persistence.ERR_SEED;
-                    loaded = true;
-                    return CM_UI;
-                }
-                break;
-            case 3:
-                _initState();
-                break;
-            case 4:
-                Bytes.crcInit();
-                if (!Persistence.initHash()) {
-                    Persistence.sessionLocked = true;
-                    Persistence.error = Persistence.ERR_IO;
-                }
-                break;
-            case 9:
-                var index = read(Persistence.L1_KEY);
-                _rebuildIndex = !HistoryCodec.l1Valid(index);
-                if (!_rebuildIndex) { Persistence.l1 = index as ByteArray; }
-                break;
-            case 10:
-                _seedNeeded = read(Persistence.SEED_KEY) == null && !readFailed;
-                if (!_seedNeeded) { return _bootNext(_rebuildIndex ? B_REBUILD : B_NAMES); }
+        } else if (stage == 0) {
+            _catSeed = blob(Rez.JsonData.catBin);
+        } else if (stage == 1) {
+            available = Catalog.load(_catSeed as ByteArray, blob(Rez.JsonData.wtBin));
+            _catSeed = null;
+        } else if (stage == 2) {
+            available = available && Catalog.loadRoutines(blob(Rez.JsonData.rtBin));
+            if (!available) {
+                error = ERR_SEED;
+                loaded = true;
+                return CM_UI;
+            }
+        } else if (stage == 3) {
+            var session = SessionCore.buf;
+            var names = _load(0, Rez.JsonData.rtNames);
+            var preview = _load(0, Rez.JsonData.rtPreview);
+            if (names instanceof Lang.Array && preview instanceof Lang.Array) {
+                Catalog._rtNames = names as Array<String>;
+                Catalog._rtPreview = preview as Array<String>;
+            }
+            reset();
+            writeU32(session, SessionCore.H_GEN, 0);
+            writeU32(session, SessionCore.H_UID, 0);
+            writeU16(session, SessionCore.H_PIN_SEC, 0);
+            SessionCore.initEmpty();
+            writeU32(ProfileStore.buf, ProfileStore.P_GEN, 0);
+            ProfileStore.initDefault(SeedMeta.SEED_REV, SeedMeta.BODY_KG_X10);
+        } else if (stage == 4) {
+            Bytes.crcInit();
+            if (!initHash()) {
+                sessionLocked = true;
+                error = ERR_IO;
+            }
+        } else if (stage == 9) {
+            var index = read(L1_KEY);
+            _rebuildIndex = !HistoryCodec.l1Valid(index);
+            if (!_rebuildIndex) { l1 = index as ByteArray; }
+        } else if (stage == 10) {
+            _seedNeeded = read(SEED_KEY) == null && !readFailed;
+            if (_seedNeeded) {
                 _seed = blob(Rez.JsonData.histBin);
                 _seedOffset = 2;
-                break;
-            case B_SEED:
-                return _seedStep();
-            case 12:
-                Persistence.write(Persistence.SEED_KEY, SeedMeta.SEED_REV);
-                return _bootNext(B_NAMES);
-            default:
-                return stage < B_NAMES ? _rebuildStep(stage) : _restoreStep(stage);
-        }
-        return _bootNext(stage + 1);
-    }
-
-    function _initState() as Void {
-        var names = resource(Rez.JsonData.rtNames);
-        var preview = resource(Rez.JsonData.rtPreview);
-        if (names instanceof Lang.Array && preview instanceof Lang.Array) {
-            Catalog.setRoutineNames(names as Array<String>, preview as Array<String>);
-        }
-        Persistence.reset();
-        var store = SessionStore;
-        store.p32(SessionStore.H_GEN, 0);
-        store.p32(SessionStore.H_UID, 0);
-        store.p16(SessionStore.H_PIN_SEC, 0);
-        store.initEmpty();
-        ProfileStore.setGen(0);
-        ProfileStore.initDefault(SeedMeta.SEED_REV, SeedMeta.BODY_KG_X10);
-    }
-
-    function _rebuildStep(stage as Number) as Number {
-        var dense = stage - B_REBUILD;
-        if (dense >= Catalog.count()) {
-            return _bootNext(Persistence.write(Persistence.L1_KEY, Persistence.l1) && _seedNeeded ? 12 : B_NAMES);
-        }
-        var ex = Catalog.exAt(dense);
-        var l2 = history(ex);
-        if (readFailed) { return _bootNext(B_NAMES); }
-        if (l2 != null) { HistoryCodec.l1Update(Persistence.l1, ex, l2); }
-        return _bootNext(stage + 1);
-    }
-
-    function _restoreStep(stage as Number) as Number {
-        var store = SessionStore;
-        var slot = stage - B_NAMES;
-        if (slot < store.nSlots()) {
-            return _bootNext(loadNames(store.slEx(slot)) ? stage + 1 : stage);
-        }
-        loaded = true;
-        DualAnchor.mode = ProfileStore.strategy();
-        Clocks.sync();
-        var changed = SessionCore.restore();
-        if (store.kind() == SK_EMPTY) {
-            UiState.advanceHome(store.h8(SessionStore.H_ROUTINE));
-        }
-        if (Persistence.pending()) {
-            Scheduler.set(Scheduler.S_FLUSH, Scheduler.MIN_DELAY);
-        }
-        Perf.mem(1);
-        return changed | CM_UI | CM_TIMERS;
-    }
-
-    function _seedStep() as Number {
-        var seed = _seed as ByteArray;
-        var pos = _seedOffset;
-        var end = seed.size();
-        var validHead = end >= 2 && seed[0] == 1;
-        if (pos == end && validHead) {
-            _seed = null;
-            return _bootNext(B_REBUILD);
-        }
-        if (pos + 3 <= end && validHead) {
-            var ex = seed[pos];
-            var next = pos + 3 + readU16(seed, pos + 1);
-            if (next <= end) {
-                var key = Persistence.L2_BASE + ex;
-                var existing = read(key);
-                if (!readFailed && (existing != null || _writeSeed(key, seed.slice(pos + 3, next)))) {
-                    _seedOffset = next;
-                    return _bootNext(B_SEED);
+            } else {
+                next = _rebuildIndex ? B_REBUILD : B_NAMES;
+            }
+        } else if (stage == B_SEED) {
+            // 시드 L2 1건/패스. 이미 있는 키는 덮어쓰지 않는다.
+            var seed = _seed as ByteArray;
+            var pos = _seedOffset;
+            var end = seed.size();
+            var validHead = end >= 2 && seed[0] == 1;
+            next = B_NAMES;
+            if (pos == end && validHead) {
+                next = B_REBUILD;
+            } else if (pos + 3 <= end && validHead) {
+                var stop = pos + 3 + readU16(seed, pos + 1);
+                if (stop <= end) {
+                    var key = L2_BASE + seed[pos];
+                    var existing = read(key);
+                    var l2 = existing == null && !readFailed ? seed.slice(pos + 3, stop) : null;
+                    if (!readFailed && (existing != null || (HistoryCodec.l2Valid(l2) && write(key, l2 as ByteArray)))) {
+                        _seedOffset = stop;
+                        next = B_SEED;
+                    }
                 }
             }
+            if (next != B_SEED) {
+                _seed = null;
+                if (next == B_NAMES && error == ERR_NONE) { error = ERR_SEED; }
+            }
+        } else if (stage == 12) {
+            write(SEED_KEY, SeedMeta.SEED_REV);
+            next = B_NAMES;
+        } else if (stage < B_NAMES) {
+            // L1 재색인: 종목 1개/패스.
+            var dense = stage - B_REBUILD;
+            if (dense >= Catalog.count()) {
+                next = write(L1_KEY, l1) && _seedNeeded ? 12 : B_NAMES;
+            } else {
+                var ex = Catalog.exAt(dense);
+                var l2 = history(ex);
+                if (readFailed) {
+                    next = B_NAMES;
+                } else if (l2 != null) {
+                    HistoryCodec.l1Update(l1, ex, l2);
+                }
+            }
+        } else {
+            // 활성 세션 종목 이름 그룹 → 복원 완료.
+            var session = SessionCore.buf;
+            var slot = stage - B_NAMES;
+            if (slot < session[SessionCore.H_NSLOTS]) {
+                if (!loadNames(SessionCore.slotByte(slot, SessionCore.SR_EX))) { next = stage; }
+            } else {
+                loaded = true;
+                DualAnchor.mode = ProfileStore.buf[ProfileStore.P_STRATEGY];
+                Scheduler.sync();
+                var changed = SessionCore.restore();
+                if (session[SessionCore.H_KIND] == SK_EMPTY) {
+                    ViewModel.advanceHome(session[SessionCore.H_ROUTINE]);
+                }
+                if (pending()) {
+                    Scheduler.set(Scheduler.S_FLUSH, Scheduler.MIN_DELAY);
+                }
+                Perf.mem(1);
+                return changed | CM_UI | CM_TIMERS;
+            }
         }
-        _seed = null;
-        if (Persistence.error == Persistence.ERR_NONE) { Persistence.error = Persistence.ERR_SEED; }
-        return _bootNext(B_NAMES);
-    }
-
-    function _writeSeed(key as Number, l2 as ByteArray) as Boolean {
-        return HistoryCodec.l2Valid(l2) && Persistence.write(key, l2);
+        Scheduler.queueTask(Scheduler.BOOT, next);
+        return 0;
     }
 
     var _aValid = false;
 
     function _select(raw as Object?, parity as Number, profile as Boolean) as Void {
-        var store = SessionStore;
+        var store = SessionCore;
         var v = profile ? ProfileStore.validate(raw, parity) : store.validate(raw, parity);
-        var future = v == SessionStore.V_FUTURE || (v == SessionStore.V_LEN
-            && _future(raw, profile ? ProfileStore.MAGIC0 : SessionStore.MAGIC0,
-                profile ? ProfileStore.SCHEMA : SessionStore.SCHEMA));
-        if (future || readFailed || v == SessionStore.V_NOHASH) {
-            if (profile) { Persistence.profileLocked = true; } else { Persistence.sessionLocked = true; }
-            Persistence.error = future ? Persistence.ERR_FUTURE : Persistence.ERR_IO;
-        } else if (v == SessionStore.V_OK) {
+        var future = v == SessionCore.V_FUTURE;
+        if (v == SessionCore.V_LEN && raw instanceof Lang.ByteArray) {
+            // Protect recognizable newer records even when their declared layout length changed.
+            var rb = raw as ByteArray;
+            future = rb.size() >= 8 && readU16(rb, 6) == rb.size()
+                && Bytes.imageVersion(rb, profile ? ProfileStore.MAGIC0 : SessionCore.MAGIC0,
+                    profile ? ProfileStore.SCHEMA : SessionCore.SCHEMA) == SessionCore.V_FUTURE;
+        }
+        if (future || readFailed || v == SessionCore.V_NOHASH) {
+            if (profile) { profileLocked = true; } else { sessionLocked = true; }
+            error = future ? ERR_FUTURE : ERR_IO;
+        } else if (v == SessionCore.V_OK) {
             var b = raw as ByteArray;
-            var gen = profile ? ProfileStore.gen() : store.gen();
-            if (parity == 0 || !_aValid || Bytes.genNewer(readU32(b, SessionStore.H_GEN), gen)) {
+            var gen = profile ? readU32(ProfileStore.buf, ProfileStore.P_GEN) : readU32(SessionCore.buf, SessionCore.H_GEN);
+            if (parity == 0 || !_aValid || Bytes.genNewer(readU32(b, SessionCore.H_GEN), gen)) {
                 if (profile) { ProfileStore.adopt(b); } else { store.adopt(b); }
             }
         }
-        if (parity == 0) { _aValid = v == SessionStore.V_OK; }
-    }
-
-    // Protect recognizable newer records even when their declared layout length changed.
-    function _future(raw as Object?, magic as Number, schema as Number) as Boolean {
-        if (!(raw instanceof Lang.ByteArray)) { return false; }
-        var b = raw as ByteArray;
-        return b.size() >= 8 && b[0] == magic && b[1] == SessionStore.MAGIC1
-            && b[2] > schema && readU16(b, 6) == b.size();
+        if (parity == 0) { _aValid = v == SessionCore.V_OK; }
     }
 
     function startPlan(r as Number) as Boolean {
         _r = r;
         clearNames();
         // A new START is the retry after a transient history read fault.
-        if (!Persistence.profileLocked && (Persistence.error == Persistence.ERR_IO || Persistence.error == Persistence.ERR_FUTURE)) {
-            Persistence.error = Persistence.ERR_NONE;
+        if (!profileLocked && (error == ERR_IO || error == ERR_FUTURE)) {
+            error = ERR_NONE;
         }
-        return TaskQueue.push(TaskQueue.PLAN, 0);
+        return Scheduler.queueTask(Scheduler.PLAN, 0);
     }
 
     function planStep(k as Number) as Number {
@@ -317,15 +290,15 @@ module Preloader {
         }
         var ex = Catalog.itemEx(_r, k);
         if (!loadNames(ex)) {
-            TaskQueue.push(TaskQueue.PLAN, k);
+            Scheduler.queueTask(Scheduler.PLAN, k);
             return 0;
         }
         var data = history(ex);
         Perf.mem(2);
         var failed = readFailed;
-        if (failed || Planner.planItem(_r, k, data) < 0 || !TaskQueue.push(TaskQueue.PLAN, k + 1)) {
-            if (!failed) { Persistence.error = Persistence.ERR_SEED; }
-            SessionStore.initEmpty();
+        if (failed || Catalog.planItem(_r, k, data) < 0 || !Scheduler.queueTask(Scheduler.PLAN, k + 1)) {
+            if (!failed) { error = ERR_SEED; }
+            SessionCore.initEmpty();
             return CM_PHASE | CM_UI;
         }
         return 0;

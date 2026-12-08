@@ -62,6 +62,7 @@ const SFL_UNDO = 0x01;            // 직전 완료 세트 Undo 가능
 const SFL_MODIFIED = 0x02;        // 오늘 구성 변경(순서/W1/건너뛰기)
 const SFL_FINISHING = 0x04;
 const SFL_ROUTINE_EDIT = 0x08;
+const SFL_PIN_BY_EX = 0x10;       // Active image stores an exercise ID in H_PIN_OWNER.
 const UIF_WEIGHT = 0x01;          // uiInputFlags bit0: SCR_WORK 무게 수정 포커스
 const UIF_STEP_SHIFT = 1;         // uiInputFlags bit1-2: 3단 단위 순환 stepIdx (0..2)
 const UIF_STEP_MASK = 0x06;

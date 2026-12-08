@@ -58,13 +58,13 @@ module Bytes {
 
     // Session and profile A/B records share this header and generation field.
     function imageVersion(b as ByteArray, magic as Number, schema as Number) as Number {
-        if (b[0] != magic || b[1] != SessionStore.MAGIC1) { return SessionStore.V_MAGIC; }
-        return b[2] > schema ? SessionStore.V_FUTURE : SessionStore.V_OK;
+        if (b[0] != magic || b[1] != SessionCore.MAGIC1) { return SessionCore.V_MAGIC; }
+        return b[2] > schema ? SessionCore.V_FUTURE : SessionCore.V_OK;
     }
 
     function imageParity(b as ByteArray, parity as Number) as Number {
-        return (readU32(b, SessionStore.H_GEN) & 1) == parity
-            ? SessionStore.V_OK : SessionStore.V_PARITY;
+        return (readU32(b, SessionCore.H_GEN) & 1) == parity
+            ? SessionCore.V_OK : SessionCore.V_PARITY;
     }
 
     // getTimer() 전용 모듈러 시각 비교 (epoch 에 혼용 금지).
@@ -114,6 +114,7 @@ module Bytes {
     }
 }
 
+(:testSupport)
 function readU8(b as ByteArray, o as Number) as Number {
     return b[o];
 }

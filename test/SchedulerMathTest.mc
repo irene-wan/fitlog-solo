@@ -51,7 +51,7 @@ module SchedulerMathTest {
         Scheduler.set(Scheduler.S_FLUSH, 2500);
         var armed = Scheduler.armCount;
         for (var i = 0; i < 10; i++) {
-            Clocks.advance(100);
+            Scheduler.advance(100);
             Scheduler.set(Scheduler.S_FLUSH, 2500);
         }
         if (Scheduler.armCount != armed || Scheduler.dueOf(Scheduler.S_FLUSH) != 3500) { return false; }
@@ -72,12 +72,12 @@ module SchedulerMathTest {
             || Bytes.before(0x10, 0xFFFFFFF0)) { return false; }
         var cb = new TimerCallbacks(true);
         Scheduler.onTestSlot = new Lang.Method(cb, :fire);
-        Clocks.useFake(0x7FFFFFF0, Fixture.EPOCH);
+        Scheduler.useFake(0x7FFFFFF0, Fixture.EPOCH);
         Scheduler.set(Scheduler.S_TICK, 32);
         if (Scheduler.armedDelay != 50 || Scheduler.dueOf(Scheduler.S_TICK) != 0x80000010) { return false; }
-        Clocks.useFake(0x80001010, Fixture.EPOCH + 4);
+        Scheduler.useFake(0x80001010, Fixture.EPOCH + 4);
         Scheduler.onFire();
-        var next = Clocks.ms() + 1000;
+        var next = Scheduler.ms() + 1000;
         Scheduler.onFire(); // a stale/duplicate callback must not repeat the tick
         return cb.calls == 1 && Scheduler.dueOf(Scheduler.S_TICK) == next;
     }

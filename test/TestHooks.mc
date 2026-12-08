@@ -17,8 +17,8 @@ module Scheduler {
             return false;
         }
         // 지연 재무장(W2D): 네이티브 Timer 는 무장 시각 기준 _armedAt 에 깬다 (이미 지났으면 즉시).
-        var d = _armedAt - Clocks.ms();
-        Clocks.advance(d > 0 ? d : 0);
+        var d = _armedAt - ms();
+        advance(d > 0 ? d : 0);
         onFire();
         return true;
     }
@@ -37,7 +37,7 @@ module HistoryCodec {
     }
 }
 
-module SessionStore {
+module SessionCore {
     function slBadge(s as Number) as Number {
         return readS16(buf, _so(s) + SR_BADGE);
     }
@@ -45,7 +45,7 @@ module SessionStore {
     // 슬롯 내 본세트 번호(1부터).
     function mainNo(i as Number) as Number {
         var n = 0;
-        for (var k = slFirst(stSlot(i)); k <= i; k++) {
+        for (var k = slotByte(setByte(i, SE_SLOT), SR_FIRST); k <= i; k++) {
             if (isMain(k)) {
                 n++;
             }
@@ -60,7 +60,7 @@ module Feedback {
     }
 }
 
-module Clocks {
+module Scheduler {
     var fake as Boolean = false;
     var fakeMs as Number = 0;
     var fakeEp as Number = 0;

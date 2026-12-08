@@ -6,35 +6,35 @@ module PersistenceCodecTest {
     (:test, :suiteB)
     function sessionValidation(logger as Test.Logger) as Boolean {
         Fixture.reset();
-        SessionStore.hasher = null;
+        SessionCore.hasher = null;
         Fixture.start(Fixture.BAR, 900, 8, 2);
-        SessionStore.p32(SessionStore.H_GEN, 5);
+        writeU32(SessionCore.buf, SessionCore.H_GEN, 5);
         var b = _legacyImage();
-        if (b.size() != SessionStore.LEN_CRC || SessionStore.validate(b, 1) != SessionStore.V_OK
-            || SessionStore.validate(b, 0) != SessionStore.V_PARITY || SessionStore.validate([0]b, 0) != SessionStore.V_LEN
-            || SessionStore.validate("x", 0) != SessionStore.V_TYPE || SessionStore.slBadge(0) != -25) { return false; }
+        if (b.size() != SessionCore.LEN_CRC || SessionCore.validate(b, 1) != SessionCore.V_OK
+            || SessionCore.validate(b, 0) != SessionCore.V_PARITY || SessionCore.validate([0]b, 0) != SessionCore.V_LEN
+            || SessionCore.validate("x", 0) != SessionCore.V_TYPE || SessionCore.slBadge(0) != -25) { return false; }
         b[0] = 0;
-        if (SessionStore.validate(b, 1) != SessionStore.V_MAGIC) { return false; }
-        b[0] = SessionStore.MAGIC0;
-        b[SessionStore.H_SCHEMA] = SessionStore.SCHEMA + 1;
-        if (SessionStore.validate(b, 1) != SessionStore.V_FUTURE) { return false; }
-        b[SessionStore.H_SCHEMA] = SessionStore.SCHEMA_CRC;
+        if (SessionCore.validate(b, 1) != SessionCore.V_MAGIC) { return false; }
+        b[0] = SessionCore.MAGIC0;
+        b[SessionCore.H_SCHEMA] = SessionCore.SCHEMA + 1;
+        if (SessionCore.validate(b, 1) != SessionCore.V_FUTURE) { return false; }
+        b[SessionCore.H_SCHEMA] = SessionCore.SCHEMA_CRC;
         b[950] = 255;
-        if (SessionStore.validate(b, 1) != SessionStore.V_CRC) { return false; }
+        if (SessionCore.validate(b, 1) != SessionCore.V_CRC) { return false; }
         b[950] = 0xFF;
         // SetPrevReps 범위 (횟수 ≤ 99, 없음 = 0xFFFF) · 구 schema 1 (992B) 거절
         var c = Bytes.clone(b);
-        writeU16(c, SessionStore.PREVREPS_OFF + 2, 100);
-        writeU16(c, SessionStore.H_CRC, SessionStore.crcOf(c));
-        if (SessionStore.validate(c, 1) != SessionStore.V_BOUNDS) { return false; }
-        writeU16(c, SessionStore.PREVREPS_OFF + 2, 99);
-        writeU16(c, SessionStore.H_CRC, SessionStore.crcOf(c));
-        if (SessionStore.validate(c, 1) != SessionStore.V_OK || SessionStore.validate(new [992]b, 1) != SessionStore.V_LEN) {
+        writeU16(c, SessionCore.PREVREPS_OFF + 2, 100);
+        writeU16(c, SessionCore.H_CRC, SessionCore.crcOf(c));
+        if (SessionCore.validate(c, 1) != SessionCore.V_BOUNDS) { return false; }
+        writeU16(c, SessionCore.PREVREPS_OFF + 2, 99);
+        writeU16(c, SessionCore.H_CRC, SessionCore.crcOf(c));
+        if (SessionCore.validate(c, 1) != SessionCore.V_OK || SessionCore.validate(new [992]b, 1) != SessionCore.V_LEN) {
             return false;
         }
-        b[SessionStore.H_CURSET] = 255;
-        writeU16(b, SessionStore.H_CRC, SessionStore.crcOf(b));
-        return SessionStore.validate(b, 1) == SessionStore.V_BOUNDS;
+        b[SessionCore.H_CURSET] = 255;
+        writeU16(b, SessionCore.H_CRC, SessionCore.crcOf(b));
+        return SessionCore.validate(b, 1) == SessionCore.V_BOUNDS;
     }
 
     // schema 3: 1,240B 를 복사 없이 네이티브 SHA-256 태그로 봉인. 정규화된 CRC 칸·본문·태그 끝 바이트 변조 거절.
@@ -43,28 +43,28 @@ module PersistenceCodecTest {
         Fixture.reset();
         if (!Persistence.initHash()) { return false; }
         Fixture.start(Fixture.BAR, 900, 8, 2);
-        SessionStore.p32(SessionStore.H_GEN, 5);
-        SessionStore.seal();
-        var b = Bytes.clone(SessionStore.buf);
-        if (b.size() != SessionStore.TAG_OFF + 8 || b[SessionStore.H_SCHEMA] != 3 || SessionStore.validate(b, 1) != SessionStore.V_OK) {
+        writeU32(SessionCore.buf, SessionCore.H_GEN, 5);
+        SessionCore.seal();
+        var b = Bytes.clone(SessionCore.buf);
+        if (b.size() != SessionCore.TAG_OFF + 8 || b[SessionCore.H_SCHEMA] != 3 || SessionCore.validate(b, 1) != SessionCore.V_OK) {
             return false;
         }
-        var offs = [SessionStore.H_CRC, 620, SessionStore.LEN - 1];
+        var offs = [SessionCore.H_CRC, 620, SessionCore.LEN - 1];
         for (var i = 0; i < 3; i++) {
             b[offs[i]] ^= 1;
-            if (SessionStore.validate(b, 1) != SessionStore.V_CRC) { return false; }
+            if (SessionCore.validate(b, 1) != SessionCore.V_CRC) { return false; }
             b[offs[i]] ^= 1;
         }
         // 검증은 태그를 원복한다: 같은 배열이 다시 통과하고 활성 버퍼와 바이트 동일.
-        return SessionStore.validate(b, 1) == SessionStore.V_OK && Fixture.equal(b, SessionStore.buf);
+        return SessionCore.validate(b, 1) == SessionCore.V_OK && Fixture.equal(b, SessionCore.buf);
     }
 
     (:suiteB)
     function _legacyImage() as ByteArray {
-        var b = SessionStore.buf.slice(0, SessionStore.LEN_CRC);
-        b[SessionStore.H_SCHEMA] = SessionStore.SCHEMA_CRC;
-        writeU16(b, SessionStore.H_LEN, SessionStore.LEN_CRC);
-        writeU16(b, SessionStore.H_CRC, SessionStore.crcOf(b));
+        var b = SessionCore.buf.slice(0, SessionCore.LEN_CRC);
+        b[SessionCore.H_SCHEMA] = SessionCore.SCHEMA_CRC;
+        writeU16(b, SessionCore.H_LEN, SessionCore.LEN_CRC);
+        writeU16(b, SessionCore.H_CRC, SessionCore.crcOf(b));
         return b;
     }
 
@@ -74,9 +74,9 @@ module PersistenceCodecTest {
     function schemaMigration(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
-        SessionStore.hasher = null;
+        SessionCore.hasher = null;
         Fixture.start(Fixture.BAR, 900, 8, 2);
-        SessionStore.p32(SessionStore.H_GEN, 1);
+        writeU32(SessionCore.buf, SessionCore.H_GEN, 1);
         var old = _legacyImage();
         Persistence.write(2, old);
         Persistence.initHash();
@@ -84,16 +84,16 @@ module PersistenceCodecTest {
         SessionCore.dispatch(A_ADJ_REPS, 1);
         Persistence.dirty = true;
         Persistence.step();
-        var neu = Preloader.read(1) as ByteArray;
-        if (old.size() != SessionStore.LEN_CRC || neu.size() != SessionStore.LEN
-            || !Fixture.equal(Preloader.read(2) as ByteArray, old)) { return false; }
+        var neu = Persistence.read(1) as ByteArray;
+        if (old.size() != SessionCore.LEN_CRC || neu.size() != SessionCore.LEN
+            || !Fixture.equal(Persistence.read(2) as ByteArray, old)) { return false; }
         Fixture.reload();
-        if (SessionStore.gen() != 2 || DualAnchor.repsOf(SessionCore.draft()) != 9) { return false; }
+        if (readU32(SessionCore.buf, SessionCore.H_GEN) != 2 || DualAnchor.repsOf(SessionCore.draft()) != 9) { return false; }
         neu[620] ^= 1;
         Fixture.reload();
-        if (SessionStore.gen() != 1 || DualAnchor.repsOf(SessionCore.draft()) != 8) { return false; }
+        if (readU32(SessionCore.buf, SessionCore.H_GEN) != 1 || DualAnchor.repsOf(SessionCore.draft()) != 8) { return false; }
         neu[620] ^= 1;
-        SessionStore.hasher = null;
+        SessionCore.hasher = null;
         Fixture.reload();
         var writes = Persistence.fakeWrites;
         Persistence.dirty = true;
@@ -111,28 +111,28 @@ module PersistenceCodecTest {
         SessionCore.dispatch(A_ADJ_REPS, 1);
         Persistence.dirty = true;
         Persistence.step();
-        var a = Preloader.read(1) as ByteArray;
-        var b = Preloader.read(2) as ByteArray;
+        var a = Persistence.read(1) as ByteArray;
+        var b = Persistence.read(2) as ByteArray;
         var validA = Bytes.clone(a);
         var validB = Bytes.clone(b);
         a[a.size() - 1] = 0;   // 끝 바이트 (schema 3 태그 / schema 2 미사용 SetPrevReps 0xFF) 손상
         Fixture.reload();
-        if (SessionStore.gen() != 1 || DualAnchor.repsOf(SessionCore.draft()) != 8) { return false; }
+        if (readU32(SessionCore.buf, SessionCore.H_GEN) != 1 || DualAnchor.repsOf(SessionCore.draft()) != 8) { return false; }
         Persistence.write(1, validA);
         b[b.size() - 1] = 0;
         Fixture.reload();
-        if (SessionStore.gen() != 2 || DualAnchor.repsOf(SessionCore.draft()) != 9) { return false; }
+        if (readU32(SessionCore.buf, SessionCore.H_GEN) != 2 || DualAnchor.repsOf(SessionCore.draft()) != 9) { return false; }
         Persistence.write(2, validB);
-        Lifecycle.action(A_DISCARD_SESSION, 0);
+        Dispatcher.action(A_DISCARD_SESSION, 0);
         Persistence.fakeFailKey = 2;
         Persistence.step();
-        if (!Persistence.discarding || SessionStore.kind() == SK_EMPTY || Persistence.error != Persistence.ERR_FULL) {
+        if (!Persistence.discarding || SessionCore.buf[SessionCore.H_KIND] == SK_EMPTY || Persistence.error != Persistence.ERR_FULL) {
             return false;
         }
         Persistence.fakeFailKey = -1;
         Persistence.step();
         Fixture.reload();
-        return SessionStore.kind() == SK_EMPTY && SessionStore.gen() == 3;
+        return SessionCore.buf[SessionCore.H_KIND] == SK_EMPTY && readU32(SessionCore.buf, SessionCore.H_GEN) == 3;
     }
 
     (:test, :suiteB)
@@ -141,8 +141,8 @@ module PersistenceCodecTest {
         Fixture.start(Fixture.TIMED, 0, 300, 4);
         var pattern = [254, 255, 256, 300];
         for (var i = 0; i < pattern.size(); i++) {
-            SessionStore.stSetStatus(i, ST_DONE);
-            SessionStore.stSetVal(i, 0, pattern[i]);
+            SessionCore.stSetStatus(i, ST_DONE);
+            SessionCore.stSetVal(i, 0, pattern[i]);
         }
         var l2 = HistoryCodec.upsert(null, 0, Fixture.EPOCH) as ByteArray;
         if (!HistoryCodec.l2Valid(l2) || l2.size() != 2 + 15 + 4 * 7) { return false; }
@@ -172,14 +172,14 @@ module PersistenceCodecTest {
             for (var i = 0; i < cut; i++) { Persistence.step(); }
             Fixture.reload();
             if (cut == 0) {
-                if (SessionCore.phase() != PH_REST_RUNNING || Preloader.history(Fixture.BAR) != null) { return false; }
+                if (SessionCore.phase() != PH_REST_RUNNING || Persistence.history(Fixture.BAR) != null) { return false; }
                 SessionCore.dispatch(A_FINISH_SESSION, 0);
             }
             for (var pass = 0; pass < 20 && Persistence.busy(); pass++) { Persistence.step(); }
             Fixture.reload();
-            var a = Preloader.history(Fixture.BAR);
-            var b = Preloader.history(Fixture.DB);
-            if (SessionStore.kind() != SK_EMPTY || a == null || b == null || HistoryCodec.l2Count(a) != 1
+            var a = Persistence.history(Fixture.BAR);
+            var b = Persistence.history(Fixture.DB);
+            if (SessionCore.buf[SessionCore.H_KIND] != SK_EMPTY || a == null || b == null || HistoryCodec.l2Count(a) != 1
                 || HistoryCodec.l2Count(b) != 1 || HistoryCodec.l2DoneCount(a, 2) != 1
                 || HistoryCodec.l2DoneCount(b, 2) != 0
                 || HistoryCodec.l1Flags(Persistence.l1, Fixture.DB) != HistoryCodec.LF_ALL_SKIPPED) {
@@ -202,24 +202,24 @@ module PersistenceCodecTest {
             for (var i = 0; i < cut; i++) { Persistence.step(); }
             Fixture.reload();
             if (cut == 0) {
-                if (ProfileStore.pinRest(Fixture.BAR) != 0 || SessionStore.slRestSec(0) != 150) { return false; }
+                if (ProfileStore.pinRest(Fixture.BAR) != 0 || SessionCore.slRestSec(0) != 150) { return false; }
                 SessionCore.dispatch(A_REST_PIN, 180);
             }
             for (var pass = 0; pass < 5 && Persistence.pending(); pass++) { Persistence.step(); }
             Fixture.reload();
-            if (SessionStore.h8(SessionStore.H_PIN_SLOT) != NO_IDX || ProfileStore.pinRest(Fixture.BAR) != 180
-                || SessionStore.slRestSec(0) != 180 || ProfileStore.gen() != 1) { return false; }
-            var profile = Preloader.read(5) as ByteArray;
-            if (ProfileStore.validate(profile, 1) != SessionStore.V_OK || ProfileStore.validate(profile, 0) != SessionStore.V_PARITY) {
+            if (SessionCore.buf[SessionCore.H_PIN_OWNER] != NO_IDX || ProfileStore.pinRest(Fixture.BAR) != 180
+                || SessionCore.slRestSec(0) != 180 || readU32(ProfileStore.buf, ProfileStore.P_GEN) != 1) { return false; }
+            var profile = Persistence.read(5) as ByteArray;
+            if (ProfileStore.validate(profile, 1) != SessionCore.V_OK || ProfileStore.validate(profile, 0) != SessionCore.V_PARITY) {
                 return false;
             }
-            ProfileStore.setStrategy(ANCHOR_OFF);
+            ProfileStore.buf[ProfileStore.P_STRATEGY] = ANCHOR_OFF;
             Persistence.profileDirty = true;
             Persistence.step();
-            var newer = Preloader.read(3) as ByteArray;
+            var newer = Persistence.read(3) as ByteArray;
             newer[ProfileStore.P_STRATEGY] = 0;
             Fixture.reload();
-            if (ProfileStore.strategy() != ANCHOR_DUAL || ProfileStore.gen() != 1) { return false; }
+            if (ProfileStore.buf[ProfileStore.P_STRATEGY] != ANCHOR_DUAL || readU32(ProfileStore.buf, ProfileStore.P_GEN) != 1) { return false; }
             profile[2] = ProfileStore.SCHEMA + 1;
             Fixture.reload();
             if (!Persistence.profileLocked || Persistence.error != Persistence.ERR_FUTURE) { return false; }
@@ -243,17 +243,17 @@ module PersistenceCodecTest {
         Persistence.profileDirty = true;
         Persistence.step();
         Fixture.reload();
-        if (ProfileStore.gen() != 1 || ProfileStore.warmPin(Fixture.BAR) != 500 + (8 << 16)
+        if (readU32(ProfileStore.buf, ProfileStore.P_GEN) != 1 || ProfileStore.warmPin(Fixture.BAR) != 500 + (8 << 16)
             || ProfileStore.warmPin(114) != 200 + (12 << 16) || ProfileStore.warmPin(Fixture.DB) != 0
-            || ProfileStore.bodyX10() != SeedMeta.BODY_KG_X10) { return false; }
-        var raw = Bytes.clone(Preloader.read(5) as ByteArray);
+            || readU16(ProfileStore.buf, ProfileStore.P_BODY) != SeedMeta.BODY_KG_X10) { return false; }
+        var raw = Bytes.clone(Persistence.read(5) as ByteArray);
         raw[ProfileStore.P_WARM + 4] = raw[ProfileStore.P_WARM];   // 중복 exId
         writeU16(raw, ProfileStore.P_CRC, ProfileStore.crcOf(raw));
-        if (ProfileStore.validate(raw, 1) != SessionStore.V_BOUNDS) { return false; }
-        raw = Bytes.clone(Preloader.read(5) as ByteArray);
+        if (ProfileStore.validate(raw, 1) != SessionCore.V_BOUNDS) { return false; }
+        raw = Bytes.clone(Persistence.read(5) as ByteArray);
         raw[ProfileStore.P_WARM + 3] = 0;   // reps 0
         writeU16(raw, ProfileStore.P_CRC, ProfileStore.crcOf(raw));
-        return ProfileStore.validate(raw, 1) == SessionStore.V_BOUNDS && ProfileStore.validate(new [152]b, 1) == SessionStore.V_LEN;
+        return ProfileStore.validate(raw, 1) == SessionCore.V_BOUNDS && ProfileStore.validate(new [152]b, 1) == SessionCore.V_LEN;
     }
 
     (:test, :suiteB)
@@ -264,7 +264,7 @@ module PersistenceCodecTest {
         Persistence.dirty = true;
         Persistence.step();
         var expectedKg = 900;
-        var expectedGen = SessionStore.gen();
+        var expectedGen = readU32(SessionCore.buf, SessionCore.H_GEN);
         var rng = 123;
         for (var trial = 0; trial < 30; trial++) {
             Fixture.at((trial + 1) * 3000);
@@ -281,7 +281,7 @@ module PersistenceCodecTest {
                 expectedGen++;
             }
             Fixture.reload();
-            if (SessionStore.gen() != expectedGen || DualAnchor.kgOf(SessionCore.draft()) != expectedKg) {
+            if (readU32(SessionCore.buf, SessionCore.H_GEN) != expectedGen || DualAnchor.kgOf(SessionCore.draft()) != expectedKg) {
                 logger.debug("Checkpoint restart " + trial);
                 return false;
             }
@@ -303,7 +303,7 @@ module PersistenceCodecTest {
         Fixture.at(3400);
         Persistence.fakeFailKey = 2;
         Persistence.step();
-        if (!Persistence.dirty || SessionStore.gen() != 0) { return false; }
+        if (!Persistence.dirty || readU32(SessionCore.buf, SessionCore.H_GEN) != 0) { return false; }
         SessionCore.dispatch(A_ADJ_REPS, -1);
         Persistence.markDirty(true, false, false);
         Persistence.fakeFailKey = -1;
@@ -316,7 +316,7 @@ module PersistenceCodecTest {
     (:suiteB)
     function _end(code as Number) as Void {
         var p = SessionCore.phase();
-        Dispatcher._effects(p, Lifecycle.action(code, 0));
+        Dispatcher._effects(p, Dispatcher.action(code, 0));
         for (var i = 0; i < 40 && Scheduler.fireNext(); i++) {}
     }
 
@@ -328,17 +328,17 @@ module PersistenceCodecTest {
         Fixture.start(Fixture.BAR, 900, 8, 2);
         Fixture.doSet();
         _end(A_FINISH_SESSION);
-        var l2 = Bytes.clone(Preloader.history(Fixture.BAR) as ByteArray);
-        var l1 = Bytes.clone(Preloader.read(Persistence.L1_KEY) as ByteArray);
+        var l2 = Bytes.clone(Persistence.history(Fixture.BAR) as ByteArray);
+        var l1 = Bytes.clone(Persistence.read(Persistence.L1_KEY) as ByteArray);
         Fixture.start(Fixture.BAR, 900, 8, 2);
         SessionCore.dispatch(A_INSERT_SET, KIND_WARMUP);
         Dispatcher._effects(PH_PREP, SessionCore.dispatch(A_PIN_WARMUP, 0));
         Fixture.doSet();
         _end(A_FINISH_SESSION);
         Fixture.reload();
-        return SessionStore.kind() == SK_EMPTY && ProfileStore.warmPin(Fixture.BAR) == 450 + (10 << 16)
-            && Fixture.equal(Preloader.history(Fixture.BAR) as ByteArray, l2)
-            && Fixture.equal(Preloader.read(Persistence.L1_KEY) as ByteArray, l1);
+        return SessionCore.buf[SessionCore.H_KIND] == SK_EMPTY && ProfileStore.warmPin(Fixture.BAR) == 450 + (10 << 16)
+            && Fixture.equal(Persistence.history(Fixture.BAR) as ByteArray, l2)
+            && Fixture.equal(Persistence.read(Persistence.L1_KEY) as ByteArray, l1);
     }
 
     // 휴식 고정 대기 중 종료: 미래 프로필(0) · 프로필 쓰기 실패 + 저장 종료(1) / 폐기(2).
@@ -360,13 +360,13 @@ module PersistenceCodecTest {
             SessionCore.dispatch(A_REST_PIN, 180);
             _end(m == 2 ? A_DISCARD_SESSION : A_FINISH_SESSION);
             Fixture.reload();
-            if (SessionStore.kind() != SK_EMPTY || (Preloader.history(Fixture.BAR) == null) != (m == 2)
-                || Preloader.read(5) != null || (m == 0 && !Fixture.equal(Preloader.read(3) as ByteArray, fut))) {
+            if (SessionCore.buf[SessionCore.H_KIND] != SK_EMPTY || (Persistence.history(Fixture.BAR) == null) != (m == 2)
+                || Persistence.read(5) != null || (m == 0 && !Fixture.equal(Persistence.read(3) as ByteArray, fut))) {
                 logger.debug("Profile fault " + m);
                 return false;
             }
-            if (SessionStore.h8(SessionStore.H_PIN_SLOT) != Fixture.BAR
-                || SessionStore.h16(SessionStore.H_PIN_SEC) != 180) { return false; }
+            if (SessionCore.buf[SessionCore.H_PIN_OWNER] != Fixture.BAR
+                || readU16(SessionCore.buf, SessionCore.H_PIN_SEC) != 180) { return false; }
             if (m != 0) {
                 Persistence.step();
                 if (Persistence.error != Persistence.ERR_FULL) { return false; }

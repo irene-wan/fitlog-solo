@@ -16,10 +16,17 @@ module TextCache {
         }
     }
 
+    // 원형 화면 y 행의 가용 폭: 현 폭 = isqrt(16·(r² − dy²)) / 2 (정수 제곱근 내림, Newton).
     function width(y as Number) as Number {
         var dy = y - 104;
-        var halfSquared = 104 * 104 - dy * dy;
-        return maxInt(0, (MathUtil.isqrt(16 * halfSquared) + 1) / 2 - 16);
+        var n = 16 * (104 * 104 - dy * dy);
+        var x = n > 0 ? n : 0;
+        var r = (x + 1) / 2;
+        while (r < x) {
+            x = r;
+            r = (x + n / x) / 2;
+        }
+        return maxInt(0, (x + 1) / 2 - 16);
     }
 
     // (font, y) → 가용 폭·높이 캐시: 화면 좌표는 고정 6종이라 isqrt 2회 + 폰트 높이 질의는 최초 1회만 (W2D).

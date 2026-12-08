@@ -50,5 +50,11 @@ module HrSource {
     function sensors(on as Boolean) as Void {}
 
     (:testSupport)
-    function readBpm() as Number { return 0; }
+    var fakeBpm as Method? = null;
+
+    (:testSupport)
+    function readBpm() as Number {
+        var read = fakeBpm;
+        return read == null ? 0 : read.invoke() as Number;
+    }
 }

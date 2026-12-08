@@ -7,8 +7,8 @@ module ProgressionTest {
         Fixture.start(ex, kg, 8, 3);
         var amounts = [r1, r2, r3];
         for (var i = 0; i < 3; i++) {
-            SessionStore.stSetStatus(i, ST_DONE);
-            SessionStore.stSetVal(i, kg, amounts[i]);
+            SessionCore.stSetStatus(i, ST_DONE);
+            SessionCore.stSetVal(i, kg, amounts[i]);
         }
         var recent = HistoryCodec.upsert(null, 0, Fixture.EPOCH);
         return HistoryCodec.upsert(recent, 0, Fixture.EPOCH + 1) as ByteArray;
@@ -17,7 +17,7 @@ module ProgressionTest {
     (:test, :suiteD)
     function progressionRepSelection(logger as Test.Logger) as Boolean {
         var h = records(Fixture.BAR, 400, 10, 10, 9);
-        var p = Progression;
+        var p = Catalog;
         if (p.decide(h, Fixture.BAR, 3, 8, 12, 150, 0) != (p.REPS | (2 << 8))) { return false; }
         writeU16(h, HistoryCodec.l2SetOff(2, 2) + 2, 10);
         if (p.decide(h, Fixture.BAR, 3, 8, 12, 150, 0) != p.REPS) { return false; }
@@ -30,7 +30,7 @@ module ProgressionTest {
 
     (:test, :suiteD)
     function progressionWeightSafety(logger as Test.Logger) as Boolean {
-        var p = Progression;
+        var p = Catalog;
         var h = records(Fixture.BAR, 500, 12, 12, 12);
         h[1] = 1;
         if (p.decide(h, Fixture.BAR, 3, 8, 12, 150, 0) != (p.WEIGHT | (525 << 8))
@@ -50,7 +50,7 @@ module ProgressionTest {
 
     (:test, :suiteD)
     function progressionConfiguration(logger as Test.Logger) as Boolean {
-        var p = Progression;
+        var p = Catalog;
         var h = records(Fixture.BAR, 500, 12, 12, 12);
         if (p.decide(h, Fixture.BAR, 2, 8, 12, 150, 0) != p.CONFIG
             || p.decide(h, Fixture.BAR, 3, 8, 12, 145, 0) != p.CONFIG
@@ -64,8 +64,8 @@ module ProgressionTest {
         h = records(Fixture.BAR, 500, 12, 12, 12);
         for (var i = 0; i < 3; i++) { h[HistoryCodec.l2SetOff(2, i) + 6] = HistoryCodec.L2_SKIPPED; }
         SessionCore.beginPrep(0, Fixture.EPOCH + 2);
-        if (Planner.planItem(0, 0, h) != 0 || SessionStore.stPKg(0) != 900
-            || SessionStore.stPrevKg(0) != KG_UNSET) { return false; }
+        if (Catalog.planItem(0, 0, h) != 0 || SessionCore.setWord(0, SessionCore.SE_PKG) != 900
+            || SessionCore.stPrevKg(0) != KG_UNSET) { return false; }
         h = records(Fixture.TIMED, 0, 45, 45, 45);
         return p.decide(h, Fixture.TIMED, 3, 8, 8, 150, 0) == p.TIMED;
     }
