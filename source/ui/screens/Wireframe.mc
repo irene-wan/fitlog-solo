@@ -5,6 +5,7 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 
+(:device)
 module Wireframe {
     function render(dc as Graphics.Dc) as Void {
         if (ViewModel.work) {

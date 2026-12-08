@@ -35,6 +35,7 @@ module Dispatcher {
     var _pMask = 0;
     var _pAt = 0;
 
+    (:device)
     function show() as Void {
         Clocks.resync();
         Clocks.sync();
@@ -80,6 +81,7 @@ module Dispatcher {
         Perf.drain();
     }
 
+    (:device)
     function stop() as Void {
         Clocks.sync();
         FitSink.run(true);

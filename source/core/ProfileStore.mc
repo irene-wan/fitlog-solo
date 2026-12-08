@@ -56,13 +56,14 @@ module ProfileStore {
     }
 
     function commitRoutine(row as ByteArray) as Void {
+        var bytes = Bytes;
         var o = routineOffset(row[0]);
         if (o < 0) { o = buf.size(); }
         var end = o == buf.size() ? o : o + 2 + buf[o + 1] * 3;
         var next = new [buf.size() - (end - o) + row.size()]b;
-        Bytes.copy(buf, 0, next, 0, o);
-        Bytes.copy(row, 0, next, o, row.size());
-        Bytes.copy(buf, end, next, o + row.size(), buf.size() - end);
+        bytes.copy(buf, 0, next, 0, o);
+        bytes.copy(row, 0, next, o, row.size());
+        bytes.copy(buf, end, next, o + row.size(), buf.size() - end);
         buf = next;
         buf[2] = SCHEMA;
         writeU16(buf, P_LEN, buf.size());
@@ -110,9 +111,7 @@ module ProfileStore {
     }
 
     function pinRest(ex as Number) as Number {
-        var n = nPins();
-        var o = _find(ex, P_PINS, 2, n);
-        return o == P_PINS + n * 2 ? 0 : buf[o + 1] * 5;
+        return _pin(ex, false, 0, 0) * 5;
     }
 
     function validPin(sec as Number) as Boolean {
@@ -120,46 +119,46 @@ module ProfileStore {
     }
 
     function setPin(ex as Number, sec as Number) as Boolean {
-        if (ex < 0 || ex >= NO_IDX || !validPin(sec)) {
-            return false;
-        }
-        var n = nPins();
-        var o = _find(ex, P_PINS, 2, n);
-        var r5 = sec / 5;
-        if (o == P_PINS + n * 2) {
-            if (n == MAX_PINS) { return false; }
-            buf[P_NPINS] = n + 1;
-            buf[o] = ex;
-        } else if (buf[o + 1] == r5) {
-            return false;
-        }
-        buf[o + 1] = r5;
-        return true;
+        return validPin(sec) && _pin(ex, false, sec / 5, 0) != 0;
     }
 
     // 웜업 고정 핀: kgX10 | (reps << 16), 없으면 0.
     function warmPin(ex as Number) as Number {
-        var n = buf[P_NWARM];
-        var o = _find(ex, P_WARM, 4, n);
-        return o == P_WARM + n * 4 ? 0 : readU16(buf, o + 1) | (buf[o + 3] << 16);
+        return _pin(ex, true, 0, 0);
     }
 
     // 멱등: 같은 값이면 false. 가득 차면 거절 (교체 정책 없음, ≤16종목).
     function setWarmPin(ex as Number, kg as Number, reps as Number) as Boolean {
-        if (ex < 0 || ex >= NO_IDX || kg <= 0 || kg == KG_UNSET || reps < 1 || reps > REPS_MAX
-            || warmPin(ex) == (kg | (reps << 16))) {
-            return false;
+        return kg > 0 && kg != KG_UNSET && reps >= 1 && reps <= REPS_MAX
+            && _pin(ex, true, kg, reps) != 0;
+    }
+
+    // A zero value reads the pin. A write returns 1 only if it changed the image.
+    function _pin(ex as Number, warm as Boolean, value as Number, reps as Number) as Number {
+        var start = warm ? P_WARM : P_PINS;
+        var width = warm ? 4 : 2;
+        var field = warm ? P_NWARM : P_NPINS;
+        var n = buf[field];
+        var o = _find(ex, start, width, n);
+        var found = o < start + n * width;
+        var old = 0;
+        if (found) {
+            old = warm ? readU16(buf, o + 1) | (buf[o + 3] << 16) : buf[o + 1];
         }
-        var n = buf[P_NWARM];
-        var o = _find(ex, P_WARM, 4, n);
-        if (o == LEN) { return false; }
-        if (o == P_WARM + n * 4) {
-            buf[P_NWARM] = n + 1;
+        if (value == 0) { return old; }
+        if (ex < 0 || ex >= NO_IDX || old == (value | (reps << 16))) { return 0; }
+        if (!found) {
+            if (n == (warm ? MAX_WARM : MAX_PINS)) { return 0; }
+            buf[field] = n + 1;
             buf[o] = ex;
         }
-        writeU16(buf, o + 1, kg);
-        buf[o + 3] = reps;
-        return true;
+        if (warm) {
+            writeU16(buf, o + 1, value);
+            buf[o + 3] = reps;
+        } else {
+            buf[o + 1] = value;
+        }
+        return 1;
     }
 
     function crcOf(b as ByteArray) as Number {
@@ -171,6 +170,7 @@ module ProfileStore {
     }
 
     function validate(v as Object?, parity as Number) as Number {
+        var bytes = Bytes;
         if (!(v instanceof Lang.ByteArray)) {
             return SessionStore.V_TYPE;
         }
@@ -179,19 +179,13 @@ module ProfileStore {
             || readU16(b, P_LEN) != b.size()) {
             return SessionStore.V_LEN;
         }
-        if (b[0] != MAGIC0 || b[1] != MAGIC1) {
-            return SessionStore.V_MAGIC;
-        }
-        var sc = b[2];
-        if (sc > SCHEMA) {
-            return SessionStore.V_FUTURE;
-        }
-        if (sc != (b.size() == LEN ? LEGACY : SCHEMA) || crcOf(b) != readU16(b, P_CRC)) {
+        var version = bytes.imageVersion(b, MAGIC0, SCHEMA);
+        if (version != SessionStore.V_OK) { return version; }
+        if (b[2] != (b.size() == LEN ? LEGACY : SCHEMA) || crcOf(b) != readU16(b, P_CRC)) {
             return SessionStore.V_CRC;
         }
-        if ((readU32(b, P_GEN) & 1) != parity) {
-            return SessionStore.V_PARITY;
-        }
+        var result = bytes.imageParity(b, parity);
+        if (result != SessionStore.V_OK) { return result; }
         if (b[P_NPINS] > MAX_PINS || b[P_STRATEGY] > ANCHOR_OFF || b[P_NWARM] > MAX_WARM) {
             return SessionStore.V_BOUNDS;
         }
@@ -205,7 +199,7 @@ module ProfileStore {
             var wx = b[o];
             var wk = readU16(b, o + 1);
             var wr = b[o + 3];
-            if (wx == NO_IDX || Bytes.seenSet(seen, wx) || wk == 0 || wk == KG_UNSET || wr < 1 || wr > REPS_MAX) {
+            if (wx == NO_IDX || bytes.seenSet(seen, wx) || wk == 0 || wk == KG_UNSET || wr < 1 || wr > REPS_MAX) {
                 return SessionStore.V_BOUNDS;
             }
         }
@@ -213,7 +207,7 @@ module ProfileStore {
         for (var i = 0; i < n; i++) {
             var ex = b[P_PINS + i * 2];
             var sec = b[P_PINS + i * 2 + 1] * 5;
-            if (ex == NO_IDX || Bytes.seenSet(seen, ex + 256) || !validPin(sec)) {
+            if (ex == NO_IDX || bytes.seenSet(seen, ex + 256) || !validPin(sec)) {
                 return SessionStore.V_BOUNDS;
             }
         }

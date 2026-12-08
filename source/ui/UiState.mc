@@ -148,17 +148,18 @@ module UiState {
 
     // 종목 전환 후보: 직전 미완료 종목 ★ 1번 핀 + slotOrder 순 미완료 종목 (현재 제외).
     function _collectSlots() as Boolean {
+        var header = SessionStore.buf;
         var store = SessionStore;
-        var current = store.curSlot();
-        var candidate = store.h8(SessionStore.H_SWITCHED);
+        var current = header[SessionStore.H_CURSLOT];
+        var candidate = header[SessionStore.H_SWITCHED];
         slotCount = 0;
         pinned = NO_IDX;
-        if (candidate < store.nSlots() && candidate != current && store.slotHasPending(candidate)) {
+        if (candidate < header[SessionStore.H_NSLOTS] && candidate != current && store.slotHasPending(candidate)) {
             pinned = candidate;
             slots[slotCount] = candidate;
             slotCount++;
         }
-        for (var i = 0; i < store.nSlots(); i++) {
+        for (var i = 0; i < header[SessionStore.H_NSLOTS]; i++) {
             var s = store.orderAt(i);
             if (s != current && s != pinned && store.slotHasPending(s)) {
                 slots[slotCount] = s;

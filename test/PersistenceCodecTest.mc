@@ -156,7 +156,7 @@ module PersistenceCodecTest {
             && Fixture.equal(l2, HistoryCodec.upsert(l2, 0, Fixture.EPOCH) as ByteArray);
     }
 
-    (:test, :suiteJ)
+    (:test, :suiteB)
     function finishPowerLossBoundaries(logger as Test.Logger) as Boolean {
         for (var cut = 0; cut <= 7; cut++) {
             Fixture.reset();
@@ -190,7 +190,7 @@ module PersistenceCodecTest {
         return true;
     }
 
-    (:test, :suiteJ)
+    (:test, :suiteB)
     function pinIntentAndProfileRecovery(logger as Test.Logger) as Boolean {
         for (var cut = 0; cut < 4; cut++) {
             Fixture.reset();
@@ -256,7 +256,7 @@ module PersistenceCodecTest {
         return ProfileStore.validate(raw, 1) == SessionStore.V_BOUNDS && ProfileStore.validate(new [152]b, 1) == SessionStore.V_LEN;
     }
 
-    (:test, :suiteJ)
+    (:test, :suiteB)
     function thirtyCheckpointRestarts(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -289,7 +289,7 @@ module PersistenceCodecTest {
         return true;
     }
 
-    (:test, :suiteJ)
+    (:test, :suiteB)
     function debounceAndRetry(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -313,7 +313,7 @@ module PersistenceCodecTest {
     }
 
     // 종료 요청을 Dispatcher 경로로 넣고 실제 S_FLUSH 예약만으로 커밋을 진행한다.
-    (:suiteJ)
+    (:suiteB)
     function _end(code as Number) as Void {
         var p = SessionCore.phase();
         Dispatcher._effects(p, Lifecycle.action(code, 0));
@@ -321,7 +321,7 @@ module PersistenceCodecTest {
     }
 
     // W1만 완료 + 웜업 고정 후 종료: 기존 L1·L2 바이트 불변, 세션 EMPTY, 고정 유지.
-    (:test, :suiteJ)
+    (:test, :suiteB)
     function warmupOnlyFinishKeepsHistory(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -342,7 +342,7 @@ module PersistenceCodecTest {
     }
 
     // 휴식 고정 대기 중 종료: 미래 프로필(0) · 프로필 쓰기 실패 + 저장 종료(1) / 폐기(2).
-    (:test, :suiteJ)
+    (:test, :suiteB)
     function finishSurvivesProfileFaults(logger as Test.Logger) as Boolean {
         for (var m = 0; m < 3; m++) {
             Fixture.reset();

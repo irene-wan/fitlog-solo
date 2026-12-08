@@ -1,5 +1,0 @@
-# Suite G: Strength loop and Undo.
-project.manifest = manifest.xml
-base.sourcePath = source;source-perf/debug;test
-base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteD;suiteE;suiteF;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device

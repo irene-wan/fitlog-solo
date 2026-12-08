@@ -97,11 +97,8 @@ module Perf {
 
     function ioEnd(write as Boolean, key as Number, bytes as Number, checksum as Number) as Void {
         var t = System.getTimer();
-        if (write) {
-            _push(SAVE, t, key, bytes, t - _ioT0, checksum);
-        } else {
-            _push(LOAD, t, key, t - _ioT0, bytes, 0);
-        }
+        var elapsed = t - _ioT0;
+        _push(write ? SAVE : LOAD, t, key, write ? bytes : elapsed, write ? elapsed : bytes, write ? checksum : 0);
     }
 
     function mem(tag as Number) as Void {
@@ -136,17 +133,15 @@ module Perf {
             var a = readU32(_ring, o + 5);
             var b = readU32(_ring, o + 9);
             var c = readU32(_ring, o + 13);
-            var suffix = t.toString() + "," + a + "," + b;
-            switch (kind) {
-                case INPUT:
-                    System.println("I," + t + "," + (a & 0xFF) + "," + b + "," + (c & 0x1FFFF) + "," + ((c >> 17) & 0x1FFF)
-                        + "," + readU16(_ring, o + 17) + "," + ((a >> 8) & 0xFF) + "," + ((a >> 17) & 0x1FFF) + "," + ((a >> 16) & 1));
-                    break;
-                case SAVE: System.println("S," + suffix + "," + c + "," + readU16(_ring, o + 17)); break;
-                case LOAD: System.println("L," + suffix + "," + c); break;
-                case MEMORY: System.println("M," + suffix + "," + c); break;
-                case WAKE: System.println("W," + suffix); break;
-                case ERROR: System.println("E," + suffix); break;
+            if (kind == INPUT) {
+                System.println("I," + t + "," + (a & 0xFF) + "," + b + "," + (c & 0x1FFFF) + "," + ((c >> 17) & 0x1FFF)
+                    + "," + readU16(_ring, o + 17) + "," + ((a >> 8) & 0xFF) + "," + ((a >> 17) & 0x1FFF) + "," + ((a >> 16) & 1));
+            } else {
+                var prefix = kind == SAVE ? "S," : kind == LOAD ? "L," : kind == MEMORY ? "M," : kind == WAKE ? "W," : "E,";
+                var line = prefix + t + "," + a + "," + b;
+                if (kind <= MEMORY) { line += "," + c; }
+                if (kind == SAVE) { line += "," + readU16(_ring, o + 17); }
+                System.println(line);
             }
         }
         if (_lost != 0) { System.println("E," + System.getTimer() + ",lost," + _lost); }

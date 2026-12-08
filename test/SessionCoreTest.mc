@@ -2,7 +2,7 @@ import Toybox.Lang;
 import Toybox.Test;
 
 module SessionCoreTest {
-    (:test, :suiteK)
+    (:test, :suiteF)
     function dispatcherHomeToWorkout(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.fakeStorage();
@@ -59,7 +59,7 @@ module SessionCoreTest {
         return SessionCore.gatePending && gate == 1 && UiState.gate == 0 && ViewModel.refresh(CM_ALL);
     }
 
-    (:test, :suiteG)
+    (:test, :suiteE)
     function firstSetAndPreparation(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -84,7 +84,7 @@ module SessionCoreTest {
     }
 
     // 0초 → REST_OVERTIME(+여유 진동, 1Hz) → +900초 → REST_OVERTIME_SLEEP(0Hz). 버튼 의미 불변.
-    (:test, :suiteF)
+    (:test, :suiteD)
     function restOvertimeAndSleep(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -127,7 +127,7 @@ module SessionCoreTest {
     }
 
     // REST_PIN: 실제 경과 기준 즉시 차감/초과 재계산 (docs/10 §2-4), 무진동.
-    (:test, :suiteF)
+    (:test, :suiteD)
     function restPinElapsed(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 3);
@@ -159,7 +159,7 @@ module SessionCoreTest {
             && SessionCore.phase() == PH_REST_OVERTIME && SessionCore.overtimeMs() == 721500;
     }
 
-    (:test, :suiteF)
+    (:test, :suiteD)
     function timedEarlyAndCorrection(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.TIMED, 0, 300, 2);
@@ -200,7 +200,7 @@ module SessionCoreTest {
         return SessionCore.phase() == PH_TIMED_DONE && SessionCore.timedRecordSec() == 305;
     }
 
-    (:test, :suiteG)
+    (:test, :suiteE)
     function gatesAndUndoBoost(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 1);
@@ -221,7 +221,7 @@ module SessionCoreTest {
         return SessionCore.gatePending && SessionCore.undoEligible();
     }
 
-    (:test, :suiteG)
+    (:test, :suiteE)
     function reorderPinAndRestOwner(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -244,7 +244,7 @@ module SessionCoreTest {
             && SessionStore.h8(SessionStore.H_SWITCHED) == 1 && SessionStore.slRestSec(1) == 150;
     }
 
-    (:test, :suiteM)
+    (:test, :suiteA)
     function capacityAndInsertion(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -297,7 +297,7 @@ module SessionCoreTest {
             && SessionStore.nSets() == 60 && SessionStore.validate(SessionStore.buf, 0) == SessionStore.V_OK;
     }
 
-    (:test, :suiteF)
+    (:test, :suiteD)
     function timedResumeExcludesDowntime(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.TIMED, 0, 300, 1);
@@ -316,7 +316,7 @@ module SessionCoreTest {
     }
 
     // 이 종목 건너뛰기 + 2원화 설정 메뉴 (중복 0%) + HOLD BACK 미지원 폴백 「다른 종목 선택」.
-    (:test, :suiteG)
+    (:test, :suiteE)
     function endExerciseAndFallbackMenu(logger as Test.Logger) as Boolean {
         Fixture.reset();
         SessionCore.beginPrep(0, Fixture.EPOCH);
@@ -356,7 +356,7 @@ module SessionCoreTest {
     }
 
     // 여유 진동 5회 (600 ON / 1100 주기), 시간 완료 2회 (500 / 900), 마지막 세트 수동 완료 무진동.
-    (:test, :suiteK)
+    (:test, :suiteF)
     function vibrationAndSilentLastSet(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 900, 8, 2);
@@ -399,7 +399,7 @@ module SessionCoreTest {
     }
 
     // 화면 1프레임 (Dispatcher 와 같은 경로) → "큰 숫자|추천 줄". 다르면 실제 값을 남긴다.
-    (:suiteK)
+    (:suiteF)
     function _see(logger as Test.Logger, want as String) as Boolean {
         Dispatcher.prepareFrame();
         Dispatcher.frameDrawn();
@@ -414,7 +414,7 @@ module SessionCoreTest {
     // W2E 실기기 버그: SCR_WORK 에서 횟수를 UP/DOWN 하면 「N회 추천」이 같이 따라 바뀌었다.
     // 추천 줄은 세트의 추천(수동 횟수 무시)에 고정되고, 기록 화면 무게 수정(BACK → UP)에서만 Epley 로 다시 계산된다.
     // 누름 미리보기·원복, 미달 감량 힌트, 웜업도 같은 규칙.
-    (:test, :suiteK)
+    (:test, :suiteF)
     function workRepsKeepRecommendation(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 400, 10, 3);

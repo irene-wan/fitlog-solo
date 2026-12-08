@@ -2,7 +2,7 @@ import Toybox.Lang;
 import Toybox.Test;
 
 module UndoInvariantTest {
-    (:test, :suiteG)
+    (:test, :suiteE)
     function repeatedFinalUndo(logger as Test.Logger) as Boolean {
         Fixture.reset();
         Fixture.start(Fixture.BAR, 413, 8, 1);
@@ -20,7 +20,7 @@ module UndoInvariantTest {
         return SessionStore.stPKg(0) == 413 && SessionStore.stUid(0) == 1;
     }
 
-    (:test, :suiteG)
+    (:test, :suiteE)
     function randomizedInvariants(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var seed = 17;
@@ -56,7 +56,7 @@ module UndoInvariantTest {
         return true;
     }
 
-    (:suiteG)
+    (:suiteE)
     function _check(before as ByteArray) as Boolean {
         // I1 plans immutable; I2 explicit drafts protected; I3 anchor newest completed main;
         // I4 derivation deterministic; I5 Undo compacts seq; I6 W1 never anchors.

@@ -1,5 +1,5 @@
-# Suite E: Weight cycles and scheduler.
+# Suite E: Strength loop, Undo, recommendation, and history preload.
 project.manifest = manifest.xml
-base.sourcePath = source;source-perf/debug;test
+base.sourcePath = source;source-perf/release;test
 base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteD;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device
+base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteD;suiteF;device

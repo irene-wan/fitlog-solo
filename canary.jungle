@@ -1,5 +1,5 @@
 # Runner self-check: only the deliberate canary failure.
 project.manifest = manifest.xml
-base.sourcePath = source;source-perf/debug;test
+base.sourcePath = source/App.mc;test/CanaryTest.mc
 base.resourcePath = resources
-base.excludeAnnotations = suiteA;suiteB;suiteC;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device
+base.excludeAnnotations = device

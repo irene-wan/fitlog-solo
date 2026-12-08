@@ -1,5 +1,5 @@
-# Suite D: Phase 2 modules.
+# Suite D: Progression, routine edits, FIT/HR, and exercise timers.
 project.manifest = manifest.xml
-base.sourcePath = source;source-perf/debug;test
+base.sourcePath = source;source-perf/release;test
 base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device
+base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteE;suiteF;device

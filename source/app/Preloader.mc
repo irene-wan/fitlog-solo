@@ -19,58 +19,48 @@ module Preloader {
     var _seedNeeded = false;
     var _rebuildIndex = false;
 
+    (:testSupport) var fakeReadFailKey = -1;
+
     (:device)
     function read(key as Number) as Object? {
-        return _read(key);
+        return _load(key, null);
     }
-
-    (:testSupport) var fakeReadFailKey = -1;
 
     (:testSupport)
     function read(key as Number) as Object? {
-        readFailed = false;
         var fake = Persistence.fakeValues;
-        if (fake != null) {
-            if (key == fakeReadFailKey) {
-                readFailed = true;
-                Persistence.error = Persistence.ERR_IO;
-                return null;
-            }
-            return fake.get(key);
+        if (fake == null) { return _load(key, null); }
+        readFailed = key == fakeReadFailKey;
+        if (readFailed) {
+            Persistence.error = Persistence.ERR_IO;
+            return null;
         }
-        return _read(key);
+        return fake.get(key);
     }
 
-    function _read(key as Number) as Object? {
-        readFailed = false;
+    function _load(key as Number, id as ResourceId?) as Object? {
+        var result = null;
         var size = 0;
+        if (id == null) { readFailed = false; }
         Perf.ioBegin();
         try {
-            var result = Storage.getValue(key);
-            size = result instanceof Lang.ByteArray ? (result as ByteArray).size() : (result == null ? 0 : 4);
-            return result;
+            result = id == null ? Storage.getValue(key) : Application.loadResource(id);
+            if (Perf.ENABLED) {
+                size = id == null
+                    ? (result instanceof Lang.ByteArray ? (result as ByteArray).size() : (result == null ? 0 : 4))
+                    : (result instanceof Lang.String ? (result as String).length() : 0);
+            }
         } catch (e) {
-            Persistence.error = Persistence.ERR_IO;
-            readFailed = true;
-            return null;
-        } finally {
-            Perf.ioEnd(false, key, size, 0);
+            if (id == null) { readFailed = true; }
+            Persistence.error = id == null ? Persistence.ERR_IO : Persistence.ERR_SEED;
+            result = null;
         }
+        Perf.ioEnd(false, key, size, 0);
+        return result;
     }
 
     function resource(id as ResourceId) as Object? {
-        var size = 0;
-        Perf.ioBegin();
-        try {
-            var result = Application.loadResource(id);
-            size = result instanceof Lang.String ? (result as String).length() : 0;
-            return result;
-        } catch (e) {
-            Persistence.error = Persistence.ERR_SEED;
-            return null;
-        } finally {
-            Perf.ioEnd(false, 0, size, 0);
-        }
+        return _load(0, id);
     }
 
     function blob(id as ResourceId) as ByteArray {
@@ -146,6 +136,13 @@ module Preloader {
     const B_NAMES = 90;
 
     function bootStep(stage as Number) as Number {
+        var candidate = stage - B_CANDIDATE;
+        if (candidate >= 0 && candidate < 4) {
+            var profile = candidate < 2;
+            var parity = candidate & 1;
+            _select(read(profile ? 3 + parity * 2 : 1 + parity), parity, profile);
+            return _bootNext(stage + 1);
+        }
         switch (stage) {
             case 0:
                 _catSeed = blob(Rez.JsonData.catBin);
@@ -171,12 +168,6 @@ module Preloader {
                     Persistence.sessionLocked = true;
                     Persistence.error = Persistence.ERR_IO;
                 }
-                break;
-            case 5: case 6: case 7: case 8:
-                var i = stage - B_CANDIDATE;
-                var profile = i < 2;
-                var parity = i & 1;
-                _select(read(profile ? 3 + parity * 2 : 1 + parity), parity, profile);
                 break;
             case 9:
                 var index = read(Persistence.L1_KEY);
@@ -229,16 +220,17 @@ module Preloader {
     }
 
     function _restoreStep(stage as Number) as Number {
+        var store = SessionStore;
         var slot = stage - B_NAMES;
-        if (slot < SessionStore.nSlots()) {
-            return _bootNext(loadNames(SessionStore.slEx(slot)) ? stage + 1 : stage);
+        if (slot < store.nSlots()) {
+            return _bootNext(loadNames(store.slEx(slot)) ? stage + 1 : stage);
         }
         loaded = true;
         DualAnchor.mode = ProfileStore.strategy();
         Clocks.sync();
         var changed = SessionCore.restore();
-        if (SessionStore.kind() == SK_EMPTY) {
-            UiState.advanceHome(SessionStore.h8(SessionStore.H_ROUTINE));
+        if (store.kind() == SK_EMPTY) {
+            UiState.advanceHome(store.h8(SessionStore.H_ROUTINE));
         }
         if (Persistence.pending()) {
             Scheduler.set(Scheduler.S_FLUSH, Scheduler.MIN_DELAY);
@@ -280,7 +272,8 @@ module Preloader {
     var _aValid = false;
 
     function _select(raw as Object?, parity as Number, profile as Boolean) as Void {
-        var v = profile ? ProfileStore.validate(raw, parity) : SessionStore.validate(raw, parity);
+        var store = SessionStore;
+        var v = profile ? ProfileStore.validate(raw, parity) : store.validate(raw, parity);
         var future = v == SessionStore.V_FUTURE || (v == SessionStore.V_LEN
             && _future(raw, profile ? ProfileStore.MAGIC0 : SessionStore.MAGIC0,
                 profile ? ProfileStore.SCHEMA : SessionStore.SCHEMA));
@@ -289,9 +282,9 @@ module Preloader {
             Persistence.error = future ? Persistence.ERR_FUTURE : Persistence.ERR_IO;
         } else if (v == SessionStore.V_OK) {
             var b = raw as ByteArray;
-            var gen = profile ? ProfileStore.gen() : SessionStore.gen();
+            var gen = profile ? ProfileStore.gen() : store.gen();
             if (parity == 0 || !_aValid || Bytes.genNewer(readU32(b, SessionStore.H_GEN), gen)) {
-                if (profile) { ProfileStore.adopt(b); } else { SessionStore.adopt(b); }
+                if (profile) { ProfileStore.adopt(b); } else { store.adopt(b); }
             }
         }
         if (parity == 0) { _aValid = v == SessionStore.V_OK; }

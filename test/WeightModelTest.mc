@@ -20,7 +20,7 @@ module WeightModelTest {
     }
 
     // 기구별 3단 순환 (W2C) + SCR_WORK 최소단위 고정.
-    (:test, :suiteE)
+    (:test, :suiteA)
     function cycleStepsAndMinStep(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var B = Fixture.BAR;
@@ -97,7 +97,7 @@ module WeightModelTest {
     }
 
     // 현실 웜업 처방 (docs/10 §2-3) + 유효 부하.
-    (:test, :suiteA)
+    (:test, :suiteC)
     function warmupSpecs(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var R = 1 << 16;

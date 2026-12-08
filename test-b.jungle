@@ -1,5 +1,5 @@
-# Suite B: Session and profile images.
+# Suite B: Session/profile codecs, migration, durable recovery, and scheduler.
 project.manifest = manifest.xml
-base.sourcePath = source;source-perf/debug;test
+base.sourcePath = source;source-perf/release;test
 base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteC;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device
+base.excludeAnnotations = canary;suiteA;suiteC;suiteD;suiteE;suiteF;device

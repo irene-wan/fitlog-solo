@@ -2,7 +2,7 @@ import Toybox.Lang;
 import Toybox.Test;
 
 module CardioTest {
-    (:test, :suiteF)
+    (:test, :suiteD)
     function cardioIntervals(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var c = CardioEngine;
@@ -31,7 +31,7 @@ module CardioTest {
         return c.round == 2 && !c.recovery && c.elapsedSec() == 120 && c.seconds() == 65;
     }
 
-    (:test, :suiteF)
+    (:test, :suiteD)
     function cardioWalking(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var c = CardioEngine;

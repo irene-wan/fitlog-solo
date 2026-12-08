@@ -1,5 +1,0 @@
-# Suite H: In-session recommendations.
-project.manifest = manifest.xml
-base.sourcePath = source;source-perf/debug;test
-base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteD;suiteE;suiteF;suiteG;suiteI;suiteJ;suiteK;suiteL;suiteM;device

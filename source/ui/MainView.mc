@@ -2,6 +2,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
+(:device)
 class MainView extends WatchUi.View {
     function initialize() { View.initialize(); }
     function onShow() as Void { Dispatcher.show(); }

@@ -2,54 +2,39 @@ import Toybox.Lang;
 
 module Lifecycle {
     function action(code as Number, arg as Number) as Number {
-        switch (code) {
-            case A_START_SESSION:
-                if (!Preloader.available || Persistence.sessionLocked || SessionCore.phase() != PH_IDLE
-                    || SessionStore.h8(SessionStore.H_PIN_SLOT) != NO_IDX
-                    || arg < 0 || arg >= Catalog.routineCount() + 2) {
-                    return CM_CONSUMED;
-                }
-                if (arg >= Catalog.routineCount()) {
-                    Preloader.clearNames();
-                    ViewModel.clearNames();
-                    return CardioEngine.open(arg - Catalog.routineCount());
-                }
-                var uid = maxInt(3, maxInt(Clocks.ep(),
-                    maxInt(SessionStore.h32(SessionStore.H_UID), ProfileStore.lastUid()) + 1));
-                var m = SessionCore.beginPrep(arg, uid);
-                if (!Preloader.startPlan(arg)) {
-                    SessionStore.initEmpty();
-                    return CM_UI | CM_PHASE;
-                }
-                return m;
-            case A_RESUME_SESSION:
-                if (arg == RESUME_DISCARD) {
-                    return discard();
-                }
-                if (arg == RESUME_SAVE_END) {
-                    SessionCore.gatePending = false;
-                    return action(A_FINISH_SESSION, 0);
-                }
-                return SessionCore.resume(arg);
-            case A_FINISH_SESSION:
-                // A warmup-only session must not push skipped rounds into history.
-                if (!_mainDone()) {
-                    return discard();
-                }
-                return SessionCore.apply(code, arg);
-            case A_DISCARD_SESSION:
-                return discard();
+        if (code == A_START_SESSION) { return _start(arg); }
+        if (code == A_RESUME_SESSION) {
+            if (arg == RESUME_DISCARD) { return discard(); }
+            if (arg != RESUME_SAVE_END) { return SessionCore.resume(arg); }
+            SessionCore.gatePending = false;
+            code = A_FINISH_SESSION;
+            arg = 0;
+        }
+        // A warmup-only session must not push skipped rounds into history.
+        if (code == A_DISCARD_SESSION || (code == A_FINISH_SESSION && SessionStore.countMain(NO_IDX, ST_DONE) == 0)) {
+            return discard();
         }
         return SessionCore.apply(code, arg);
     }
 
-    function _mainDone() as Boolean {
-        for (var i = SessionStore.nSets() - 1; i >= 0; i--) {
-            if (SessionStore.isMain(i) && SessionStore.stStatus(i) == ST_DONE) {
-                return true;
-            }
+    function _start(arg as Number) as Number {
+        var store = SessionStore;
+        var n = Catalog.routineCount();
+        if (!Preloader.available || Persistence.sessionLocked || SessionCore.phase() != PH_IDLE
+            || store.h8(SessionStore.H_PIN_SLOT) != NO_IDX || arg < 0 || arg >= n + 2) {
+            return CM_CONSUMED;
         }
-        return false;
+        if (arg >= n) {
+            Preloader.clearNames();
+            ViewModel.clearNames();
+            return CardioEngine.open(arg - n);
+        }
+        var uid = maxInt(3, maxInt(Clocks.ep(),
+            maxInt(store.h32(SessionStore.H_UID), ProfileStore.lastUid()) + 1));
+        var changed = SessionCore.beginPrep(arg, uid);
+        if (Preloader.startPlan(arg)) { return changed; }
+        store.initEmpty();
+        return CM_UI | CM_PHASE;
     }
 
     function discard() as Number {

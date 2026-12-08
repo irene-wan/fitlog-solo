@@ -120,19 +120,18 @@ module Persistence {
 
     function _write(key as Number, value as Object) as Boolean {
         Perf.ioBegin();
+        var saved = true;
         try {
             Storage.setValue(key, value);
-        } catch (e instanceof Lang.StorageFullException) {
-            error = ERR_FULL;
-            return false;
         } catch (e) {
-            error = ERR_IO;
-            return false;
-        } finally {
+            error = e instanceof Lang.StorageFullException ? ERR_FULL : ERR_IO;
+            saved = false;
+        }
+        if (Perf.ENABLED) {
             Perf.ioEnd(true, key, value instanceof Lang.ByteArray ? (value as ByteArray).size() : 4, _checksumMs);
             _checksumMs = 0;
         }
-        return true;
+        return saved;
     }
 
     function _saveSession(empty as Boolean) as Boolean {
@@ -152,15 +151,8 @@ module Persistence {
                 pin == NO_IDX ? NO_IDX : store.slEx(pin), pin == NO_IDX ? 0 : store.h16(SessionStore.H_PIN_SEC));
         } else {
             SessionCore.checkpoint();
-            store.p32(SessionStore.H_GEN, next);
         }
-        var t = Clocks.ms();
-        store.sealImage(image);
-        _checksumMs = Clocks.ms() - t;
-        if (!write(1 + (next & 1), image)) {
-            if (!empty) { store.p32(SessionStore.H_GEN, next - 1); }
-            return false;
-        }
+        if (!_saveImage(image, next, false)) { return false; }
         if (empty) { store.adopt(image); }
         dirty = false;
         uiDirty = false;
@@ -173,17 +165,21 @@ module Persistence {
             profileDirty = false;
             return true;
         }
-        var next = ProfileStore.gen() + 1;
-        ProfileStore.setGen(next);
-        var t = Clocks.ms();
-        ProfileStore.seal();
-        _checksumMs = Clocks.ms() - t;
-        if (!write((next & 1) == 0 ? 3 : 5, ProfileStore.buf)) {
-            ProfileStore.setGen(next - 1);
-            return false;
-        }
+        if (!_saveImage(ProfileStore.buf, ProfileStore.gen() + 1, true)) { return false; }
         profileDirty = false;
         return true;
+    }
+
+    // Both A/B images share the generation offset. Roll it back if the write fails.
+    function _saveImage(image as ByteArray, next as Number, profile as Boolean) as Boolean {
+        writeU32(image, SessionStore.H_GEN, next);
+        var t = Perf.ENABLED ? Clocks.ms() : 0;
+        if (profile) { ProfileStore.seal(); } else { SessionStore.sealImage(image); }
+        if (Perf.ENABLED) { _checksumMs = Clocks.ms() - t; }
+        var parity = next & 1;
+        if (write(profile ? 3 + parity * 2 : 1 + parity, image)) { return true; }
+        writeU32(image, SessionStore.H_GEN, next - 1);
+        return false;
     }
 
     function pending() as Boolean {
@@ -285,32 +281,30 @@ module Persistence {
             return 0;
         }
         var ns = store.nSlots();
-        if (_finishStep == 1) {
+        if (_finishStep < 3) {
+            var writing = _finishStep == 1;
             var mask = store.h16(SessionStore.H_HISTMASK);
-            for (var s = 0; s < ns; s++) {
-                var bit = 1 << s;
-                if ((mask & bit) == 0) {
-                    var ex = store.slEx(s);
-                    var old = Preloader.history(ex);
-                    if (!Preloader.readFailed) {
-                        var out = HistoryCodec.upsert(old, s, store.h32(SessionStore.H_UID));
-                        if (out == null || write(L2_BASE + ex, out)) {
-                            store.p16(SessionStore.H_HISTMASK, mask | bit);
-                        }
-                    }
-                    return 0;
+            var s = _indexSlot;
+            if (writing) {
+                s = 0;
+                while (s < ns && (mask & (1 << s)) != 0) { s++; }
+                if (s == ns) {
+                    _finishStep = 2;
+                    s = _indexSlot;
+                    writing = false;
                 }
             }
-            _finishStep = 2;
-        }
-        if (_finishStep == 2) {
-            if (_indexSlot < ns) {
-                var ex2 = store.slEx(_indexSlot);
-                var l2 = Preloader.history(ex2);
-                if (!Preloader.readFailed) {
-                    if (l2 != null) {
-                        HistoryCodec.l1Update(l1, ex2, l2);
+            if (s < ns) {
+                var ex = store.slEx(s);
+                var old = Preloader.history(ex);
+                if (Preloader.readFailed) { return 0; }
+                if (writing) {
+                    var out = HistoryCodec.upsert(old, s, store.h32(SessionStore.H_UID));
+                    if (out == null || write(L2_BASE + ex, out)) {
+                        store.p16(SessionStore.H_HISTMASK, mask | (1 << s));
                     }
+                } else {
+                    if (old != null) { HistoryCodec.l1Update(l1, ex, old); }
                     _indexSlot++;
                 }
                 return 0;

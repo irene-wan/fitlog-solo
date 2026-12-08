@@ -1,5 +1,5 @@
-# Suite C: Profile and frame coalescing.
+# Suite C: Profile instrumentation, frame coalescing, and recommendations.
 project.manifest = manifest.xml
 base.sourcePath = source;source-perf/profile;test
 base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteB;suiteD;suiteE;suiteF;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device
+base.excludeAnnotations = canary;suiteA;suiteB;suiteD;suiteE;suiteF;device

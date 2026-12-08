@@ -115,51 +115,44 @@ module HistoryCodec {
 
     // Take only the planned main sets; write their record directly into the L2 image.
     function upsert(old as ByteArray?, s as Number, uid as Number) as ByteArray? {
-        var store = SessionStore;
         var bytes = Bytes;
+        var store = SessionStore;
         var ns = store.mainCount(s);
         if (ns == 0) { return null; }
         var first = store.slFirst(s);
-        var end = first + store.slN(s);
+        var end = store.slotEnd(s);
         var ex = store.slEx(s);
         var head = 2;
-        var w = head + L2_HDR + ns * L2_SET;
-        var o1 = 0;
-        var o2 = 0;
-        var l1 = 0;
-        var l2 = 0;
+        var w = l2SetOff(head, ns);
+        var offsets = 0;
+        var kept = 1;
+        var size = w;
         // Preloader.history supplies an already validated image.
         if (old != null) {
-            var o = 2;
-            for (var k = 0; k < l2Count(old); k++) {
+            for (var o = head; o < old.size() && kept < L2_MAX_REC;) {
                 var len = l2RecLen(old, o);
                 if (l2Uid(old, o) != uid) {
-                    if (o1 == 0) {
-                        o1 = o;
-                        l1 = len;
-                    } else {
-                        o2 = o;
-                        l2 = len;
-                        break;
-                    }
+                    // Two offsets fit in one Number, newest in the low word.
+                    offsets |= o << ((kept - 1) * 16);
+                    size += len;
+                    kept++;
                 }
                 o += len;
             }
         }
-        var r = new [w + l1 + l2]b;
+        var r = new [size]b;
         r[0] = L2_SCHEMA;
-        r[1] = o2 != 0 ? 3 : (o1 != 0 ? 2 : 1);
-        if (old != null && o1 != 0) {
-            bytes.copy(old, o1, r, w, l1);
-            if (o2 != 0) { bytes.copy(old, o2, r, w + l1, l2); }
+        r[1] = kept;
+        if (old != null) {
+            while (offsets != 0) {
+                var at = offsets & 0xFFFF;
+                var len = l2RecLen(old, at);
+                bytes.copy(old, at, r, w, len);
+                w += len;
+                offsets >>= 16;
+            }
         }
-        var cfg = 0;
-        if (Catalog.isTimed(ex)) {
-            cfg |= CFG_UNIT_SEC;
-        }
-        if (Catalog.isAssisted(ex)) {
-            cfg |= CFG_ASSISTED;
-        }
+        var cfg = exerciseFlags(ex);
         writeU32(r, head + R_UID, uid);
         r[head + R_CFG] = cfg;
         r[head + R_PLANNED] = ns;
@@ -168,20 +161,22 @@ module HistoryCodec {
         writeU16(r, head + R_REST, store.slRestSec(s));
         writeU16(r, head + R_STEP, Catalog.stepX10(ex));
         r[head + R_NSETS] = ns;
-        var k = 0;
-        for (var j = first; j < end && k < ns; j++) {
-            if (!store.isMain(j)) {
-                continue;
-            }
-            var so = l2SetOff(head, k);
+        var so = head + L2_HDR;
+        var b = SessionStore.buf;
+        for (var j = first; j < end; j++) {
+            if (!store.isMain(j)) { continue; }
             var done = store.stStatus(j) == ST_DONE;
-            writeU16(r, so, done ? store.stVKg(j) : store.stPKg(j));
-            writeU16(r, so + 2, done ? store.stVReps(j) : 0);
-            writeU16(r, so + 4, store.stPReps(j));
+            var set = SessionStore.SET_OFF + j * SessionStore.SET_REC;
+            bytes.copy(b, set + (done ? SessionStore.SE_VKG : SessionStore.SE_PKG), r, so, done ? 4 : 2);
+            bytes.copy(b, set + SessionStore.SE_PREPS, r, so + 4, 2);
             r[so + 6] = done ? L2_DONE : L2_SKIPPED;
-            k++;
+            so += L2_SET;
         }
         return r;
+    }
+
+    function exerciseFlags(ex as Number) as Number {
+        return Catalog.isTimed(ex) ? CFG_UNIT_SEC : (Catalog.isAssisted(ex) ? CFG_ASSISTED : 0);
     }
 
     // ---- L1 ----------------------------------------------------------------------------

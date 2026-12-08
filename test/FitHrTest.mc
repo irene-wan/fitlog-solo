@@ -76,7 +76,7 @@ module FitHrTest {
         return events.size() == 5 && events[4][1] == 0 && !FitSink.opened;
     }
 
-    (:test, :suiteI)
+    (:test, :suiteE)
     function fitTimedAmountAndFinish(logger as Test.Logger) as Boolean {
         Fixture.reset();
         events = [];

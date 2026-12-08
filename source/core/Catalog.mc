@@ -344,16 +344,6 @@ module Catalog {
         return -1;
     }
 
-    function totalMain(r as Number) as Number {
-        var total = 0;
-        var o = ProfileStore.routineOffset(routineId(r));
-        var n = itemCount(r);
-        for (var i = 0; i < n; i++) {
-            total += o < 0 ? readU8(_rt, _io(r, i) + 1) : ProfileStore.buf[o + 3 + i * 3];
-        }
-        return total;
-    }
-
     function swapAt(ex as Number, i as Number) as Number {
         return readU8(_cat, _o(ex) + 16 + i);
     }
@@ -368,9 +358,27 @@ module Catalog {
         return _rtOff[r] + 2 + k * RT_ITEM;
     }
 
-    function itemEx(r as Number, k as Number) as Number {
+    // Active item: exId in the low byte, then main-set count and rest/5.
+    function item(r as Number, k as Number) as Number {
         var o = ProfileStore.routineOffset(routineId(r));
-        return o < 0 ? readU8(_rt, _io(r, k)) : ProfileStore.buf[o + 2 + k * 3];
+        if (o >= 0) {
+            var b = ProfileStore.buf;
+            o += 2 + k * 3;
+            return b[o] | (b[o + 1] << 8) | (b[o + 2] << 16);
+        }
+        o = _io(r, k);
+        return _rt[o] | (_rt[o + 1] << 8) | (_rt[o + 6] << 16);
+    }
+
+    function itemEx(r as Number, k as Number) as Number {
+        return item(r, k) & 0xFF;
+    }
+
+    function totalMain(r as Number) as Number {
+        var total = 0;
+        var n = itemCount(r);
+        for (var i = 0; i < n; i++) { total += (item(r, i) >> 8) & 0xFF; }
+        return total;
     }
 
     function routineName(r as Number) as String { return _routineText(_rtNames, r, "?"); }

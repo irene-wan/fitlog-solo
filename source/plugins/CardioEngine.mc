@@ -19,7 +19,7 @@ module CardioEngine {
     var due = 0;
     var left = 0;
     var warning = 0;
-    var _presets as ByteArray = [60, 60, 8, 30, 90, 10, 120, 60, 6, 60, 60, 8]b;
+    var _presets as ByteArray = [60, 60, 8, 30, 90, 10, 120, 60, 6]b;
 
     function label(index as Number) as String { return index == 0 ? "인터벌 러닝" : "인클라인 워킹"; }
 
@@ -28,10 +28,16 @@ module CardioEngine {
         state = SETUP;
         preset = 0;
         field = 0;
-        run = mode == 0 ? 60 : 1800;
-        rest = 60;
-        rounds = 8;
+        _defaults();
+        if (mode == 1) { run = 1800; }
         return CM_UI;
+    }
+
+    function _defaults() as Void {
+        var o = (preset % 3) * 3;
+        run = _presets[o];
+        rest = _presets[o + 1];
+        rounds = _presets[o + 2];
     }
 
     function visibleHr() as Boolean { return showHr && state == RUNNING; }
@@ -59,10 +65,7 @@ module CardioEngine {
                 if (mode == 1) { run = clampInt(run + dir * 300, 300, 7200); }
                 else if (field == 0) {
                     preset = (preset - dir + 4) % 4;
-                    var o = preset * 3;
-                    run = _presets[o];
-                    rest = _presets[o + 1];
-                    rounds = _presets[o + 2];
+                    _defaults();
                 } else if (field == 1) { run = clampInt(run + dir * 5, 5, 600); }
                 else if (field == 2) { rest = clampInt(rest + dir * 5, 5, 600); }
                 else { rounds = clampInt(rounds + dir, 1, 20); }

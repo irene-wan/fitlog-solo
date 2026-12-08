@@ -28,8 +28,9 @@ module Progression {
 
     function decide(h as ByteArray, ex as Number, count as Number,
         lo as Number, hi as Number, rest as Number, strategy as Number) as Number {
+        var catalog = Catalog;
         var codec = HistoryCodec;
-        var cfg = Catalog.isTimed(ex) ? 1 : (Catalog.isAssisted(ex) ? 2 : 0);
+        var cfg = HistoryCodec.exerciseFlags(ex);
         if (!_same(h, 2, cfg, count, lo, hi, rest)) { return CONFIG; }
         var first = codec.l2SetOff(2, 0);
         var kg = readU16(h, first);
@@ -49,14 +50,14 @@ module Progression {
         if (strategy == PROG_OFF) { return HOLD; }
         if (index >= 0) { return REPS | (index << 8); }
         if (kg == 0 && cfg != 2) { return BODYWEIGHT; }
-        var step = Catalog.stepX10(ex);
+        var step = catalog.stepX10(ex);
         if (step != readU16(h, 2 + HistoryCodec.R_STEP)) { return STEP; }
         var next = WeightModel.offset(ex, kg, cfg == 2 ? -1 : 1);
         var delta = cfg == 2 ? kg - next : next - kg;
         var effective = cfg == 2 ? ProfileStore.bodyX10() - kg : kg;
         var jump = delta * 100;
-        if (kg == KG_UNSET || jump <= 0 || jump > effective * 10 || next > Catalog.maxKg(ex)) { return JUMP; }
-        if (Catalog.tableId(ex) == NO_IDX && delta != step) { return STEP; }
+        if (kg == KG_UNSET || jump <= 0 || jump > effective * 10 || next > catalog.maxKg(ex)) { return JUMP; }
+        if (catalog.tableId(ex) == NO_IDX && delta != step) { return STEP; }
         if (strategy == PROG_STRICT_2X || jump > effective * 5) {
             var prev = 2 + codec.l2RecLen(h, 2);
             if (codec.l2Count(h) < 2 || !_same(h, prev, cfg, count, lo, hi, rest)) { return CONFIRM; }

@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.Test;
 
-(:suiteE)
+(:suiteB)
 class TimerCallbacks {
     var calls = 0;
     var order = 0;
@@ -21,7 +21,7 @@ class TimerCallbacks {
 }
 
 module SchedulerMathTest {
-    (:test, :suiteE)
+    (:test, :suiteB)
     function snapshotAndSingleRearm(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var cb = new TimerCallbacks(true);
@@ -43,7 +43,7 @@ module SchedulerMathTest {
 
     // W2D 지연 재무장: 더 늦은 예약(markDirty 연타)은 Timer stop/start 0회 · due 만 이동.
     // 더 이른 예약은 즉시 재무장, 일찍 깬 발화는 콜백 없이 남은 시간으로 1회 재무장.
-    (:test, :suiteE)
+    (:test, :suiteB)
     function lazyRearmOnLaterDue(logger as Test.Logger) as Boolean {
         Fixture.reset();
         var cb = new TimerCallbacks(false);
@@ -65,7 +65,7 @@ module SchedulerMathTest {
         return cb.calls == 1 && cb.order == Scheduler.S_FLUSH + 1 && Scheduler.armedDelay == -1;
     }
 
-    (:test, :suiteE)
+    (:test, :suiteB)
     function wrapAndDelayedTick(logger as Test.Logger) as Boolean {
         Fixture.reset();
         if (!Bytes.before(0x7FFFFFF0, 0x80000010) || !Bytes.before(0xFFFFFFF0, 0x10)

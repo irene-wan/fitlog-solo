@@ -18,51 +18,38 @@ CANARY = "intentionalCanaryFailure"
 # FR55 PRGs are partitioned to keep each within the foreground budget.
 SUITES = {
     ":suiteA": frozenset("""
-crcVector integerPatterns sparseCatalog unsetAndOffGrid warmupSpecs epleyVectorsAndAnchor
+crcVector integerPatterns sparseCatalog unsetAndOffGrid epleyVectorsAndAnchor
+cycleStepsAndMinStep
+capacityAndInsertion stepCycleAndWorkMinStep
 """.split()),
     ":suiteB": frozenset("""
 sessionValidation sha256Seal schemaMigration abDamageAndDiscard historyWidths profileWarmPins
+finishPowerLossBoundaries pinIntentAndProfileRecovery thirtyCheckpointRestarts
+debounceAndRetry warmupOnlyFinishKeepsHistory finishSurvivesProfileFaults
+snapshotAndSingleRearm lazyRearmOnLaterDue wrapAndDelayedTick
 """.split()),
     ":suiteC": frozenset("""
 profileCancelsNoOpInput coalescedFrameNoFitAndSaveYield unsetWorkWeightPreview
+decisionTable warmupSpecs
 """.split()),
     ":suiteD": frozenset("""
 progressionRepSelection progressionWeightSafety progressionConfiguration editSwapAndCommit
 editMergeAndCaps fitDelayUndoAndResume fitGapAndDiscard hrHysteresis
-""".split()),
-    ":suiteE": frozenset("""
-cycleStepsAndMinStep snapshotAndSingleRearm lazyRearmOnLaterDue wrapAndDelayedTick
-""".split()),
-    ":suiteF": frozenset("""
 restOvertimeAndSleep restPinElapsed timedEarlyAndCorrection timedResumeExcludesDowntime
 cardioIntervals cardioWalking
 """.split()),
-    ":suiteG": frozenset("""
+    ":suiteE": frozenset("""
 firstSetAndPreparation reorderPinAndRestOwner gatesAndUndoBoost endExerciseAndFallbackMenu
 repeatedFinalUndo randomizedInvariants
-""".split()),
-    ":suiteH": frozenset("""
-decisionTable
-""".split()),
-    ":suiteI": frozenset("""
 warmupAndHistoryIsolation warmupPinAndCancel unknownRestRemainsAsleep
 planBlocksUnreadableHistory fitTimedAmountAndFinish
 """.split()),
-    ":suiteJ": frozenset("""
-finishPowerLossBoundaries pinIntentAndProfileRecovery thirtyCheckpointRestarts
-debounceAndRetry warmupOnlyFinishKeepsHistory finishSurvivesProfileFaults
-""".split()),
-    ":suiteK": frozenset("""
+    ":suiteF": frozenset("""
 dispatcherHomeToWorkout vibrationAndSilentLastSet workRepsKeepRecommendation
 restPinCancelsExpiryPulses
-""".split()),
-    ":suiteL": frozenset("""
 reservedAndHoldAlternatives rawGuardsAndDuplicate fr55HoldBackWithoutRelease
 lateReleaseNoDuplicate startFiresOnSelectImmediately pressPreviewConfirmOnBehavior
 holdUpRollsBackThenMenu backPreviewNoSaveAndHideRollback opposingDirectionBeforeHoldUp
-""".split()),
-    ":suiteM": frozenset("""
-capacityAndInsertion stepCycleAndWorkMinStep
 """.split()),
 }
 EXPECTED = frozenset().union(*SUITES.values())
@@ -74,13 +61,6 @@ RUNS = {
     "test-d": (":suiteD", "FITSOLO2TD.prg"),
     "test-e": (":suiteE", "FITSOLO2TE.prg"),
     "test-f": (":suiteF", "FITSOLO2TF.prg"),
-    "test-g": (":suiteG", "FITSOLO2TG.prg"),
-    "test-h": (":suiteH", "FITSOLO2TH.prg"),
-    "test-i": (":suiteI", "FITSOLO2TI.prg"),
-    "test-j": (":suiteJ", "FITSOLO2TJ.prg"),
-    "test-k": (":suiteK", "FITSOLO2TK.prg"),
-    "test-l": (":suiteL", "FITSOLO2TL.prg"),
-    "test-m": (":suiteM", "FITSOLO2TM.prg"),
 }
 CANARY_PRG = "FITSOLO2C.prg"
 

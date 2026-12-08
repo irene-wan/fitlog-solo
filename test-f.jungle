@@ -1,5 +1,5 @@
-# Suite F: Rest and timed sets.
+# Suite F: Dispatcher integration and raw button behavior.
 project.manifest = manifest.xml
-base.sourcePath = source;source-perf/debug;test
+base.sourcePath = source;source-perf/release;test
 base.resourcePath = resources
-base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteD;suiteE;suiteG;suiteH;suiteI;suiteJ;suiteK;suiteL;suiteM;device
+base.excludeAnnotations = canary;suiteA;suiteB;suiteC;suiteD;suiteE;device

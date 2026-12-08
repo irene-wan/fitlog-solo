@@ -23,16 +23,18 @@ module SessionEdit {
     }
 
     function step(job as Number) as Number {
+        var loader = Preloader;
+        var catalog = Catalog;
         var store = SessionStore;
         if (job == LOAD_GROUP || job == LOAD_SWAP) {
             count = 0;
             if (job == LOAD_GROUP) {
-                for (var i = 0; i < Catalog.count(); i++) {
-                    var ex = Catalog.exAt(i);
-                    if (Catalog.muscle(ex) == group && Catalog.exists(ex)) { choices[count] = ex; count++; }
+                for (var i = 0; i < catalog.count(); i++) {
+                    var ex = catalog.exAt(i);
+                    if (catalog.muscle(ex) == group && catalog.exists(ex)) { choices[count] = ex; count++; }
                 }
                 if (count > 0) {
-                    Preloader.groupNames(group, -1, true);
+                    loader.groupNames(group, -1, true);
                     UiState.push(ADD);
                 }
             } else {
@@ -40,15 +42,15 @@ module SessionEdit {
                 if (old == NO_IDX) { return CM_UI; }
                 var mask = 0;
                 for (var j = 0; j < 4; j++) {
-                    var ex2 = Catalog.swapAt(old, j);
-                    if (Catalog.exists(ex2) && ex2 != old) {
+                    var ex2 = catalog.swapAt(old, j);
+                    if (catalog.exists(ex2) && ex2 != old) {
                         choices[count] = ex2;
                         count++;
-                        mask |= 1 << Catalog.muscle(ex2);
+                        mask |= 1 << catalog.muscle(ex2);
                     }
                 }
                 for (var g = 0; g < 6; g++) {
-                    if ((mask & (1 << g)) != 0) { Preloader.groupNames(g, -1, true); }
+                    if ((mask & (1 << g)) != 0) { loader.groupNames(g, -1, true); }
                 }
                 if (count > 0) { UiState.push(SWAP); }
             }
@@ -57,22 +59,23 @@ module SessionEdit {
 
         var id = job & 0xFF;
         var target = store.slotOf(id);
-        var h = target < 0 ? Preloader.history(id) : null;
+        var h = target < 0 ? loader.history(id) : null;
         if (target < 0 && Preloader.readFailed) { return CM_UI; }
         var m = change(id, job < APPLY_ADD, h);
         if ((m & CM_PERSIST) != 0) {
             UiState.depth = 0;
-            Catalog.pruneNames();
+            catalog.pruneNames();
             ViewModel.clearNames();
         }
         return CM_UI | m;
     }
 
     function orderedGroup(index as Number) as Number {
+        var catalog = Catalog;
         var mask = 0;
-        var r = Catalog.routineIndexOf(SessionStore.h8(SessionStore.H_ROUTINE));
-        for (var i = 0; r >= 0 && i < Catalog.itemCount(r); i++) {
-            mask |= 1 << Catalog.muscle(Catalog.itemEx(r, i));
+        var r = catalog.routineIndexOf(SessionStore.h8(SessionStore.H_ROUTINE));
+        for (var i = 0; r >= 0 && i < catalog.itemCount(r); i++) {
+            mask |= 1 << catalog.muscle(catalog.itemEx(r, i));
         }
         for (var pass = 1; pass >= 0; pass--) {
             for (var g = 0; g < 6; g++) {
@@ -87,18 +90,18 @@ module SessionEdit {
 
     function _append(s as Number, n as Number) as Void {
         var store = SessionStore;
-        var base = store.slFirst(s) + store.slN(s);
-        var prev = base - 1;
-        while (prev >= store.slFirst(s) && !store.isMain(prev)) { prev--; }
-        var kg = prev >= store.slFirst(s) ? store.stPKg(prev) : (Catalog.usesWeight(store.slEx(s)) ? KG_UNSET : 0);
-        var reps = prev >= store.slFirst(s) ? store.stPReps(prev) : store.slMin(s);
+        var base = store.slotEnd(s);
+        var prev = store.lastMain(s);
+        var kg = prev != NO_IDX ? store.stPKg(prev) : (Catalog.usesWeight(store.slEx(s)) ? KG_UNSET : 0);
+        var reps = prev != NO_IDX ? store.stPReps(prev) : store.slMin(s);
         for (var i = 0; i < n; i++) { store.insertSet(s, base + i, KIND_MAIN, kg, reps); }
     }
 
     function change(ex as Number, swap as Boolean, history as ByteArray?) as Number {
+        var header = SessionStore.buf;
         var store = SessionStore;
         var p = SessionCore.phase();
-        var old = store.curSlot();
+        var old = header[SessionStore.H_CURSLOT];
         var dst = store.slotOf(ex);
         var n = 1;
         var removed = 0;
@@ -108,7 +111,7 @@ module SessionEdit {
         if (swap) {
             if (dst == old || SessionCore.target() == NO_IDX) { return CM_CONSUMED; }
             first = store.slFirst(old);
-            end = first + store.slN(old);
+            end = store.slotEnd(old);
             n = 0;
             for (var i = first; i < end; i++) {
                 if (store.stStatus(i) == ST_PENDING) {
@@ -118,8 +121,8 @@ module SessionEdit {
             }
             reuse = removed == end - first;
         }
-        if (!Catalog.exists(ex) || n < 1 || store.nSets() - removed + n > MAX_SETS
-            || (dst >= 0 ? store.mainCount(dst) + n > MAX_MAIN_PER_SLOT : !reuse && store.nSlots() == MAX_SLOTS)) {
+        if (!Catalog.exists(ex) || n < 1 || header[SessionStore.H_NSETS] - removed + n > MAX_SETS
+            || (dst >= 0 ? store.mainCount(dst) + n > MAX_MAIN_PER_SLOT : !reuse && header[SessionStore.H_NSLOTS] == MAX_SLOTS)) {
             return CM_CONSUMED;
         }
         // Preserve completed sets, their indices within each kind, and the rest owner.
@@ -143,44 +146,44 @@ module SessionEdit {
         if (swap) {
             if (!reuse) {
                 // Place the substitute immediately after the retained, completed slot.
-                for (var k = 0; k + 1 < store.nSlots(); k++) {
+                for (var k = 0; k + 1 < header[SessionStore.H_NSLOTS]; k++) {
                     if (store.orderAt(k) == old) { store.moveBefore(dst, store.orderAt(k + 1)); break; }
                 }
             }
-            _target(store.firstPendingOf(dst), p);
-        } else if (p == PH_ALL_DONE) {
+        }
+        if (swap || p == PH_ALL_DONE) {
             _target(store.firstPendingOf(dst), p);
         }
-        store.setSflag(SFL_MODIFIED | SFL_ROUTINE_EDIT, true);
-        return CHANGED;
+        return _edited();
     }
 
     function adjust(dir as Number) as Number {
         var store = SessionStore;
         var s = store.curSlot();
-        var t = SessionCore.target();
         var p = SessionCore.phase();
+        var retarget = p == PH_ALL_DONE;
         if (dir > 0) {
             if (store.nSets() >= MAX_SETS || store.mainCount(s) >= MAX_MAIN_PER_SLOT) { return CM_CONSUMED; }
             _append(s, 1);
         } else {
             var f = store.slFirst(s);
-            var i = f + store.slN(s) - 1;
-            while (i >= f && !store.isMain(i)) { i--; }
-            if (i < f || store.stStatus(i) == ST_DONE) { return CM_CONSUMED; }
-            var removeWarmup = store.slN(s) == 2 && store.mainCount(s) == 1
+            var i = store.lastMain(s);
+            var n = store.slN(s);
+            if (i == NO_IDX || store.stStatus(i) == ST_DONE) { return CM_CONSUMED; }
+            var removeWarmup = n == 2 && store.mainCount(s) == 1
                 && store.stStatus(i == f ? f + 1 : f) == ST_PENDING;
-            if (store.nSlots() == 1 && (store.slN(s) == 1 || removeWarmup)) { return Lifecycle.discard(); }
+            if (store.nSlots() == 1 && (n == 1 || removeWarmup)) { return Lifecycle.discard(); }
+            retarget = retarget || i == SessionCore.target() || removeWarmup;
             store.eraseUnrecorded(i, s);
             if (removeWarmup) { store.eraseUnrecorded(f, s); }
             if (store.slN(s) == 0) { store.eraseSlot(s); }
-            if (i == t || removeWarmup) {
-                _target(store.nextTarget(), p);
-                UiState.depth = 0;
-            }
         }
-        if (p == PH_ALL_DONE) { _target(store.nextTarget(), p); UiState.depth = 0; }
-        store.setSflag(SFL_MODIFIED | SFL_ROUTINE_EDIT, true);
+        if (retarget) { _target(store.nextTarget(), p); UiState.depth = 0; }
+        return _edited();
+    }
+
+    function _edited() as Number {
+        SessionStore.setSflag(SFL_MODIFIED | SFL_ROUTINE_EDIT, true);
         return CHANGED;
     }
 
@@ -203,14 +206,8 @@ module SessionEdit {
         var count = 0;
         for (var i = 0; i < n; i++) {
             var s = store.orderAt(i);
-            var main = store.mainCount(s);
-            if ((store.h8(store._so(s) + SessionStore.SR_FLAGS) & SLF_EXCLUDED) != 0) {
-                main = 0;
-                var end = store.slFirst(s) + store.slN(s);
-                for (var j = store.slFirst(s); j < end; j++) {
-                    if (store.isMain(j) && store.stStatus(j) == ST_DONE) { main++; }
-                }
-            }
+            var excluded = (store.h8(store._so(s) + SessionStore.SR_FLAGS) & SLF_EXCLUDED) != 0;
+            var main = SessionStore.countMain(s, excluded ? ST_DONE : -1);
             if (main > 0) {
                 var o = 2 + count * 3;
                 row[o] = store.slEx(s);

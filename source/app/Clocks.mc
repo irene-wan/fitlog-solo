@@ -27,7 +27,9 @@ module Clocks {
     function sync() as Void {
         var now = System.getTimer();
         var elapsed = now - _t0;
-        SessionCore.setClock(now, _ep0 + elapsed / 1000);
-        SessionCore.nowSubMs = elapsed % 1000;
+        var core = SessionCore;
+        core.nowMs = now;
+        core.nowEp = _ep0 + elapsed / 1000;
+        core.nowSubMs = elapsed % 1000;
     }
 }

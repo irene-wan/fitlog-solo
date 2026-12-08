@@ -284,12 +284,7 @@ module ViewModel {
             var slot = UiState.slots[k];
             var set = store.firstPendingOf(slot);
             var ex = store.slEx(slot);
-            var done = 0;
-            var start = store.slFirst(slot);
-            var end = start + store.slN(slot);
-            for (var i = start; i < end; i++) {
-                if (store.isMain(i) && store.stStatus(i) == ST_DONE) { done++; }
-            }
+            var done = SessionStore.countMain(slot, ST_DONE);
             detail = TextCache.fit(done.toString() + "/" + store.mainCount(slot) + "  "
                 + measurement(ex, DualAnchor.derive(set, false)), Graphics.FONT_XTINY, 149, 1536 + ex);
         } else if (screen == UiState.CONFIRM) {
