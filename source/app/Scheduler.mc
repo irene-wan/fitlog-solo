@@ -1,0 +1,159 @@
+// app/Scheduler.mc — 앱 전체 단일 Timer (docs/10 §1-5.1).
+// onFire(): 만료 슬롯 스냅샷 → 콜백 중 set/clear 는 _due/_active 만 갱신 → 단일 출구에서 1회 재무장.
+// _active == 0 이면 Timer.stop() (완전 0Hz). 시각 비교는 getTimer 모듈러 (a-b)<0 전용.
+import Toybox.Lang;
+import Toybox.Timer;
+
+module Scheduler {
+    const S_TICK = 0;     // 1Hz 표시 틱 (휴식·시간 운동 진행 중만)
+    const S_FLUSH = 1;    // 디바운스 저장
+    const S_VIBE = 2;     // 진동 펄스 간격
+    const S_TASK = 3;     // Cold 작업 큐
+    const S_HOLD = 4;     // 키 가드 (Phase 1 비활성 예약)
+    const N_SLOTS = 5;
+    const MIN_DELAY = 50; // Connect IQ Timer 하한
+
+    var onTestSlot as Method? = null;
+    var fake as Boolean = false;
+    var armCount as Number = 0;
+    var stopCount as Number = 0;
+    var armedDelay as Number = -1;     // 마지막 무장 지연 (-1 = 정지)
+    var _armedAt as Number = 0;        // 네이티브 Timer 발화 예정 시각 (armedDelay >= 0 일 때만 유효)
+    var _due as Array<Number> = new Array<Number>[N_SLOTS];
+    var _active as Number = 0;
+    var _inFire as Boolean = false;
+    var _edited = 0;
+    var _timer as Timer.Timer? = null;
+    var _cb as Method? = null;
+
+    function reset() as Void {
+        _active = 0;
+        _inFire = false;
+        armCount = 0;
+        stopCount = 0;
+        armedDelay = -1;
+        if (_timer != null) {
+            (_timer as Timer.Timer).stop();
+        }
+    }
+
+    function isActive(slot as Number) as Boolean {
+        return (_active & (1 << slot)) != 0;
+    }
+
+    // 지연 재무장 (W2D): 이미 같거나 더 이른 발화가 무장돼 있으면 due 만 갱신하고 Timer.stop/start 0회.
+    // 일찍 깬 onFire 는 아직 due 가 아닌 슬롯을 건너뛰고 남은 시간으로 1회 재무장한다 (입력마다 재무장 제거).
+    function set(slot as Number, delayMs as Number) as Void {
+        var due = Clocks.ms() + ((delayMs < 0) ? 0 : delayMs);
+        _due[slot] = due;
+        _active |= (1 << slot);
+        if (_inFire) {
+            _edited |= 1 << slot;
+        } else if (armedDelay < 0 || due - _armedAt < 0) {
+            _arm();
+        }
+    }
+
+    // 이미 더 이른 예약이 있으면 유지 (병합).
+    function setEarliest(slot as Number, delayMs as Number) as Void {
+        var at = Clocks.ms() + ((delayMs < 0) ? 0 : delayMs);
+        if ((_active & (1 << slot)) != 0 && at - _due[slot] >= 0) {
+            return;
+        }
+        set(slot, delayMs);
+    }
+
+    // 마지막 슬롯이 꺼질 때만 Timer 를 멈춘다 (완전 0Hz). 남은 슬롯이 있으면 무장 유지 → 일찍 깨면 재무장.
+    function clear(slot as Number) as Void {
+        var bit = 1 << slot;
+        if (_inFire) {
+            _edited |= bit;
+            _active &= ~bit;
+        } else if ((_active & bit) != 0) {
+            _active &= ~bit;
+            if (_active == 0) {
+                _arm();
+            }
+        }
+    }
+
+    function onFire() as Void {
+        Perf.wake();
+        _inFire = true;
+        _edited = 0;
+        var now = Clocks.ms();
+        var snap = 0;
+        for (var s = 0; s < N_SLOTS; s++) {
+            if ((_active & (1 << s)) != 0 && !Bytes.before(now, _due[s])) {
+                snap |= (1 << s);
+            }
+        }
+        // Flash work gets a fresh timer turn after any due display or haptic work.
+        if ((snap & ((1 << S_TICK) | (1 << S_VIBE) | (1 << S_HOLD))) != 0) {
+            snap &= ~((1 << S_FLUSH) | (1 << S_TASK));
+        } else if ((snap & (1 << S_FLUSH)) != 0) {
+            snap &= ~(1 << S_TASK);
+        }
+        _active &= ~snap;
+        for (var s2 = 0; s2 < N_SLOTS; s2++) {
+            if ((snap & ~_edited & (1 << s2)) != 0) {
+                if (onTestSlot != null) {
+                    (onTestSlot as Method).invoke(s2);
+                } else {
+                    Dispatcher.onSlot(s2);
+                }
+            }
+        }
+        _inFire = false;
+        _arm();
+    }
+
+    // 단일 출구: 최신 시각 기준 최소 deadline 으로 1회만 stop/start.
+    function _arm() as Void {
+        if (_active == 0) {
+            if (armedDelay != -1) {
+                stopCount++;
+            }
+            armedDelay = -1;
+            if (!fake && _timer != null) {
+                (_timer as Timer.Timer).stop();
+            }
+            return;
+        }
+        var now = Clocks.ms();
+        var best = 0;
+        var found = false;
+        for (var s = 0; s < N_SLOTS; s++) {
+            if ((_active & (1 << s)) != 0) {
+                var d = _due[s] - now;
+                if (!found || d < best) {
+                    best = d;
+                    found = true;
+                }
+            }
+        }
+        if (best < MIN_DELAY) {
+            best = MIN_DELAY;
+        }
+        armedDelay = best;
+        _armedAt = now + best;
+        armCount++;
+        if (fake) {
+            return;
+        }
+        if (_timer == null) {
+            _timer = new Timer.Timer();
+            _cb = new Lang.Method(Scheduler, :onFire);
+        }
+        var t = _timer as Timer.Timer;
+        t.stop();
+        t.start(_cb as Method, best, false);
+    }
+
+    // ---- 테스트 전용 -------------------------------------------------------------------
+    function useFake() as Void {
+        fake = true;
+        reset();
+    }
+
+}

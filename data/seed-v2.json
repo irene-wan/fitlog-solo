@@ -1,0 +1,1795 @@
+{
+  "schemaVersion": 2,
+  "seedRev": 4,
+  "source": {
+    "from": "data/seed-readable.json",
+    "revision": "e3a599bf202b"
+  },
+  "bodyKg": 63,
+  "muscleGroups": [
+    "가슴",
+    "등",
+    "하체",
+    "어깨",
+    "팔",
+    "코어"
+  ],
+  "equipmentPresets": {
+    "barbell": {
+      "stepKg": 2.5
+    },
+    "pin": {
+      "stepKg": 1.0
+    },
+    "dumbbell": {
+      "stepKg": 1.0
+    },
+    "assisted": {
+      "stepKg": 2.5
+    },
+    "bodyweight": {
+      "stepKg": 2.5
+    },
+    "plate_heavy": {
+      "stepKg": 2.5
+    }
+  },
+  "weightTables": {
+    "matrix-wire-10lb": [
+      4.5,
+      9,
+      14,
+      18,
+      23,
+      27,
+      32,
+      36,
+      41,
+      45,
+      50,
+      54,
+      59,
+      64,
+      68,
+      73,
+      77,
+      82,
+      86,
+      91
+    ]
+  },
+  "exercises": [
+    {
+      "exId": 0,
+      "name": "덤벨로우",
+      "equipment": "dumbbell",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 120
+      },
+      "swaps": [
+        19,
+        12
+      ],
+      "legacyIds": [
+        "1723ff53-0266-4ad6-93b5-6f3567df7daf"
+      ],
+      "notes": [
+        "MET 미상(원본 0.0) — 임의 기본값을 채우지 않음"
+      ]
+    },
+    {
+      "exId": 2,
+      "name": "매달리기",
+      "equipment": "timed",
+      "muscle": "등",
+      "unit": "sec",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 1,
+        "maxReps": 40,
+        "restSec": 150
+      },
+      "swaps": [],
+      "legacyIds": [
+        "b97287e1-c1b1-49bc-a52d-3d24fc763149"
+      ],
+      "notes": [
+        "시간(초) 단위 × 세트 수 종목 확정 (매달리기 회 중복 삭제 완료)"
+      ]
+    },
+    {
+      "exId": 3,
+      "name": "해머컬",
+      "equipment": "dumbbell",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150
+      },
+      "swaps": [
+        9
+      ],
+      "legacyIds": [
+        "d4317ece-51e1-4d92-a6e8-903dbf8f51e4"
+      ],
+      "notes": [
+        "MET 미상(원본 0.0) — 임의 기본값을 채우지 않음"
+      ]
+    },
+    {
+      "exId": 4,
+      "name": "인클라인 벤치프레스",
+      "equipment": "barbell",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 6,
+        "maxReps": 10,
+        "restSec": 150
+      },
+      "swaps": [
+        21,
+        13
+      ],
+      "legacyIds": [
+        "ex-0"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 5,
+      "name": "랫풀다운",
+      "equipment": "pin",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": 3.5,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150
+      },
+      "swaps": [
+        18,
+        12,
+        19
+      ],
+      "legacyIds": [
+        "ex-1"
+      ],
+      "notes": [
+        "격자 밖 기록 41.3kg 원형 보존 (WeightModel 격자 밖 처리, 앵커 직접 상속)"
+      ]
+    },
+    {
+      "exId": 6,
+      "name": "레그프레스",
+      "equipment": "plate_heavy",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 150
+      },
+      "swaps": [
+        14,
+        7
+      ],
+      "legacyIds": [
+        "ex-10"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 7,
+      "name": "불가리안 스플릿 스쿼트",
+      "equipment": "dumbbell",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150
+      },
+      "swaps": [
+        6,
+        14
+      ],
+      "legacyIds": [
+        "ex-11"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 8,
+      "name": "후면 어깨 머신",
+      "equipment": "pin",
+      "muscle": "어깨",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 12,
+        "maxReps": 20,
+        "restSec": 90
+      },
+      "swaps": [
+        17
+      ],
+      "legacyIds": [
+        "ex-12"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 9,
+      "name": "이두 운동",
+      "equipment": "pin",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 90
+      },
+      "swaps": [
+        3
+      ],
+      "legacyIds": [
+        "ex-13"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 10,
+      "name": "삼두 운동",
+      "equipment": "pin",
+      "muscle": "팔",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": 3.5,
+      "defaults": {
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 90
+      },
+      "swaps": [],
+      "legacyIds": [
+        "ex-14"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 11,
+      "name": "플랭크",
+      "equipment": "timed",
+      "muscle": "코어",
+      "unit": "sec",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 2.8,
+      "defaults": {
+        "minReps": 30,
+        "maxReps": 60,
+        "restSec": 90
+      },
+      "swaps": [],
+      "legacyIds": [
+        "ex-15"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 12,
+      "name": "시티드로우",
+      "equipment": "pin",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": "matrix-wire-10lb",
+      "met": 3.5,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150
+      },
+      "swaps": [
+        19,
+        0,
+        5
+      ],
+      "legacyIds": [
+        "ex-2"
+      ],
+      "notes": [
+        "'가슴 + 등 B' 루틴의 minReps=maxReps=12 퇴화 범위 원형 보존 — 사용자 확인 필요"
+      ]
+    },
+    {
+      "exId": 13,
+      "name": "펙덱 플라이",
+      "equipment": "pin",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 12,
+        "maxReps": 15,
+        "restSec": 90
+      },
+      "swaps": [
+        4,
+        21
+      ],
+      "legacyIds": [
+        "ex-3"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 14,
+      "name": "핵스쿼트",
+      "equipment": "plate_heavy",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 6,
+        "maxReps": 10,
+        "restSec": 150
+      },
+      "swaps": [
+        6,
+        7
+      ],
+      "legacyIds": [
+        "ex-4"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 15,
+      "name": "레그 컬",
+      "equipment": "pin",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 90
+      },
+      "swaps": [],
+      "legacyIds": [
+        "ex-5"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 16,
+      "name": "오버헤드프레스",
+      "equipment": "barbell",
+      "muscle": "어깨",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 6,
+        "maxReps": 10,
+        "restSec": 150
+      },
+      "swaps": [
+        17
+      ],
+      "legacyIds": [
+        "ex-6"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 17,
+      "name": "사이드 레터럴 레이즈",
+      "equipment": "dumbbell",
+      "muscle": "어깨",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 12,
+        "maxReps": 20,
+        "restSec": 90
+      },
+      "swaps": [
+        8,
+        16
+      ],
+      "legacyIds": [
+        "ex-7"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 18,
+      "name": "어시스트 풀업",
+      "equipment": "assisted",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": true,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150
+      },
+      "swaps": [
+        5,
+        12
+      ],
+      "legacyIds": [
+        "ex-8"
+      ],
+      "notes": [
+        "표시 중량 = 기구 보조 핀 무게(kg), 내부 유효 부하 = 체중 - 보조 중량 (확정)"
+      ]
+    },
+    {
+      "exId": 19,
+      "name": "바벨로우",
+      "equipment": "barbell",
+      "muscle": "등",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150
+      },
+      "swaps": [
+        0,
+        12
+      ],
+      "legacyIds": [
+        "ex-9"
+      ],
+      "notes": []
+    },
+    {
+      "exId": 20,
+      "name": "데드리프트",
+      "equipment": "barbell",
+      "muscle": "하체",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": null,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150
+      },
+      "swaps": [],
+      "legacyIds": [
+        "ff2f397f-fff7-42f4-91ef-e2025547feff"
+      ],
+      "notes": [
+        "MET 미상(원본 0.0) — 임의 기본값을 채우지 않음"
+      ]
+    },
+    {
+      "exId": 21,
+      "name": "벤치프레스",
+      "equipment": "barbell",
+      "muscle": "가슴",
+      "unit": "reps",
+      "assisted": false,
+      "stepKg": null,
+      "minKg": null,
+      "maxKg": null,
+      "weightTable": null,
+      "met": 3.5,
+      "defaults": {
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150
+      },
+      "swaps": [
+        4,
+        13
+      ],
+      "legacyIds": [
+        "solo-bench-press"
+      ],
+      "notes": []
+    }
+  ],
+  "routines": [
+    {
+      "routineId": 0,
+      "legacyId": "day-1",
+      "name": "가슴 + 등 A",
+      "items": [
+        {
+          "exId": 0,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 120,
+          "startKg": 13.0
+        },
+        {
+          "exId": 5,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": 39.0
+        },
+        {
+          "exId": 12,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": 50.0
+        },
+        {
+          "exId": 4,
+          "sets": 3,
+          "minReps": 6,
+          "maxReps": 10,
+          "restSec": 150,
+          "startKg": 40.0
+        },
+        {
+          "exId": 13,
+          "sets": 2,
+          "minReps": 12,
+          "maxReps": 15,
+          "restSec": 90,
+          "startKg": 32.0
+        },
+        {
+          "exId": 18,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": 54.0
+        }
+      ]
+    },
+    {
+      "routineId": 1,
+      "legacyId": "day-2",
+      "name": "하체 + 어깨 A",
+      "items": [
+        {
+          "exId": 14,
+          "sets": 3,
+          "minReps": 6,
+          "maxReps": 10,
+          "restSec": 150,
+          "startKg": null
+        },
+        {
+          "exId": 15,
+          "sets": 3,
+          "minReps": 10,
+          "maxReps": 15,
+          "restSec": 90,
+          "startKg": null
+        },
+        {
+          "exId": 16,
+          "sets": 3,
+          "minReps": 6,
+          "maxReps": 10,
+          "restSec": 150,
+          "startKg": null
+        },
+        {
+          "exId": 17,
+          "sets": 2,
+          "minReps": 12,
+          "maxReps": 20,
+          "restSec": 90,
+          "startKg": null
+        }
+      ]
+    },
+    {
+      "routineId": 2,
+      "legacyId": "day-3",
+      "name": "가슴 + 등 B",
+      "items": [
+        {
+          "exId": 4,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": null
+        },
+        {
+          "exId": 18,
+          "sets": 3,
+          "minReps": 6,
+          "maxReps": 10,
+          "restSec": 150,
+          "startKg": null
+        },
+        {
+          "exId": 13,
+          "sets": 2,
+          "minReps": 12,
+          "maxReps": 15,
+          "restSec": 90,
+          "startKg": null
+        },
+        {
+          "exId": 19,
+          "sets": 2,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": null
+        },
+        {
+          "exId": 12,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": 50.0
+        }
+      ]
+    },
+    {
+      "routineId": 3,
+      "legacyId": "day-5",
+      "name": "하체 + 어깨 B",
+      "items": [
+        {
+          "exId": 6,
+          "sets": 3,
+          "minReps": 10,
+          "maxReps": 15,
+          "restSec": 150,
+          "startKg": null
+        },
+        {
+          "exId": 7,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": null
+        },
+        {
+          "exId": 15,
+          "sets": 3,
+          "minReps": 10,
+          "maxReps": 15,
+          "restSec": 90,
+          "startKg": null
+        },
+        {
+          "exId": 16,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": null
+        },
+        {
+          "exId": 8,
+          "sets": 3,
+          "minReps": 12,
+          "maxReps": 20,
+          "restSec": 90,
+          "startKg": null
+        },
+        {
+          "exId": 2,
+          "sets": 3,
+          "minReps": 1,
+          "maxReps": 40,
+          "restSec": 150,
+          "startKg": 0.0
+        }
+      ]
+    },
+    {
+      "routineId": 4,
+      "legacyId": "day-6",
+      "name": "선택 · 팔과 코어",
+      "items": [
+        {
+          "exId": 20,
+          "sets": 3,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": 60.0
+        },
+        {
+          "exId": 9,
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "restSec": 90,
+          "startKg": null
+        },
+        {
+          "exId": 3,
+          "sets": 2,
+          "minReps": 8,
+          "maxReps": 12,
+          "restSec": 150,
+          "startKg": 7.0
+        },
+        {
+          "exId": 10,
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "restSec": 90,
+          "startKg": null
+        },
+        {
+          "exId": 11,
+          "sets": 2,
+          "minReps": 30,
+          "maxReps": 60,
+          "restSec": 90,
+          "startKg": 0.0
+        }
+      ]
+    },
+    {
+      "routineId": 5,
+      "legacyId": "51dc7545-b88a-43ca-9a53-9563d16d2eb3",
+      "name": "플랭크+매달리기",
+      "items": [
+        {
+          "exId": 11,
+          "sets": 2,
+          "minReps": 40,
+          "maxReps": 120,
+          "restSec": 150,
+          "startKg": 0.0
+        },
+        {
+          "exId": 2,
+          "sets": 3,
+          "minReps": 30,
+          "maxReps": 60,
+          "restSec": 150,
+          "startKg": 0.0
+        }
+      ]
+    }
+  ],
+  "history": {
+    "0": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 120,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 13.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 15.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 15.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 120,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 13.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 15.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 15.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "2": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "sec",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 30,
+        "maxReps": 60,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 0.0,
+            "reps": 30,
+            "planReps": 30,
+            "status": "skipped"
+          },
+          {
+            "kg": 0.0,
+            "reps": 30,
+            "planReps": 30,
+            "status": "skipped"
+          },
+          {
+            "kg": 0.0,
+            "reps": 30,
+            "planReps": 30,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "4": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 6,
+        "maxReps": 10,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 40.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "skipped"
+          },
+          {
+            "kg": 40.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "skipped"
+          },
+          {
+            "kg": 40.0,
+            "reps": 6,
+            "planReps": 6,
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 40.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          },
+          {
+            "kg": 40.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 40.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "5": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 39.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 41.3,
+            "reps": 11,
+            "planReps": 11,
+            "status": "skipped"
+          },
+          {
+            "kg": 41.3,
+            "reps": 11,
+            "planReps": 11,
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 39.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 41.3,
+            "reps": 11,
+            "planReps": 11,
+            "status": "completed"
+          },
+          {
+            "kg": 41.3,
+            "reps": 11,
+            "planReps": 11,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "6": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 80.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          },
+          {
+            "kg": 90.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          },
+          {
+            "kg": 90.0,
+            "reps": 11,
+            "planReps": 11,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "7": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 10.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          },
+          {
+            "kg": 10.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          },
+          {
+            "kg": 10.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "8": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 12,
+        "maxReps": 20,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 25.0,
+            "reps": 15,
+            "planReps": 15,
+            "status": "completed"
+          },
+          {
+            "kg": 32.0,
+            "reps": 11,
+            "planReps": 11,
+            "status": "completed"
+          },
+          {
+            "kg": 32.0,
+            "reps": 11,
+            "planReps": 11,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "9": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 2,
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 20.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 20.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "10": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 23.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 23.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 23.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "11": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "sec",
+        "assisted": false,
+        "plannedMain": 2,
+        "minReps": 40,
+        "maxReps": 120,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 0.0,
+            "reps": 45,
+            "planReps": 45,
+            "status": "completed"
+          },
+          {
+            "kg": 0.0,
+            "reps": 40,
+            "planReps": 40,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "sec",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 30,
+        "maxReps": 60,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 0.0,
+            "reps": 40,
+            "planReps": 40,
+            "status": "completed"
+          },
+          {
+            "kg": 0.0,
+            "reps": 40,
+            "planReps": 40,
+            "status": "completed"
+          },
+          {
+            "kg": 0.0,
+            "reps": 40,
+            "planReps": 40,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "12": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 50.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "skipped"
+          },
+          {
+            "kg": 50.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "skipped"
+          },
+          {
+            "kg": 50.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 12,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 52.5,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 52.5,
+            "reps": 14,
+            "planReps": 14,
+            "status": "completed"
+          },
+          {
+            "kg": 52.5,
+            "reps": 14,
+            "planReps": 14,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "13": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 2,
+        "minReps": 12,
+        "maxReps": 15,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 32.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "skipped"
+          },
+          {
+            "kg": 32.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 12,
+        "maxReps": 15,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 32.0,
+            "reps": 15,
+            "planReps": 15,
+            "status": "completed"
+          },
+          {
+            "kg": 39.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          },
+          {
+            "kg": 39.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "14": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 6,
+        "maxReps": 10,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 20.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          },
+          {
+            "kg": 30.0,
+            "reps": 11,
+            "planReps": 11,
+            "status": "completed"
+          },
+          {
+            "kg": 30.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "15": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 27.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          },
+          {
+            "kg": 27.0,
+            "reps": 14,
+            "planReps": 14,
+            "status": "completed"
+          },
+          {
+            "kg": 27.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 10,
+        "maxReps": 15,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 0.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "skipped"
+          },
+          {
+            "kg": 0.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "skipped"
+          },
+          {
+            "kg": 0.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "skipped"
+          }
+        ]
+      }
+    ],
+    "16": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 6,
+        "maxReps": 10,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 30.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 30.0,
+            "reps": 13,
+            "planReps": 13,
+            "status": "completed"
+          },
+          {
+            "kg": 30.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 30.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          },
+          {
+            "kg": 30.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          },
+          {
+            "kg": 30.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "17": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 12,
+        "maxReps": 20,
+        "restSec": 90,
+        "stepKg": 1.0,
+        "sets": [
+          {
+            "kg": 9.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 9.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 9.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "18": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": true,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 54.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "skipped"
+          },
+          {
+            "kg": 54.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "skipped"
+          },
+          {
+            "kg": 54.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": true,
+        "plannedMain": 3,
+        "minReps": 6,
+        "maxReps": 10,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 9.0,
+            "reps": 14,
+            "planReps": 14,
+            "status": "completed"
+          },
+          {
+            "kg": 7.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          },
+          {
+            "kg": 7.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "19": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 3,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 40.0,
+            "reps": 6,
+            "planReps": 6,
+            "status": "completed"
+          },
+          {
+            "kg": 35.0,
+            "reps": 12,
+            "planReps": 12,
+            "status": "completed"
+          },
+          {
+            "kg": 35.0,
+            "reps": 14,
+            "planReps": 14,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "sessionId": 1,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 2,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 0.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "skipped"
+          },
+          {
+            "kg": 0.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "skipped"
+          }
+        ]
+      }
+    ],
+    "20": [
+      {
+        "sessionId": 2,
+        "seed": true,
+        "unit": "reps",
+        "assisted": false,
+        "plannedMain": 4,
+        "minReps": 8,
+        "maxReps": 12,
+        "restSec": 150,
+        "stepKg": 2.5,
+        "sets": [
+          {
+            "kg": 60.0,
+            "reps": 10,
+            "planReps": 10,
+            "status": "completed"
+          },
+          {
+            "kg": 70.0,
+            "reps": 8,
+            "planReps": 8,
+            "status": "completed"
+          },
+          {
+            "kg": 75.0,
+            "reps": 4,
+            "planReps": 4,
+            "status": "completed"
+          },
+          {
+            "kg": 75.0,
+            "reps": 5,
+            "planReps": 5,
+            "status": "completed"
+          }
+        ]
+      }
+    ]
+  }
+}

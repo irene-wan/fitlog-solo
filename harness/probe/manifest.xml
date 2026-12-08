@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+    <iq:application id="62ea8213317b48988ff1580370a2da28" type="watch-app" name="@Strings.AppName" entry="ProbeApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0">
+        <iq:products><iq:product id="fr55"/></iq:products>
+        <iq:permissions/>
+        <iq:languages><iq:language>eng</iq:language><iq:language>kor</iq:language></iq:languages>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>

@@ -1,0 +1,6 @@
+# FITLOG Solo v2 — 단위 테스트 빌드 A (--unit-test). 카나리와 suiteB 는 제외한다.
+# FR55 128KB 한도 때문에 테스트를 두 PRG 로 나눈다: suiteA = 코어·세션·스케줄러, suiteB = 영속·입력 (test-b.jungle).
+project.manifest = manifest.xml
+base.sourcePath = source;source-perf/debug;test
+base.resourcePath = resources
+base.excludeAnnotations = canary;suiteB

@@ -1,0 +1,6 @@
+# FITLOG Solo v2 — debug(기본) 빌드
+# Perf 구현은 빌드별 상호배타 디렉터리에서 정확히 1개만 선택한다 (docs/10 §1-5.3).
+project.manifest = manifest.xml
+base.sourcePath = source;source-perf/debug
+base.resourcePath = resources
+base.excludeAnnotations = canary

@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FITLOG Solo v2.4 (최종 확정본) — Garmin FR55 (208×208 8색 MIP) UX 프로토타입</title>
+<style>
+  :root {
+    --bg: #0f1218;
+    --panel: #171c26;
+    --panel-border: #2a3242;
+    --text: #e6ecf5;
+    --muted: #8b97ad;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --yellow: #facc15;
+    --red: #ef4444;
+    --magenta: #e879f9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 18px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    line-height: 1.45;
+  }
+  header {
+    max-width: 1260px;
+    margin: 0 auto 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 12px;
+  }
+  header h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  header h1 span { color: var(--accent); }
+  .subtitle { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+  .palette-strip {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted);
+    background: var(--panel); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--panel-border);
+  }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #444; display: inline-block; }
+
+  .layout {
+    max-width: 1260px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 315px minmax(460px, 1fr) 335px;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1120px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--accent); }
+
+  .scenario-list { display: flex; flex-direction: column; gap: 6px; }
+  .scenario-btn {
+    text-align: left; background: #1f2633; color: var(--text);
+    border: 1px solid #303a4d; border-radius: 9px; padding: 8px 10px; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .scenario-btn:hover { background: #273142; border-color: var(--accent); }
+  .scenario-btn strong { display: block; font-size: 12.5px; margin-bottom: 2px; }
+  .scenario-btn small { display: block; font-size: 11px; color: var(--muted); }
+
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .watch-toolbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; width: 100%; }
+  .toggle-pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px;
+    background: #1f2633; border: 1px solid #303a4d; border-radius: 999px;
+    padding: 5px 10px; cursor: pointer; color: var(--text); user-select: none;
+  }
+  .toggle-pill.active { border-color: var(--accent); background: #163042; color: #fff; }
+  .toggle-pill.warn.active { border-color: var(--red); background: #3f151b; }
+
+  .watch-shell {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 32px 76px; transition: transform 0.06s;
+  }
+  .watch-shell.vibe-shake { animation: watchVibe 0.16s linear infinite; }
+  @keyframes watchVibe {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-2.5px, 1.5px); }
+    50% { transform: translate(2.5px, -1.5px); }
+    75% { transform: translate(-2px, -1px); }
+    100% { transform: translate(2px, 1px); }
+  }
+  .bezel {
+    position: relative; border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #343a46 0%, #1c2028 55%, #111419 100%);
+    padding: 20px;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.65), inset 0 2px 4px rgba(255,255,255,0.14), inset 0 -3px 8px rgba(0,0,0,0.7);
+    border: 2px solid #3c4352;
+  }
+  .screen-frame {
+    border-radius: 50%; overflow: hidden; background: #000000;
+    box-shadow: inset 0 0 0 2px #050505; display: flex; align-items: center; justify-content: center;
+  }
+  #mipCanvas { display: block; background: #000000; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .zoom-2 #mipCanvas { width: 416px; height: 416px; }
+  .zoom-1 #mipCanvas { width: 208px; height: 208px; }
+
+  .hw-btn {
+    position: absolute; font-size: 11px; font-weight: 700; padding: 7px 9px; border-radius: 8px;
+    border: 1px solid #48536a; background: #222938; color: #fff; cursor: pointer; user-select: none;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.45); transition: transform 0.06s, background 0.1s;
+    text-align: center; min-width: 72px;
+  }
+  .hw-btn:active, .hw-btn.pressed { transform: scale(0.95); background: #36435c; }
+  .hw-btn small { display: block; font-size: 9px; font-weight: 500; color: #a5b4cf; margin-top: 1px; }
+  .hw-btn.btn-light { left: 2px; top: 18%; opacity: 0.45; border-style: dashed; cursor: not-allowed; }
+  .hw-btn.btn-up { left: -6px; top: 46%; transform: translateY(-50%); border-color: #38bdf8; }
+  .hw-btn.btn-down { left: 2px; top: 74%; border-color: #38bdf8; }
+  .hw-btn.btn-start { right: -2px; top: 24%; border-color: #22c55e; background: #143322; }
+  .hw-btn.btn-back { right: -2px; top: 70%; border-color: #facc15; background: #332a12; }
+
+  .quick-holds { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; width: 100%; }
+  .hold-btn {
+    font-size: 11.5px; font-weight: 700; padding: 7px 11px; border-radius: 8px;
+    border: 1px solid #3a465e; background: #1d2534; color: var(--text); cursor: pointer;
+  }
+  .hold-btn:hover { border-color: var(--accent); background: #263146; }
+  .hold-btn.fast-jump { border-color: var(--yellow); color: #fde047; }
+  .hold-btn.order-btn { border-color: var(--magenta); color: #f5d0fe; }
+  .hold-btn.danger-demo { border-color: var(--red); color: #fca5a5; }
+  .hold-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .vibe-banner { min-height: 24px; font-size: 12px; font-weight: 700; color: var(--yellow); text-align: center; }
+
+  .state-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 11px; }
+  .stat-box { background: #10141c; border: 1px solid #252d3d; border-radius: 8px; padding: 8px 9px; }
+  .stat-box .lbl { font-size: 10px; color: var(--muted); }
+  .stat-box .val { font-size: 12px; font-weight: 700; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .val.hz-0 { color: var(--green); }
+  .val.hz-1 { color: var(--yellow); }
+
+  .map-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 11px; }
+  .map-table th, .map-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #252d3d; }
+  .map-table th { color: var(--muted); font-weight: 600; width: 84px; }
+  .kbd {
+    display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
+    padding: 1px 5px; border-radius: 4px; background: #273042; border: 1px solid #3f4c66; color: #fff;
+  }
+  .log-box {
+    background: #0c0f15; border: 1px solid #252d3d; border-radius: 8px; padding: 8px; height: 175px;
+    overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #9fb2cc;
+  }
+  .log-box div { padding: 2px 0; border-bottom: 1px dotted #1b2230; }
+  .log-box .act { color: #38bdf8; font-weight: 700; }
+  .log-box .vibe { color: #facc15; font-weight: 700; }
+  .help-note {
+    margin-top: 9px; font-size: 11px; color: var(--muted); background: #121722;
+    border: 1px solid #252d3d; border-radius: 8px; padding: 8px 10px;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>FITLOG Solo <span>v2.4 확정본</span> — FR55 (208×208 8색 MIP) UX 프로토타입</h1>
+      <p class="subtitle">준비·휴식 「중량 선택」 · 화이트 「기록」 반전 · 직전 40kg × 10회 / 11회 추천(1~18회) · 기록 중 최소단위 고정</p>
+    </div>
+    <div class="palette-strip">
+      <span>FR55 8색:</span>
+      <span class="swatch" style="background:#000000"></span>
+      <span class="swatch" style="background:#FFFFFF"></span>
+      <span class="swatch" style="background:#00FFFF"></span>
+      <span class="swatch" style="background:#00FF00"></span>
+      <span class="swatch" style="background:#FFFF00"></span>
+      <span class="swatch" style="background:#FF0000"></span>
+      <span class="swatch" style="background:#FF00FF"></span>
+      <span class="swatch" style="background:#0000FF"></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Scenarios -->
+    <section class="card">
+      <h2>실전 체험 시나리오 (1클릭 점프)</h2>
+      <div class="scenario-list">
+        <button class="scenario-btn" onclick="loadScenario('home')">
+          <strong>1. 홈 · 루틴 선택 (종목 미리보기)</strong>
+          <small>가슴+등 A (인클라인 · 랫풀 외 4) → START로 무게 준비 진입</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('prep_epley')">
+          <strong>2. 무게 준비 &amp; Epley 추천 (1~18회)</strong>
+          <small>45kg 올리면 6회 추천 · 10kg 낮춰도 최대 18회 추천 상한 보호</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('work_min_step')">
+          <strong>3. 기록 화면 (화이트 반전 · 최소단위 무게 수정)</strong>
+          <small>상단 「기록」 명시 · 4시 [케틀벨]↔[↕회] · 무게 수정 시 최소단위(±2.5) 고정!</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('warmup_flow')">
+          <strong>4. 웜업 (빈봉 20kg × 12회 · 간결 UI · 고정)</strong>
+          <small>설정 #1 웜업 추가 → 상단 「웜업」 + 12회 추천 · 본세트 40kg 유지</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('rest_overtime')">
+          <strong>5. 휴식 타이머 · 0초 진동 5회 · +00:20</strong>
+          <small>3초 후 여유 진동 5회 · HOLD UP 설정에서 휴식 단축 시 즉시 차감!</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('next_ex_transition')">
+          <strong>6. 종목 전환 메뉴 (HOLD BACK 일원화)</strong>
+          <small>다음 ▶ 랫풀다운 · HOLD BACK에 순서·대체·추가 모두 집결 (설정 중복 0)</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('heavy_drop_undo')">
+          <strong>7. 6회 미달 → 무게 낮추기 &amp; 되돌리기</strong>
+          <small>35kg 감량 시 11회 추천 · 10초 내 HOLD UP 설정 #1 방금 완료 되돌리기</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('legpress_zero')">
+          <strong>8. 레그프레스 0→80kg (기본 ±10kg 시작)</strong>
+          <small>준비에선 ±10 시작(UP×8 끝), 기록 화면 무게 수정은 ±2.5kg 자동 고정!</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('plank_hr')">
+          <strong>9. 플랭크 (5초/10초/1초) &amp; 고심박 경고</strong>
+          <small>BACK 초 단위 순환 · START 정지→BACK 완료 · ♥172 경고 배지</small>
+        </button>
+        <button class="scenario-btn" onclick="loadScenario('cardio')">
+          <strong>10. 유산소 2종 (인터벌 · 인클라인)</strong>
+          <small>가민 표준 진동(시작 1틱 · 전환 2회) · 인클라인 심박 토글</small>
+        </button>
+      </div>
+      <div class="help-note">
+        <strong>키보드:</strong> <span class="kbd">↑</span>/<span class="kbd">↓</span> 조절 · <span class="kbd">Enter</span> START · <span class="kbd">Esc</span> BACK · <span class="kbd">M</span> 설정 · <span class="kbd">O</span> 종목전환
+      </div>
+    </section>
+
+    <!-- Center Column: FR55 Watch -->
+    <section class="card stage">
+      <div class="watch-toolbar">
+        <button id="btnZoom" class="toggle-pill active" onclick="toggleZoom()">🔍 2× 확대 (416px)</button>
+        <button id="btnHoldBackMode" class="toggle-pill active" onclick="toggleHoldBackMode()">⚡ HOLD BACK 종목전환: ON</button>
+        <button id="btnHr" class="toggle-pill warn" onclick="toggleHighHr()">❤️ 고심박(172): OFF</button>
+        <button id="btnSound" class="toggle-pill active" onclick="toggleSound()">🔊 진동 펄스음: ON</button>
+      </div>
+
+      <div id="watchShell" class="watch-shell zoom-2">
+        <button class="hw-btn btn-light" onclick="onLightClick()">LIGHT<small>OS 독점</small></button>
+        <button class="hw-btn btn-up" id="hwUp">UP ▲<small>길게: 설정</small></button>
+        <button class="hw-btn btn-down" id="hwDown">DOWN ▼<small>길게: 음악✕</small></button>
+        <button class="hw-btn btn-start" id="hwStart">START ▶<small>시작/완료</small></button>
+        <button class="hw-btn btn-back" id="hwBack">BACK<small>단위/길게종목</small></button>
+
+        <div class="bezel">
+          <div class="screen-frame">
+            <canvas id="mipCanvas" width="208" height="208"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="vibe-banner" id="vibeBanner">v2.4 최종 확정본: 홈에서 시작하거나 왼쪽 시나리오로 바로 체험해 보세요.</div>
+
+      <div class="quick-holds">
+        <button class="hold-btn" onclick="triggerHoldUp()">☰ HOLD UP (설정)</button>
+        <button class="hold-btn order-btn" id="btnHoldBackQuick" onclick="triggerHoldBack()">↕ HOLD BACK (종목 전환)</button>
+        <button class="hold-btn fast-jump" id="btnJump3s" onclick="jumpTimerTo3s()">⏩ 타이머 3초 남김 점프</button>
+        <button class="hold-btn danger-demo" onclick="triggerHoldDownMusicDemo()">🎵 HOLD DOWN 금지 데모</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Inspector -->
+    <section class="card">
+      <h2>실시간 상태 &amp; 추천 계산</h2>
+      <div class="state-grid">
+        <div class="stat-box">
+          <div class="lbl">현재 세션 구분</div>
+          <div class="val" id="stScreen">홈</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">타이머 전력</div>
+          <div class="val hz-0" id="stHz">0 Hz (정지)</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">기구 / 현재 조절 단위</div>
+          <div class="val" id="stScale">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">추천 횟수 (1~18회)</div>
+          <div class="val" id="stEpley">-</div>
+        </div>
+      </div>
+
+      <h2>지금 화면의 5버튼 역할</h2>
+      <table class="map-table" id="mapTable"><tbody></tbody></table>
+
+      <h2>동작 로그</h2>
+      <div class="log-box" id="logBox"></div>
+    </section>
+  </main>
+
+<script>
+/* ============================================================================
+ * FITLOG Solo v2.4 (Final Frozen UX Baseline)
+ * Strict 208x208 8-Color MIP Prototype
+ * ============================================================================ */
+
+const PAL = {
+  BLACK:   '#000000',
+  WHITE:   '#FFFFFF',
+  CYAN:    '#00FFFF',
+  GREEN:   '#00FF00',
+  YELLOW:  '#FFFF00',
+  RED:     '#FF0000',
+  MAGENTA: '#FF00FF',
+  BLUE:    '#0000FF'
+};
+
+const BODY_KG = 63;
+
+// Equipment steps: cycle steps for Prep/Rest + fixed minStep for Record Weight edit!
+const EQUIP_STEPS = {
+  barbell:     { steps: [2.5, 5, 10], labels: ['±2.5', '±5', '±10'], minStep: 2.5, minLabel: '±2.5', suffix: 'kg' },
+  plate_heavy: { steps: [10, 5, 2.5], labels: ['±10', '±5', '±2.5'], minStep: 2.5, minLabel: '±2.5', suffix: 'kg' },
+  pin:         { steps: [1, 5, 10],   labels: ['±1', '±5', '±10'],   minStep: 1,   minLabel: '±1',   suffix: 'kg' },
+  dumbbell:    { steps: [1, 2, 3],    labels: ['1칸', '2칸', '3칸'], minStep: 1,   minLabel: '1칸',  suffix: '' },
+  assisted:    { steps: [2.5, 5, 10], labels: ['±2.5', '±5', '±10'], minStep: 2.5, minLabel: '±2.5', suffix: 'kg' },
+  timed:       { steps: [5, 10, 1],   labels: ['5초', '10초', '1초'], minStep: 5,  minLabel: '5초',  suffix: '' },
+  bodyweight:  { steps: [0],          labels: ['맨몸'],              minStep: 0,   minLabel: '맨몸', suffix: '' }
+};
+
+const CATALOG = {
+  incline_bench: {
+    id: 'incline_bench', name: '인클라인 벤치프레스', short: '인클라인', muscle: '가슴', equip: 'barbell',
+    unit: '회', assisted: false, restSec: 150, lastW: 40, lastReps: [10, 10, 9], minReps: 6, maxReps: 10,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['incline_db', 'chest_machine', 'bench_press', 'dips']
+  },
+  incline_db: {
+    id: 'incline_db', name: '인클라인 덤벨 프레스', short: '인클라인덤벨', muscle: '가슴', equip: 'dumbbell',
+    table: [8, 10, 12, 13, 15, 16, 17.5, 20, 22.5, 25], unit: '회', assisted: false, restSec: 120,
+    lastW: 16, lastReps: [10, 10, 10], minReps: 8, maxReps: 12, savedWarmupW: null, pinnedWarmup: false,
+    swaps: ['incline_bench', 'chest_machine', 'bench_press']
+  },
+  chest_machine: {
+    id: 'chest_machine', name: '머신 체스트프레스', short: '체스트머신', muscle: '가슴', equip: 'pin',
+    unit: '회', assisted: false, restSec: 120, lastW: 40, lastReps: [10, 10, 10], minReps: 8, maxReps: 12,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['incline_bench', 'incline_db', 'pec_deck']
+  },
+  bench_press: {
+    id: 'bench_press', name: '벤치프레스', short: '벤치', muscle: '가슴', equip: 'barbell',
+    unit: '회', assisted: false, restSec: 150, lastW: 50, lastReps: [8, 8, 8], minReps: 6, maxReps: 10,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['incline_bench', 'chest_machine', 'dips']
+  },
+  dips: {
+    id: 'dips', name: '딥스', short: '딥스', muscle: '가슴', equip: 'bodyweight',
+    unit: '회', assisted: false, restSec: 120, lastW: 0, lastReps: [10, 10, 10], minReps: 8, maxReps: 12,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['incline_bench', 'bench_press']
+  },
+  pec_deck: {
+    id: 'pec_deck', name: '펙덱 플라이', short: '펙덱', muscle: '가슴', equip: 'pin',
+    unit: '회', assisted: false, restSec: 90, lastW: 32, lastReps: [13, 13], minReps: 12, maxReps: 15,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['chest_machine', 'incline_db']
+  },
+  lat_pulldown: {
+    id: 'lat_pulldown', name: '랫풀다운', short: '랫풀', muscle: '등', equip: 'pin',
+    unit: '회', assisted: false, restSec: 150, lastW: 39, lastReps: [12, 11, 11], minReps: 8, maxReps: 12,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['assisted_pullup', 'seated_row', 'db_row']
+  },
+  seated_row: {
+    id: 'seated_row', name: '시티드로우', short: '시티드로우', muscle: '등', equip: 'pin',
+    unit: '회', assisted: false, restSec: 150, lastW: 50, lastReps: [10, 10, 10], minReps: 8, maxReps: 12,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['db_row', 'barbell_row', 'lat_pulldown']
+  },
+  db_row: {
+    id: 'db_row', name: '덤벨로우', short: '덤벨로우', muscle: '등', equip: 'dumbbell',
+    table: [8, 10, 12, 13, 15, 17.5, 20, 22.5, 25], unit: '회', assisted: false, restSec: 120,
+    lastW: 15, lastReps: [12, 12, 12], minReps: 8, maxReps: 12, savedWarmupW: null, pinnedWarmup: false,
+    swaps: ['seated_row', 'barbell_row', 'lat_pulldown']
+  },
+  barbell_row: {
+    id: 'barbell_row', name: '바벨로우', short: '바벨로우', muscle: '등', equip: 'barbell',
+    unit: '회', assisted: false, restSec: 150, lastW: 40, lastReps: [8, 8, 8], minReps: 8, maxReps: 12,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['seated_row', 'db_row', 'lat_pulldown']
+  },
+  assisted_pullup: {
+    id: 'assisted_pullup', name: '어시스트 풀업', short: '어시풀업', muscle: '등', equip: 'assisted',
+    unit: '회', assisted: true, restSec: 150, lastW: 54, lastReps: [10, 10, 10], minReps: 8, maxReps: 12,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['lat_pulldown', 'seated_row']
+  },
+  leg_press: {
+    id: 'leg_press', name: '레그프레스', short: '레그프레스', muscle: '하체', equip: 'plate_heavy',
+    unit: '회', assisted: false, restSec: 150, lastW: 90, lastReps: [12, 12, 12], minReps: 10, maxReps: 15,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['hack_squat', 'bss', 'leg_curl']
+  },
+  hack_squat: {
+    id: 'hack_squat', name: '핵스쿼트', short: '핵스쿼트', muscle: '하체', equip: 'plate_heavy',
+    unit: '회', assisted: false, restSec: 150, lastW: 30, lastReps: [10, 10, 10], minReps: 6, maxReps: 10,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['leg_press', 'bss']
+  },
+  bss: {
+    id: 'bss', name: '불가리안 스플릿 스쿼트', short: '불가리안', muscle: '하체', equip: 'dumbbell',
+    table: [4, 6, 8, 10, 12, 14, 16, 18, 20], unit: '회', assisted: false, restSec: 150,
+    lastW: 10, lastReps: [12, 12, 12], minReps: 8, maxReps: 12, savedWarmupW: null, pinnedWarmup: false,
+    swaps: ['leg_press', 'hack_squat']
+  },
+  leg_curl: {
+    id: 'leg_curl', name: '레그 컬', short: '레그컬', muscle: '하체', equip: 'pin',
+    unit: '회', assisted: false, restSec: 90, lastW: 27, lastReps: [13, 14, 13], minReps: 10, maxReps: 15,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['leg_press', 'hack_squat']
+  },
+  ohp: {
+    id: 'ohp', name: '오버헤드프레스', short: 'OHP', muscle: '어깨', equip: 'barbell',
+    unit: '회', assisted: false, restSec: 150, lastW: 30, lastReps: [10, 10, 10], minReps: 6, maxReps: 10,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['lat_raise', 'rear_delt']
+  },
+  lat_raise: {
+    id: 'lat_raise', name: '사이드 레터럴 레이즈', short: '사레레', muscle: '어깨', equip: 'dumbbell',
+    table: [4, 5, 6, 7, 8, 9, 10, 12, 14], unit: '회', assisted: false, restSec: 90,
+    lastW: 9, lastReps: [12, 12], minReps: 12, maxReps: 20, savedWarmupW: null, pinnedWarmup: false,
+    swaps: ['ohp', 'rear_delt']
+  },
+  rear_delt: {
+    id: 'rear_delt', name: '후면 어깨 머신', short: '후면어깨', muscle: '어깨', equip: 'pin',
+    unit: '회', assisted: false, restSec: 90, lastW: 32, lastReps: [12, 12, 12], minReps: 12, maxReps: 20,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['lat_raise', 'ohp']
+  },
+  bicep_curl: {
+    id: 'bicep_curl', name: '이두 운동', short: '이두', muscle: '팔', equip: 'pin',
+    unit: '회', assisted: false, restSec: 90, lastW: 20, lastReps: [12, 10], minReps: 10, maxReps: 15,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['hammer_curl', 'tricep_push']
+  },
+  hammer_curl: {
+    id: 'hammer_curl', name: '해머컬', short: '해머컬', muscle: '팔', equip: 'dumbbell',
+    table: [5, 6, 7, 8, 9, 10, 12, 14, 16], unit: '회', assisted: false, restSec: 90,
+    lastW: 7, lastReps: [10, 10], minReps: 8, maxReps: 12, savedWarmupW: null, pinnedWarmup: false,
+    swaps: ['bicep_curl', 'tricep_push']
+  },
+  tricep_push: {
+    id: 'tricep_push', name: '삼두 운동', short: '삼두', muscle: '팔', equip: 'pin',
+    unit: '회', assisted: false, restSec: 90, lastW: 23, lastReps: [12, 12, 12], minReps: 10, maxReps: 15,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['bicep_curl', 'hammer_curl']
+  },
+  plank: {
+    id: 'plank', name: '플랭크', short: '플랭크', muscle: '코어', equip: 'timed',
+    unit: '초', assisted: false, restSec: 90, lastW: 0, lastReps: [45, 40], minReps: 30, maxReps: 60,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['dead_hang']
+  },
+  dead_hang: {
+    id: 'dead_hang', name: '매달리기', short: '매달리기', muscle: '코어', equip: 'timed',
+    unit: '초', assisted: false, restSec: 150, lastW: 0, lastReps: [35, 35, 35], minReps: 30, maxReps: 60,
+    savedWarmupW: null, pinnedWarmup: false, swaps: ['plank']
+  }
+};
+
+const MUSCLE_GROUPS = ['가슴', '등', '하체', '어깨', '팔', '코어'];
+
+const ROUTINES = [
+  { id: 'day-1', name: '가슴 + 등 A', exercises: ['incline_bench', 'lat_pulldown', 'seated_row', 'db_row', 'pec_deck', 'assisted_pullup'] },
+  { id: 'day-2', name: '하체 + 어깨 A', exercises: ['leg_press', 'hack_squat', 'ohp', 'lat_raise'] },
+  { id: 'day-3', name: '가슴 + 등 B', exercises: ['incline_bench', 'assisted_pullup', 'pec_deck', 'barbell_row', 'seated_row'] },
+  { id: 'day-5', name: '하체 + 어깨 B', exercises: ['leg_press', 'bss', 'leg_curl', 'ohp', 'rear_delt', 'dead_hang'] },
+  { id: 'day-6', name: '선택 · 팔과 코어', exercises: ['bicep_curl', 'tricep_push', 'hammer_curl', 'plank'] },
+  { id: 'day-7', name: '플랭크+매달리기', exercises: ['plank', 'dead_hang'] },
+  { id: 'cardio-interval', name: '인터벌 러닝', preview: '질주 · 회복 반복 타이머', isCardio: 'interval' },
+  { id: 'cardio-incline', name: '인클라인 워킹', preview: '목표 시간 · 선택 심박', isCardio: 'incline' }
+];
+
+function getRoutinePreview(r) {
+  if (r.preview) return r.preview;
+  const names = r.exercises.map(id => CATALOG[id].short);
+  return names.length <= 3 ? names.join(' · ') : `${names[0]} · ${names[1]} 외 ${names.length - 2}`;
+}
+
+const INTERVAL_PRESETS = [
+  { name: '입문 1:2', sub: '질주 1분 / 회복 2분 × 6R', runSec: 60, walkSec: 120, rounds: 6 },
+  { name: '표준 2:1', sub: '질주 2분 / 회복 1분 × 5R', runSec: 120, walkSec: 60, rounds: 5 },
+  { name: '고강도 3:2', sub: '질주 3분 / 회복 2분 × 4R', runSec: 180, walkSec: 120, rounds: 4 },
+  { name: '짧은 체험 (8초)', sub: '질주 8초 / 회복 6초 × 3R', runSec: 8, walkSec: 6, rounds: 3 }
+];
+
+const state = {
+  screen: 'SCR_HOME', subMode: '',
+  prevScreen: null, prevSubMode: '',
+  homeCursor: 0, zoom: 2,
+  holdBackOrderEnabled: true, highHrSim: false, soundEnabled: true, musicOverlay: false,
+  session: null,
+  menuItems: [], menuCursor: 0,
+  reorderItems: [], reorderCursor: 0,
+  swapItems: [], swapCursor: 0,
+  addGroups: [], addGroupCursor: 0,
+  addExItems: [], addExCursor: 0,
+  editRestVal: 150, editSetCountVal: 3, summaryCursor: 0,
+  toastMsg: '', toastUntil: 0,
+  cardioPresetCursor: 1, inclineTargetMin: 30, cardio: null,
+  tickHandle: null, vibeTimers: []
+};
+
+const canvas = document.getElementById('mipCanvas');
+const ctx = canvas.getContext('2d');
+let audioCtx = null;
+
+function logAction(actId, detail = '') {
+  const box = document.getElementById('logBox');
+  const t = new Date();
+  const ts = `${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  const el = document.createElement('div');
+  el.innerHTML = `<span style="color:#64748b">[${ts}]</span> <span class="act">${actId}</span> ${detail}`;
+  box.prepend(el);
+  while (box.children.length > 40) box.removeChild(box.lastChild);
+}
+
+function stopAllVibe() {
+  state.vibeTimers.forEach(id => clearTimeout(id));
+  state.vibeTimers = [];
+  document.getElementById('watchShell').classList.remove('vibe-shake');
+}
+
+function playVibePattern(pulses, onMs, offMs, label) {
+  stopAllVibe();
+  const box = document.getElementById('logBox');
+  const el = document.createElement('div');
+  el.innerHTML = `<span class="vibe">📳 ${label}</span>`;
+  box.prepend(el);
+  document.getElementById('vibeBanner').textContent = `📳 ${label}`;
+  const shell = document.getElementById('watchShell');
+  let count = 0;
+  function pulseOnce() {
+    if (count >= pulses) return;
+    count++;
+    shell.classList.add('vibe-shake');
+    if (state.soundEnabled) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = 'triangle'; osc.frequency.value = 105; gain.gain.value = 0.06;
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start();
+        state.vibeTimers.push(setTimeout(() => { try { osc.stop(); } catch(e){} }, Math.max(80, onMs - 30)));
+      } catch(e) {}
+    }
+    state.vibeTimers.push(setTimeout(() => {
+      shell.classList.remove('vibe-shake');
+      if (count < pulses) state.vibeTimers.push(setTimeout(pulseOnce, offMs));
+    }, onMs));
+  }
+  pulseOnce();
+}
+
+function showToast(msg, ms = 1800) {
+  state.toastMsg = msg; state.toastUntil = Date.now() + ms; render();
+  setTimeout(() => { if (Date.now() >= state.toastUntil) { state.toastMsg = ''; render(); } }, ms + 50);
+}
+
+/* ============================================================================
+ * Domain Engine — Warmup Prescription & Epley 1RM (Clamped 1 ~ 18 reps!)
+ * ============================================================================ */
+
+function getWarmupPrescription(ex, mainWeight) {
+  const cat = CATALOG[ex.catId];
+  let w = 20, reps = 12, labelPrefix = '';
+  if (cat && cat.savedWarmupW !== null) {
+    w = cat.savedWarmupW;
+    reps = (ex.equip === 'barbell' && w === 20) ? 12 : 10;
+    labelPrefix = (ex.equip === 'barbell' && w === 20) ? '빈봉 ' : '';
+  } else if (ex.equip === 'barbell') {
+    if (mainWeight <= 45) { w = 20; reps = 12; labelPrefix = '빈봉 '; }
+    else { w = Math.max(20, Math.round((mainWeight * 0.5) / 5) * 5); reps = 10; labelPrefix = w === 20 ? '빈봉 ' : ''; }
+  } else if (ex.equip === 'plate_heavy') {
+    w = Math.max(20, Math.round((mainWeight * 0.5) / 10) * 10); reps = 12;
+  } else if (ex.equip === 'pin') {
+    w = Math.max(10, Math.round((mainWeight * 0.5) / 5) * 5); reps = 12;
+  } else if (ex.equip === 'dumbbell' && ex.table) {
+    const t = mainWeight * 0.55;
+    w = ex.table.reduce((best, x) => Math.abs(x - t) < Math.abs(best - t) ? x : best, ex.table[0]);
+    reps = 12;
+  } else if (ex.equip === 'assisted') {
+    w = Math.min(BODY_KG, mainWeight + 10); reps = 10;
+  }
+  return { weight: w, reps, summary: `${labelPrefix}${formatWeight(w)}kg × ${reps}회` };
+}
+
+// Epley 1RM target reps strictly clamped to realistic [1..18]!
+function computeEpleyTargetReps(ex, set, newWeight) {
+  if (set.isWarmup || ex.unit === '초' || ex.equip === 'bodyweight' || newWeight <= 0) {
+    return { targetReps: set.basePlanReps, isEpley: false, e1rm: 0 };
+  }
+  if (set.prevW !== null && newWeight === set.prevW && !set.todayAnchorW) {
+    return { targetReps: set.basePlanReps, isEpley: false, e1rm: 0 };
+  }
+  const refW = set.todayAnchorW || set.prevW;
+  const refReps = set.todayAnchorReps || set.prevReps;
+  if (!refW || !refReps) return { targetReps: ex.minReps, isEpley: false, e1rm: 0 };
+
+  const effRef = ex.assisted ? Math.max(5, BODY_KG - refW) : refW;
+  const effNew = ex.assisted ? Math.max(5, BODY_KG - newWeight) : newWeight;
+  const e1rm = effRef * (1 + refReps / 30);
+
+  if (effNew === effRef && set.todayAnchorW) {
+    return { targetReps: Math.max(1, Math.min(18, Math.min(set.basePlanReps, refReps))), isEpley: false, e1rm };
+  }
+  const raw = 30 * (e1rm / effNew - 1);
+  const clamped = Math.max(1, Math.min(18, Math.round(raw)));
+  return { targetReps: clamped, isEpley: true, e1rm: Math.round(e1rm * 10) / 10 };
+}
+
+function getDefaultStepIdx(equip, currentWeight) {
+  if (currentWeight === 0) {
+    if (equip === 'barbell' || equip === 'assisted') return 2;
+    if (equip === 'pin') return 1;
+  }
+  return 0;
+}
+
+function buildSessionFromRoutine(routine, overrides = {}) {
+  const exercises = routine.exercises.map((catId, idx) => {
+    const cat = CATALOG[catId];
+    const isZero = (overrides.zeroWeightFirst && idx === 0);
+    const startW = isZero ? 0 : (overrides.startWeightFirst && idx === 0 ? overrides.startWeightFirst : cat.lastW);
+    const setsCount = cat.lastReps.length || 3;
+    const sets = [];
+
+    if (cat.pinnedWarmup && cat.equip !== 'bodyweight' && cat.unit !== '초') {
+      const wp = getWarmupPrescription(cat, startW);
+      sets.push({
+        isWarmup: true, weight: wp.weight, prevW: null, prevReps: null,
+        todayAnchorW: null, todayAnchorReps: null,
+        basePlanReps: wp.reps, planReps: wp.reps, reps: wp.reps, isEpley: false,
+        completed: false, skipped: false, manualEdited: false
+      });
+    }
+
+    for (let i = 0; i < setsCount; i++) {
+      const prevR = isZero ? null : (cat.lastReps[i] || cat.minReps);
+      const prevW = isZero ? null : cat.lastW;
+      const planR = (!isZero && idx === 0 && i === 0 && cat.unit === '회') ? prevR + 1 : (prevR || cat.minReps);
+      sets.push({
+        isWarmup: false, weight: startW, prevW, prevReps: prevR,
+        todayAnchorW: null, todayAnchorReps: null,
+        basePlanReps: planR, planReps: planR, reps: planR, isEpley: false,
+        completed: false, skipped: false, manualEdited: false
+      });
+    }
+
+    return {
+      catId: cat.id, name: cat.name, short: cat.short, muscle: cat.muscle, equip: cat.equip,
+      table: cat.table || null, unit: cat.unit, assisted: cat.assisted,
+      restSec: cat.restSec, minReps: cat.minReps, maxReps: cat.maxReps,
+      stepIdx: getDefaultStepIdx(cat.equip, startW), sets
+    };
+  });
+
+  return {
+    routineName: routine.name, exercises, curExIdx: 0, curSetIdx: 0,
+    startedAt: Date.now(), lastCompleted: null, lastSwitchedFromExIdx: -1,
+    routineModified: false,
+    restRemainSec: 0, restTotalSec: 150, restOvertimeSec: 0, restIsTransition: false,
+    underperformHint: '', timedRemainSec: 45, timedElapsedSec: 0, timedTargetSec: 45
+  };
+}
+
+function getCurEx() { return state.session ? state.session.exercises[state.session.curExIdx] : null; }
+function getCurSet() { const ex = getCurEx(); return ex ? ex.sets[state.session.curSetIdx] : null; }
+function formatWeight(w) { return Number.isInteger(w) ? `${w}` : w.toFixed(1); }
+function formatSec(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${String(Math.floor(s / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`;
+}
+function getStepSpec(ex) {
+  const cfg = EQUIP_STEPS[ex.equip] || EQUIP_STEPS.barbell;
+  const idx = ex.stepIdx % cfg.steps.length;
+  return { val: cfg.steps[idx], label: cfg.labels[idx], count: cfg.steps.length, idx, minStep: cfg.minStep, minLabel: cfg.minLabel, suffix: cfg.suffix };
+}
+function cycleStepUnit(ex) {
+  const cfg = EQUIP_STEPS[ex.equip];
+  if (!cfg || cfg.steps.length <= 1) return;
+  ex.stepIdx = (ex.stepIdx + 1) % cfg.steps.length;
+  logAction('단위 변경', `${ex.short} → ${getStepSpec(ex).label}`);
+}
+
+// Adjust weight: forceMinStep = true inside Record Screen (SCR_WORK)!
+function adjustWeight(ex, currentW, dir, forceMinStep = false) {
+  if (ex.equip === 'bodyweight') return 0;
+  const spec = getStepSpec(ex);
+  const delta = forceMinStep ? spec.minStep : spec.val;
+  if (ex.table && ex.table.length > 0) {
+    let bestIdx = 0, bestDist = Infinity;
+    for (let i = 0; i < ex.table.length; i++) {
+      const d = Math.abs(ex.table[i] - currentW);
+      if (d < bestDist) { bestDist = d; bestIdx = i; }
+    }
+    return ex.table[Math.max(0, Math.min(ex.table.length - 1, bestIdx + dir * delta))];
+  }
+  return Math.max(0, Math.min(300, Math.round((currentW + dir * delta) * 10) / 10));
+}
+
+function applyWeightChangeWithEpley(ex, fromSetIdx, newWeight) {
+  const cur = ex.sets[fromSetIdx];
+  cur.weight = newWeight;
+  if (cur.isWarmup) {
+    CATALOG[ex.catId].savedWarmupW = newWeight;
+    return;
+  }
+  for (let i = fromSetIdx; i < ex.sets.length; i++) {
+    const s = ex.sets[i];
+    if (!s.completed && !s.isWarmup) {
+      s.weight = newWeight;
+      const ep = computeEpleyTargetReps(ex, s, newWeight);
+      s.planReps = ep.targetReps;
+      s.isEpley = ep.isEpley;
+      if (!s.manualEdited) s.reps = ep.targetReps;
+    }
+  }
+}
+
+function applyAfterSetComplete(ex, completedSetIdx) {
+  const doneSet = ex.sets[completedSetIdx];
+  state.session.underperformHint = '';
+  if (doneSet.isWarmup || ex.unit === '초') return;
+
+  const nextIdx = ex.sets.findIndex((s, i) => i > completedSetIdx && !s.completed && !s.skipped);
+  if (nextIdx === -1) return;
+  const nextSet = ex.sets[nextIdx];
+
+  if (doneSet.weight !== nextSet.weight) {
+    applyWeightChangeWithEpley(ex, nextIdx, doneSet.weight);
+    nextSet.reps = doneSet.reps;
+    return;
+  }
+
+  const outlierCut = Math.max(3, Math.floor(ex.minReps / 2));
+  if (doneSet.reps < outlierCut) {
+    nextSet.reps = nextSet.planReps;
+    state.session.underperformHint = `직전 ${doneSet.reps}회 · 감량 권장`;
+    return;
+  }
+
+  if (doneSet.reps < nextSet.basePlanReps) {
+    nextSet.todayAnchorW = doneSet.weight;
+    nextSet.todayAnchorReps = doneSet.reps;
+    nextSet.reps = Math.min(nextSet.basePlanReps, doneSet.reps);
+    nextSet.planReps = nextSet.reps;
+    if (doneSet.reps <= ex.minReps || doneSet.reps <= nextSet.basePlanReps - 3) {
+      state.session.underperformHint = `직전 ${doneSet.reps}회 · 감량 권장`;
+    }
+  } else if (doneSet.reps >= nextSet.basePlanReps + 2) {
+    nextSet.reps = Math.min(18, Math.min(ex.maxReps, Math.max(nextSet.basePlanReps, doneSet.reps - 1)));
+    nextSet.planReps = nextSet.reps;
+  } else {
+    nextSet.reps = nextSet.basePlanReps;
+    nextSet.planReps = nextSet.basePlanReps;
+  }
+}
+
+function findNextIncomplete(fromExIdx) {
+  const s = state.session, curEx = s.exercises[fromExIdx];
+  const sameNext = curEx.sets.findIndex(st => !st.completed && !st.skipped);
+  if (sameNext >= 0) return { exIdx: fromExIdx, setIdx: sameNext, isTransition: false };
+  for (let i = 0; i < s.exercises.length; i++) {
+    const idx = (fromExIdx + 1 + i) % s.exercises.length;
+    const setIdx = s.exercises[idx].sets.findIndex(st => !st.completed && !st.skipped);
+    if (setIdx >= 0) return { exIdx: idx, setIdx, isTransition: idx !== fromExIdx };
+  }
+  return null;
+}
+
+function enterPrepScreen() {
+  const ex = getCurEx(), set = getCurSet();
+  stopTick();
+  if (ex.unit === '초') {
+    state.screen = 'SCR_WORK_TIMED'; state.subMode = 'SUB_PREP';
+    state.session.timedTargetSec = set.reps; state.session.timedRemainSec = set.reps; state.session.timedElapsedSec = 0;
+  } else {
+    state.screen = 'SCR_PREP'; state.subMode = 'SUB_WEIGHT';
+    ex.stepIdx = getDefaultStepIdx(ex.equip, set.weight);
+  }
+  render();
+}
+
+function enterWorkScreen() {
+  const ex = getCurEx(), set = getCurSet();
+  stopTick();
+  if (ex.unit === '초') {
+    state.screen = 'SCR_WORK_TIMED'; state.subMode = 'SUB_PREP';
+    state.session.timedTargetSec = set.reps; state.session.timedRemainSec = set.reps; state.session.timedElapsedSec = 0;
+  } else {
+    state.screen = 'SCR_WORK'; state.subMode = 'SUB_REPS';
+  }
+  render();
+}
+
+function completeCurrentSet(overrideReps = null) {
+  const s = state.session, ex = getCurEx(), set = getCurSet();
+  if (overrideReps !== null) set.reps = overrideReps;
+  set.completed = true;
+  const fEx = s.curExIdx, fSet = s.curSetIdx;
+  s.lastCompleted = {
+    exIdx: fEx, setIdx: fSet, atMs: Date.now(),
+    summary: ex.unit === '초' ? `${set.reps}초` : `${formatWeight(set.weight)}×${set.reps}`
+  };
+  logAction('세트 완료', `${ex.short} ${set.isWarmup ? '웜업' : '#'+(fSet+1)} (${s.lastCompleted.summary})`);
+  applyAfterSetComplete(ex, fSet);
+
+  const next = findNextIncomplete(fEx);
+  if (!next) {
+    stopTick(); state.screen = 'SCR_SUMMARY'; state.subMode = ''; state.summaryCursor = 0;
+    document.getElementById('vibeBanner').textContent = '모든 세트 완료! (수동 완료 무진동)';
+    render(); return;
+  }
+
+  s.curExIdx = next.exIdx; s.curSetIdx = next.setIdx; s.restIsTransition = next.isTransition;
+  const restDur = set.isWarmup ? 60 : ex.restSec;
+  s.restTotalSec = restDur; s.restRemainSec = restDur; s.restOvertimeSec = 0;
+  const nextEx = getCurEx(), nextSet = getCurSet();
+  if (nextSet.weight === 0 && nextEx.equip !== 'bodyweight' && nextEx.unit !== '초') {
+    nextEx.stepIdx = getDefaultStepIdx(nextEx.equip, 0);
+  }
+  state.screen = 'SCR_REST'; state.subMode = 'SUB_COUNTDOWN';
+  startTick(); render();
+}
+
+function undoLastSet() {
+  const s = state.session;
+  if (!s || !s.lastCompleted) return;
+  const { exIdx, setIdx } = s.lastCompleted;
+  const ex = s.exercises[exIdx];
+  ex.sets[setIdx].completed = false;
+  const nextIdx = ex.sets.findIndex((x, i) => i > setIdx && !x.completed && !x.skipped);
+  if (nextIdx >= 0) {
+    const ns = ex.sets[nextIdx];
+    ns.todayAnchorW = null; ns.todayAnchorReps = null;
+    ns.planReps = ns.basePlanReps; ns.reps = ns.basePlanReps; ns.isEpley = false;
+  }
+  s.curExIdx = exIdx; s.curSetIdx = setIdx; s.lastCompleted = null; s.underperformHint = '';
+  logAction('완료 되돌림', `${ex.short} 미완료 복원`);
+  enterWorkScreen(); showToast('방금 완료를 되돌렸습니다');
+}
+
+/* ============================================================================
+ * Smart Timer (0Hz / 1Hz)
+ * ============================================================================ */
+
+function needs1HzTimer() {
+  if (state.musicOverlay) return false;
+  if (state.screen === 'SCR_REST' && (state.subMode === 'SUB_COUNTDOWN' || state.subMode === 'SUB_OVERTIME')) return true;
+  if (state.screen === 'SCR_WORK_TIMED' && state.subMode === 'SUB_RUNNING') return true;
+  if (state.screen === 'SCR_CARDIO_RUN' && (state.subMode === 'SUB_INTERVAL_RUN' || state.subMode === 'SUB_INCLINE_RUN')) return true;
+  if (['SCR_SETTINGS_MENU','SCR_REORDER','SCR_SWAP','SCR_ADD_GROUP','SCR_ADD_EXERCISE','SCR_EDIT_REST','SCR_EDIT_SET_COUNT'].includes(state.screen)) {
+    if (state.prevScreen === 'SCR_REST' && state.prevSubMode !== 'SUB_OVERTIME_SLEEP') return true;
+  }
+  return false;
+}
+function startTick() { if (!state.tickHandle) state.tickHandle = setInterval(onSecondTick, 1000); }
+function stopTick() { if (state.tickHandle) { clearInterval(state.tickHandle); state.tickHandle = null; } }
+function syncTimerPower() { if (needs1HzTimer()) startTick(); else stopTick(); }
+
+function onSecondTick() {
+  if (!needs1HzTimer()) { stopTick(); render(); return; }
+  const inRestBg = ['SCR_SETTINGS_MENU','SCR_REORDER','SCR_SWAP','SCR_ADD_GROUP','SCR_ADD_EXERCISE','SCR_EDIT_REST','SCR_EDIT_SET_COUNT'].includes(state.screen) && state.prevScreen === 'SCR_REST';
+  if ((state.screen === 'SCR_REST' || inRestBg) && state.session) {
+    const s = state.session;
+    const mode = state.screen === 'SCR_REST' ? state.subMode : state.prevSubMode;
+    if (mode === 'SUB_COUNTDOWN') {
+      if (s.restRemainSec > 0) s.restRemainSec--;
+      if (s.restRemainSec <= 0) {
+        s.restRemainSec = 0; s.restOvertimeSec = 0;
+        if (state.screen === 'SCR_REST') state.subMode = 'SUB_OVERTIME'; else state.prevSubMode = 'SUB_OVERTIME';
+        playVibePattern(5, 600, 500, '휴식 완료! 여유 진동 5회 → 초과 시간 표시');
+      }
+    } else if (mode === 'SUB_OVERTIME') {
+      s.restOvertimeSec++;
+      if (s.restOvertimeSec >= 900) {
+        if (state.screen === 'SCR_REST') state.subMode = 'SUB_OVERTIME_SLEEP'; else state.prevSubMode = 'SUB_OVERTIME_SLEEP';
+        stopTick();
+      }
+    }
+    render(); return;
+  }
+  if (state.screen === 'SCR_WORK_TIMED' && state.subMode === 'SUB_RUNNING') {
+    state.session.timedRemainSec--; state.session.timedElapsedSec++;
+    if (state.session.timedRemainSec <= 0) {
+      state.session.timedRemainSec = 0; state.subMode = 'SUB_DONE'; stopTick();
+      playVibePattern(2, 500, 400, '목표 시간 완주! 차분 진동 2회');
+    }
+    render(); return;
+  }
+  if (state.screen === 'SCR_CARDIO_RUN' && state.cardio) {
+    const c = state.cardio; c.totalElapsed++;
+    if (c.type === 'interval') {
+      c.phaseRemain--;
+      if (c.phaseRemain > 0 && c.phaseRemain <= 3) playVibePattern(1, 80, 80, `전환 ${c.phaseRemain}초 전`);
+      else if (c.phaseRemain <= 0) {
+        if (c.phase === 'SPRINT') { c.phase = 'RECOVER'; c.phaseTotal = c.walkSec; c.phaseRemain = c.walkSec; playVibePattern(2, 250, 180, '회복 전환'); }
+        else if (c.curRound >= c.rounds) { stopTick(); state.screen = 'SCR_CARDIO_SUMMARY'; playVibePattern(5, 600, 500, '인터벌 완주!'); }
+        else { c.curRound++; c.phase = 'SPRINT'; c.phaseTotal = c.runSec; c.phaseRemain = c.runSec; playVibePattern(2, 250, 180, `${c.curRound}R 질주!`); }
+      }
+    } else if (c.type === 'incline' && c.targetSec > 0) {
+      c.remainSec--;
+      if (c.remainSec <= 0) { c.remainSec = 0; stopTick(); state.screen = 'SCR_CARDIO_SUMMARY'; playVibePattern(5, 600, 500, '인클라인 완주!'); }
+    }
+    render();
+  }
+}
+
+/* ============================================================================
+ * 2-Menu Architecture:
+ *   HOLD UP   -> 「설정」 (3~4 items ONLY — ZERO overlap with HOLD BACK!)
+ *   HOLD BACK -> 「종목 전환」 (Order + Swap + Add unified!)
+ * ============================================================================ */
+
+function openSettingsMenu() {
+  if (!state.session) return;
+  const s = state.session, ex = getCurEx(), set = getCurSet();
+  state.prevScreen = state.screen; state.prevSubMode = state.subMode;
+  const items = [];
+  const isRest = (state.prevScreen === 'SCR_REST');
+  const within10s = s.lastCompleted && (Date.now() - s.lastCompleted.atMs <= 10000);
+  const anyMainDone = ex.sets.some(x => !x.isWarmup && x.completed);
+
+  if (set.isWarmup) {
+    const pinned = CATALOG[ex.catId].pinnedWarmup;
+    items.push({ id: 'PIN_WARMUP', label: pinned ? '✓ 루틴에 고정됨' : '이 웜업 루틴에 고정', sub: `${formatWeight(set.weight)}kg × ${set.reps}회` });
+    items.push({ id: 'CANCEL_WARMUP', label: '이 웜업 취소', sub: '본세트 1로 이동' });
+    items.push({ id: 'END', label: '운동 종료', sub: '저장 후 요약' });
+  } else if (isRest) {
+    if (within10s) items.push({ id: 'UNDO', label: '방금 완료 되돌리기', sub: s.lastCompleted.summary });
+    items.push({ id: 'REST_EDIT', label: `휴식 시간 (${formatSec(s.restTotalSec)})`, sub: '즉시 반영 + 고정' });
+    items.push({ id: 'SET_COUNT', label: `세트 수 (${ex.sets.filter(x=>!x.isWarmup).length}세트)`, sub: '증감' });
+    if (s.lastCompleted && !within10s) items.push({ id: 'UNDO', label: '방금 완료 되돌리기', sub: s.lastCompleted.summary });
+    if (!state.holdBackOrderEnabled) items.push({ id: 'REORDER', label: '종목 전환 (폴백)', sub: '순서 · 대체 · 추가' });
+    items.push({ id: 'END', label: '운동 종료', sub: '저장 후 요약' });
+  } else {
+    // Prep or Work (Clean 3~4 items — NO Swap/Add/Reorder clutter!)
+    if (!anyMainDone && ex.equip !== 'bodyweight' && ex.unit !== '초') {
+      const wp = getWarmupPrescription(ex, set.weight);
+      items.push({ id: 'WARMUP', label: '웜업 1세트 추가', sub: wp.summary });
+    }
+    items.push({ id: 'SET_COUNT', label: `세트 수 (${ex.sets.filter(x=>!x.isWarmup).length}세트)`, sub: '증감' });
+    items.push({ id: 'SKIP_EX', label: '이 종목 건너뛰기', sub: '남은 세트 생략' });
+    if (!state.holdBackOrderEnabled) items.push({ id: 'REORDER', label: '종목 전환 (폴백)', sub: '순서 · 대체 · 추가' });
+    items.push({ id: 'END', label: '운동 종료', sub: '저장 후 요약' });
+  }
+
+  state.menuItems = items; state.menuCursor = 0; state.screen = 'SCR_SETTINGS_MENU';
+  logAction('설정 열기', `${items.length}개 항목`);
+  render();
+}
+
+function openExerciseSwitchMenu() {
+  const s = state.session;
+  state.prevScreen = state.screen === 'SCR_SETTINGS_MENU' ? state.prevScreen : state.screen;
+  state.prevSubMode = state.screen === 'SCR_SETTINGS_MENU' ? state.prevSubMode : state.subMode;
+  const list = [];
+  const pinned = s.lastSwitchedFromExIdx;
+  const indices = [];
+  if (pinned >= 0 && pinned !== s.curExIdx && s.exercises[pinned].sets.some(st => !st.completed && !st.skipped)) indices.push(pinned);
+  for (let i = 0; i < s.exercises.length; i++) {
+    if (i === s.curExIdx || indices.includes(i)) continue;
+    if (s.exercises[i].sets.some(st => !st.completed && !st.skipped)) indices.push(i);
+  }
+  for (const idx of indices) {
+    const ex = s.exercises[idx];
+    const done = ex.sets.filter(x => x.completed && !x.isWarmup).length;
+    const tot = ex.sets.filter(x => !x.isWarmup).length;
+    list.push({ type: 'EX', exIdx: idx, label: `${idx === pinned ? '★ ' : ''}${ex.name}`, sub: `${done}/${tot} · ${ex.unit === '초' ? ex.sets[0].reps+'초' : formatWeight(ex.sets[0].weight)+'kg'}` });
+  }
+  list.push({ type: 'SWAP', label: '현재 운동 대체', sub: '유사 운동 Top 3~4' });
+  list.push({ type: 'ADD', label: '다른 종목 추가', sub: '부위별 2단 선택' });
+  state.reorderItems = list; state.reorderCursor = 0; state.screen = 'SCR_REORDER';
+  logAction('종목 전환', '순서 · 대체 · 추가 통합 메뉴');
+  render();
+}
+
+function openSwapGraph() {
+  const ex = getCurEx(), cat = CATALOG[ex.catId];
+  const list = (cat.swaps || []).map(id => {
+    const c = CATALOG[id];
+    return { type: 'SWAP_ID', catId: id, label: c.name, sub: c.unit==='초' ? `${c.lastReps[0]}초` : (c.equip==='bodyweight' ? '맨몸' : `${formatWeight(c.lastW)}kg × ${c.lastReps[0]}`) };
+  });
+  list.push({ type: 'BROWSE', label: '부위별 전체 찾기 →', sub: '6대 근육군' });
+  state.swapItems = list; state.swapCursor = 0; state.screen = 'SCR_SWAP';
+  render();
+}
+
+function openAddMuscleGroup() {
+  const todayMuscles = new Set(state.session.exercises.map(e => e.muscle));
+  state.addGroups = [
+    ...MUSCLE_GROUPS.filter(m => todayMuscles.has(m)).map(m => ({ muscle: m, isToday: true })),
+    ...MUSCLE_GROUPS.filter(m => !todayMuscles.has(m)).map(m => ({ muscle: m, isToday: false }))
+  ];
+  state.addGroupCursor = 0; state.screen = 'SCR_ADD_GROUP'; render();
+}
+
+function returnToPrevScreen() {
+  state.screen = state.prevScreen || 'SCR_PREP';
+  state.subMode = state.prevSubMode || 'SUB_WEIGHT';
+  syncTimerPower(); render();
+}
+
+/* ============================================================================
+ * 5-Button Input Adapter
+ * ============================================================================ */
+
+function handleInput(btn) {
+  if (state.musicOverlay) {
+    if (btn === 'BACK') { state.musicOverlay = false; syncTimerPower(); render(); }
+    return;
+  }
+  const sc = state.screen, sub = state.subMode;
+
+  if (sc === 'SCR_HOME') {
+    if (btn === 'UP') state.homeCursor = (state.homeCursor - 1 + ROUTINES.length) % ROUTINES.length;
+    else if (btn === 'DOWN') state.homeCursor = (state.homeCursor + 1) % ROUTINES.length;
+    else if (btn === 'START') {
+      const r = ROUTINES[state.homeCursor];
+      if (r.isCardio === 'interval') { state.screen = 'SCR_CARDIO_SETUP'; state.subMode = 'SUB_INTERVAL'; }
+      else if (r.isCardio === 'incline') { state.screen = 'SCR_CARDIO_SETUP'; state.subMode = 'SUB_INCLINE'; }
+      else { state.session = buildSessionFromRoutine(r); logAction('루틴 시작', r.name); enterPrepScreen(); return; }
+    } else if (btn === 'HOLD_UP') showToast('앱 설정');
+    else if (btn === 'BACK') showToast('앱 종료');
+    render(); return;
+  }
+
+  if (sc === 'SCR_PREP' || sc === 'SCR_REST') {
+    const s = state.session, ex = getCurEx(), set = getCurSet();
+    if (btn === 'UP' || btn === 'DOWN') {
+      const dir = btn === 'UP' ? 1 : -1;
+      if (ex.unit === '초') {
+        const stepSec = getStepSpec(ex).val;
+        set.reps = Math.max(1, Math.min(300, set.reps + dir * stepSec));
+      } else if (ex.equip !== 'bodyweight') {
+        const newW = adjustWeight(ex, set.weight, dir, false);
+        applyWeightChangeWithEpley(ex, s.curSetIdx, newW);
+        if (s.underperformHint && ((dir < 0 && !ex.assisted) || (dir > 0 && ex.assisted))) s.underperformHint = '';
+        logAction('무게 조절', `${formatWeight(newW)}kg → ${set.planReps}회 추천`);
+      }
+    } else if (btn === 'BACK') {
+      cycleStepUnit(ex);
+    } else if (btn === 'START') {
+      stopAllVibe(); enterWorkScreen(); return;
+    } else if (btn === 'HOLD_BACK' && state.holdBackOrderEnabled) {
+      openExerciseSwitchMenu(); return;
+    } else if (btn === 'HOLD_UP') {
+      openSettingsMenu(); return;
+    } else if (btn === 'HOLD_START') {
+      state.prevScreen = sc; state.prevSubMode = sub; state.screen = 'SCR_CONFIRM_END'; stopTick();
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_WORK') {
+    const ex = getCurEx(), set = getCurSet();
+    if (btn === 'UP' || btn === 'DOWN') {
+      const dir = btn === 'UP' ? 1 : -1;
+      if (sub === 'SUB_REPS') {
+        set.reps = Math.max(0, Math.min(99, set.reps + dir)); set.manualEdited = true;
+      } else {
+        // CRITICAL v2.3 FIX: Always use equipment MINIMUM step inside Record screen!
+        const newW = adjustWeight(ex, set.weight, dir, true);
+        applyWeightChangeWithEpley(ex, state.session.curSetIdx, newW);
+        logAction('기록 중 미세 무게 수정', `${formatWeight(newW)}kg (${getStepSpec(ex).minLabel} 고정)`);
+      }
+    } else if (btn === 'START') { completeCurrentSet(); return; }
+    else if (btn === 'BACK') {
+      if (sub === 'SUB_REPS') {
+        if (ex.equip === 'bodyweight') showToast('맨몸 종목');
+        else state.subMode = 'SUB_WEIGHT';
+      } else state.subMode = 'SUB_REPS';
+    } else if (btn === 'HOLD_BACK' && state.holdBackOrderEnabled && sub === 'SUB_REPS') {
+      openExerciseSwitchMenu(); return;
+    } else if (btn === 'HOLD_UP') { openSettingsMenu(); return; }
+    else if (btn === 'HOLD_START') { state.prevScreen = sc; state.prevSubMode = sub; state.screen = 'SCR_CONFIRM_END'; }
+    render(); return;
+  }
+
+  if (sc === 'SCR_WORK_TIMED') {
+    const s = state.session, ex = getCurEx(), set = getCurSet(), stepSec = getStepSpec(ex).val;
+    if (btn === 'UP' || btn === 'DOWN') {
+      const dir = btn === 'UP' ? 1 : -1;
+      if (sub === 'SUB_PREP') { s.timedTargetSec = Math.max(1, Math.min(300, s.timedTargetSec + dir * stepSec)); s.timedRemainSec = s.timedTargetSec; set.reps = s.timedTargetSec; }
+      else if (sub === 'SUB_PAUSED' || sub === 'SUB_DONE') s.timedElapsedSec = Math.max(1, s.timedElapsedSec + dir * stepSec);
+    } else if (btn === 'START') {
+      if (sub === 'SUB_PREP') { state.subMode = 'SUB_RUNNING'; s.timedElapsedSec = 0; startTick(); }
+      else if (sub === 'SUB_RUNNING') { state.subMode = 'SUB_PAUSED'; stopTick(); }
+      else if (sub === 'SUB_PAUSED') { state.subMode = 'SUB_RUNNING'; startTick(); }
+      else if (sub === 'SUB_DONE') { completeCurrentSet(s.timedElapsedSec || s.timedTargetSec); return; }
+    } else if (btn === 'BACK') {
+      if (sub === 'SUB_PREP') cycleStepUnit(ex);
+      else if (sub === 'SUB_PAUSED') { completeCurrentSet(s.timedElapsedSec); return; }
+      else if (sub === 'SUB_RUNNING') showToast('START 정지 후 BACK 완료');
+    } else if (btn === 'HOLD_BACK' && state.holdBackOrderEnabled && sub === 'SUB_PREP') { openExerciseSwitchMenu(); return; }
+    else if (btn === 'HOLD_UP') { if (sub === 'SUB_RUNNING') { state.subMode = 'SUB_PAUSED'; stopTick(); } openSettingsMenu(); return; }
+    render(); return;
+  }
+
+  if (sc === 'SCR_SETTINGS_MENU') {
+    const items = state.menuItems;
+    if (btn === 'UP') state.menuCursor = (state.menuCursor - 1 + items.length) % items.length;
+    else if (btn === 'DOWN') state.menuCursor = (state.menuCursor + 1) % items.length;
+    else if (btn === 'BACK') { returnToPrevScreen(); return; }
+    else if (btn === 'START') {
+      const sel = items[state.menuCursor];
+      if (sel.id === 'UNDO') { undoLastSet(); return; }
+      if (sel.id === 'WARMUP') {
+        const ex = getCurEx(), firstMain = ex.sets.find(x => !x.isWarmup);
+        const wp = getWarmupPrescription(ex, firstMain ? firstMain.weight : 40);
+        ex.sets.unshift({
+          isWarmup: true, weight: wp.weight, prevW: null, prevReps: null,
+          todayAnchorW: null, todayAnchorReps: null,
+          basePlanReps: wp.reps, planReps: wp.reps, reps: wp.reps, isEpley: false,
+          completed: false, skipped: false, manualEdited: false
+        });
+        state.session.curSetIdx = 0;
+        logAction('웜업 추가', wp.summary);
+        enterPrepScreen(); showToast(`웜업 ${wp.summary}`); return;
+      }
+      if (sel.id === 'PIN_WARMUP') {
+        const ex = getCurEx(), set = getCurSet();
+        CATALOG[ex.catId].pinnedWarmup = true; CATALOG[ex.catId].savedWarmupW = set.weight;
+        state.session.routineModified = true;
+        returnToPrevScreen(); showToast(`${formatWeight(set.weight)}kg 루틴 고정됨`); return;
+      }
+      if (sel.id === 'CANCEL_WARMUP') {
+        const ex = getCurEx(); if (ex.sets[0] && ex.sets[0].isWarmup) ex.sets.shift();
+        state.session.curSetIdx = 0; enterPrepScreen(); return;
+      }
+      if (sel.id === 'REST_EDIT') { state.editRestVal = state.session.restTotalSec || getCurEx().restSec; state.screen = 'SCR_EDIT_REST'; render(); return; }
+      if (sel.id === 'REORDER') { openExerciseSwitchMenu(); return; }
+      if (sel.id === 'SET_COUNT') { state.editSetCountVal = getCurEx().sets.filter(x => !x.isWarmup).length; state.screen = 'SCR_EDIT_SET_COUNT'; render(); return; }
+      if (sel.id === 'SKIP_EX') {
+        const ex = getCurEx(); ex.sets.forEach(st => { if (!st.completed) st.skipped = true; });
+        state.session.routineModified = true;
+        const next = findNextIncomplete(state.session.curExIdx);
+        if (!next) { stopTick(); state.screen = 'SCR_SUMMARY'; render(); return; }
+        state.session.curExIdx = next.exIdx; state.session.curSetIdx = next.setIdx; enterPrepScreen(); return;
+      }
+      if (sel.id === 'END') { state.screen = 'SCR_CONFIRM_END'; stopTick(); render(); return; }
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_REORDER') {
+    const items = state.reorderItems;
+    if (btn === 'UP') state.reorderCursor = (state.reorderCursor - 1 + items.length) % items.length;
+    else if (btn === 'DOWN') state.reorderCursor = (state.reorderCursor + 1) % items.length;
+    else if (btn === 'BACK') { returnToPrevScreen(); return; }
+    else if (btn === 'START') {
+      const sel = items[state.reorderCursor];
+      if (sel.type === 'SWAP') { openSwapGraph(); return; }
+      if (sel.type === 'ADD') { openAddMuscleGroup(); return; }
+      const s = state.session;
+      s.lastSwitchedFromExIdx = s.curExIdx; s.curExIdx = sel.exIdx;
+      s.curSetIdx = s.exercises[sel.exIdx].sets.findIndex(st => !st.completed && !st.skipped);
+      s.routineModified = true; s.underperformHint = '';
+      if (state.prevScreen === 'SCR_REST') returnToPrevScreen(); else enterPrepScreen();
+      showToast(`→ ${s.exercises[sel.exIdx].short}`); return;
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_SWAP') {
+    const items = state.swapItems;
+    if (btn === 'UP') state.swapCursor = (state.swapCursor - 1 + items.length) % items.length;
+    else if (btn === 'DOWN') state.swapCursor = (state.swapCursor + 1) % items.length;
+    else if (btn === 'BACK') { returnToPrevScreen(); return; }
+    else if (btn === 'START') {
+      const sel = items[state.swapCursor];
+      if (sel.type === 'BROWSE') { openAddMuscleGroup(); return; }
+      const c = CATALOG[sel.catId], ex = getCurEx();
+      ex.catId = c.id; ex.name = c.name; ex.short = c.short; ex.muscle = c.muscle; ex.equip = c.equip;
+      ex.table = c.table || null; ex.unit = c.unit; ex.assisted = c.assisted; ex.restSec = c.restSec;
+      ex.minReps = c.minReps; ex.maxReps = c.maxReps; ex.stepIdx = getDefaultStepIdx(c.equip, c.lastW);
+      ex.sets.forEach((st, idx) => {
+        if (!st.completed && !st.isWarmup) {
+          st.weight = c.lastW; st.prevW = c.lastW; st.prevReps = c.lastReps[idx] || c.minReps;
+          st.basePlanReps = st.prevReps; st.planReps = st.prevReps; st.reps = st.prevReps; st.isEpley = false;
+        }
+      });
+      state.session.routineModified = true; returnToPrevScreen(); showToast(`대체: ${c.short}`); return;
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_ADD_GROUP') {
+    const list = state.addGroups;
+    if (btn === 'UP') state.addGroupCursor = (state.addGroupCursor - 1 + list.length) % list.length;
+    else if (btn === 'DOWN') state.addGroupCursor = (state.addGroupCursor + 1) % list.length;
+    else if (btn === 'BACK') { returnToPrevScreen(); return; }
+    else if (btn === 'START') {
+      state.addExItems = Object.values(CATALOG).filter(c => c.muscle === list[state.addGroupCursor].muscle);
+      state.addExCursor = 0; state.screen = 'SCR_ADD_EXERCISE';
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_ADD_EXERCISE') {
+    const list = state.addExItems;
+    if (btn === 'UP') state.addExCursor = (state.addExCursor - 1 + list.length) % list.length;
+    else if (btn === 'DOWN') state.addExCursor = (state.addExCursor + 1) % list.length;
+    else if (btn === 'BACK') { state.screen = 'SCR_ADD_GROUP'; render(); return; }
+    else if (btn === 'START') {
+      const c = list[state.addExCursor], s = state.session;
+      const existing = s.exercises.find(e => e.catId === c.id);
+      if (existing) {
+        const ls = existing.sets[existing.sets.length - 1];
+        existing.sets.push({ ...ls, isWarmup: false, completed: false, skipped: false, manualEdited: false });
+      } else {
+        s.exercises.splice(s.curExIdx + 1, 0, {
+          catId: c.id, name: c.name, short: c.short, muscle: c.muscle, equip: c.equip,
+          table: c.table || null, unit: c.unit, assisted: c.assisted, restSec: c.restSec,
+          minReps: c.minReps, maxReps: c.maxReps, stepIdx: getDefaultStepIdx(c.equip, c.lastW),
+          sets: [0,1,2].map(i => ({ isWarmup: false, weight: c.lastW, prevW: c.lastW, prevReps: c.lastReps[i]||c.minReps, todayAnchorW: null, todayAnchorReps: null, basePlanReps: c.lastReps[i]||c.minReps, planReps: c.lastReps[i]||c.minReps, reps: c.lastReps[i]||c.minReps, isEpley: false, completed: false, skipped: false, manualEdited: false }))
+        });
+      }
+      s.routineModified = true; returnToPrevScreen(); showToast(`＋ ${c.short}`); return;
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_EDIT_REST') {
+    if (btn === 'UP') state.editRestVal = Math.min(300, state.editRestVal + 15);
+    else if (btn === 'DOWN') state.editRestVal = Math.max(15, state.editRestVal - 15);
+    else if (btn === 'BACK') { returnToPrevScreen(); return; }
+    else if (btn === 'START') {
+      const s = state.session, ex = getCurEx();
+      const oldTotal = s.restTotalSec || ex.restSec;
+      const elapsedSec = (state.prevSubMode === 'SUB_COUNTDOWN') ? (oldTotal - s.restRemainSec) : (oldTotal + s.restOvertimeSec);
+      const newTotal = state.editRestVal;
+      ex.restSec = newTotal; CATALOG[ex.catId].restSec = newTotal;
+      if (state.prevScreen === 'SCR_REST') {
+        s.restTotalSec = newTotal;
+        if (newTotal > elapsedSec) { s.restRemainSec = newTotal - elapsedSec; s.restOvertimeSec = 0; state.prevSubMode = 'SUB_COUNTDOWN'; }
+        else { s.restRemainSec = 0; s.restOvertimeSec = elapsedSec - newTotal; state.prevSubMode = 'SUB_OVERTIME'; }
+      }
+      logAction('휴식 변경', `${formatSec(oldTotal)}→${formatSec(newTotal)} (즉시 차감 반영)`);
+      returnToPrevScreen(); showToast(`${formatSec(newTotal)} 적용됨`); return;
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_EDIT_SET_COUNT') {
+    const ex = getCurEx(), minDone = ex.sets.filter(x => !x.isWarmup && x.completed).length;
+    if (btn === 'UP') state.editSetCountVal = Math.min(20, state.editSetCountVal + 1);
+    else if (btn === 'DOWN') state.editSetCountVal = Math.max(Math.max(1, minDone), state.editSetCountVal - 1);
+    else if (btn === 'BACK') { returnToPrevScreen(); return; }
+    else if (btn === 'START') {
+      const curMain = ex.sets.filter(x => !x.isWarmup).length;
+      if (state.editSetCountVal > curMain) {
+        const tmpl = ex.sets[ex.sets.length - 1];
+        for (let i = curMain; i < state.editSetCountVal; i++) ex.sets.push({ ...tmpl, isWarmup: false, completed: false, skipped: false, manualEdited: false });
+      } else if (state.editSetCountVal < curMain) {
+        let cut = curMain - state.editSetCountVal;
+        for (let i = ex.sets.length - 1; i >= 0 && cut > 0; i--) if (!ex.sets[i].isWarmup && !ex.sets[i].completed) { ex.sets.splice(i, 1); cut--; }
+      }
+      state.session.routineModified = true; returnToPrevScreen(); return;
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_CONFIRM_END') {
+    if (btn === 'BACK') { returnToPrevScreen(); return; }
+    if (btn === 'START') { stopTick(); state.screen = 'SCR_SUMMARY'; state.summaryCursor = 0; render(); return; }
+    return;
+  }
+
+  if (sc === 'SCR_SUMMARY') {
+    const mod = state.session && state.session.routineModified;
+    if (mod && (btn === 'UP' || btn === 'DOWN')) { state.summaryCursor = state.summaryCursor === 0 ? 1 : 0; render(); return; }
+    if (btn === 'START' || btn === 'BACK') {
+      if (mod && state.summaryCursor === 1 && btn === 'START') showToast('기본 루틴 업데이트 ✓');
+      state.session = null; state.screen = 'SCR_HOME'; render(); return;
+    }
+    return;
+  }
+
+  if (sc === 'SCR_CARDIO_SETUP') {
+    if (sub === 'SUB_INTERVAL') {
+      if (btn === 'UP') state.cardioPresetCursor = (state.cardioPresetCursor - 1 + INTERVAL_PRESETS.length) % INTERVAL_PRESETS.length;
+      else if (btn === 'DOWN') state.cardioPresetCursor = (state.cardioPresetCursor + 1) % INTERVAL_PRESETS.length;
+      else if (btn === 'BACK') state.screen = 'SCR_HOME';
+      else if (btn === 'START') {
+        const p = INTERVAL_PRESETS[state.cardioPresetCursor];
+        state.cardio = { type: 'interval', name: p.name, runSec: p.runSec, walkSec: p.walkSec, rounds: p.rounds, curRound: 1, phase: 'SPRINT', phaseTotal: p.runSec, phaseRemain: p.runSec, totalElapsed: 0, hr: 156 };
+        state.screen = 'SCR_CARDIO_RUN'; state.subMode = 'SUB_INTERVAL_RUN'; startTick();
+        playVibePattern(1, 120, 100, '인터벌 시작 (1틱)');
+      }
+    } else {
+      if (btn === 'UP') state.inclineTargetMin = Math.min(90, state.inclineTargetMin + 5);
+      else if (btn === 'DOWN') state.inclineTargetMin = Math.max(0, state.inclineTargetMin - 5);
+      else if (btn === 'BACK') state.screen = 'SCR_HOME';
+      else if (btn === 'START') {
+        state.cardio = { type: 'incline', name: '인클라인 워킹', targetSec: state.inclineTargetMin * 60, remainSec: state.inclineTargetMin * 60, totalElapsed: 0, showHr: true, hr: 132 };
+        state.screen = 'SCR_CARDIO_RUN'; state.subMode = 'SUB_INCLINE_RUN'; startTick();
+      }
+    }
+    render(); return;
+  }
+
+  if (sc === 'SCR_CARDIO_RUN') {
+    const c = state.cardio;
+    if (btn === 'START') {
+      if (sub === 'SUB_INTERVAL_RUN') { state.subMode = 'SUB_INTERVAL_PAUSE'; stopTick(); }
+      else if (sub === 'SUB_INTERVAL_PAUSE') { state.subMode = 'SUB_INTERVAL_RUN'; startTick(); }
+      else if (sub === 'SUB_INCLINE_RUN') { state.subMode = 'SUB_INCLINE_PAUSE'; stopTick(); }
+      else if (sub === 'SUB_INCLINE_PAUSE') { state.subMode = 'SUB_INCLINE_RUN'; startTick(); }
+    } else if (btn === 'BACK') {
+      if (sub.endsWith('_PAUSE')) { stopTick(); state.screen = 'SCR_CARDIO_SUMMARY'; }
+      else showToast('START 정지 후 BACK 종료');
+    } else if ((btn === 'UP' || btn === 'DOWN') && c.type === 'incline') c.showHr = !c.showHr;
+    else if (btn === 'HOLD_UP' && c.type === 'interval') c.phaseRemain = 1;
+    render(); return;
+  }
+
+  if (sc === 'SCR_CARDIO_SUMMARY' && (btn === 'START' || btn === 'BACK')) {
+    state.cardio = null; state.screen = 'SCR_HOME'; render();
+  }
+}
+
+/* ============================================================================
+ * 8-Color 208x208 MIP Renderer (v2.4 Confirmed Final Visual Baseline)
+ * ============================================================================ */
+
+function truncFit(text, maxW, font) {
+  ctx.font = font;
+  if (ctx.measureText(text).width <= maxW) return text;
+  let s = text;
+  while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+  return s + '…';
+}
+
+function drawPill(cx, cy, text, bg, fg, font = 'bold 12px sans-serif', padX = 7, h = 19) {
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + padX * 2;
+  ctx.fillStyle = bg;
+  ctx.fillRect(Math.round(cx - w / 2), Math.round(cy - h / 2), w, h);
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 1);
+}
+
+// 4 o'clock Kettlebell Icon (Switch to Weight)
+function drawKettlebellIcon(cx, cy, color, bg = null) {
+  if (bg) { ctx.fillStyle = bg; ctx.fillRect(cx - 11, cy - 11, 22, 22); }
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy - 4, 4, Math.PI, 0); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 5, cy - 2); ctx.lineTo(cx + 5, cy - 2);
+  ctx.lineTo(cx + 7, cy + 7); ctx.lineTo(cx - 7, cy + 7);
+  ctx.closePath(); ctx.fill();
+}
+
+// 4 o'clock Intuitive Reps Return Badge ("↕회" — replaces confusing "#")
+function drawRepsReturnBadge(cx, cy) {
+  drawPill(cx, cy, '↕회', PAL.YELLOW, PAL.BLACK, 'bold 12px sans-serif', 5, 20);
+}
+
+function drawSetDots(cx, cy, total, doneCount, currentIdx, isLightBg = false) {
+  const gap = 12;
+  const startX = cx - ((total - 1) * gap) / 2;
+  for (let i = 0; i < total; i++) {
+    const x = startX + i * gap;
+    const isCur = (i === currentIdx), isDone = (i < doneCount);
+    ctx.beginPath();
+    ctx.arc(x, cy, isCur ? 4.5 : 3.2, 0, Math.PI * 2);
+    if (isDone) { ctx.fillStyle = isLightBg ? PAL.BLUE : PAL.GREEN; ctx.fill(); }
+    else if (isCur) { ctx.fillStyle = isLightBg ? PAL.BLACK : PAL.CYAN; ctx.fill(); }
+    else { ctx.strokeStyle = isLightBg ? PAL.BLACK : PAL.WHITE; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+}
+
+function drawStepCornerBadge(ex) {
+  const spec = getStepSpec(ex);
+  if (spec.count <= 1) return;
+  const cx = 172, cy = 144;
+  drawPill(cx, cy, spec.label, PAL.YELLOW, PAL.BLACK, 'bold 11px sans-serif', 4, 16);
+  const dotY = cy + 13;
+  const startX = cx - ((spec.count - 1) * 7) / 2;
+  for (let i = 0; i < spec.count; i++) {
+    ctx.beginPath();
+    ctx.arc(startX + i * 7, dotY, i === spec.idx ? 2.5 : 1.8, 0, Math.PI * 2);
+    if (i === spec.idx) { ctx.fillStyle = PAL.YELLOW; ctx.fill(); }
+    else { ctx.strokeStyle = PAL.WHITE; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+}
+
+function drawProgressArc(fraction, activeColor, trackColor = PAL.BLUE, width = 6) {
+  const startAngle = -Math.PI / 2;
+  ctx.lineWidth = width; ctx.strokeStyle = trackColor;
+  ctx.beginPath(); ctx.arc(104, 104, 100, 0, Math.PI * 2); ctx.stroke();
+  const clamped = Math.max(0, Math.min(1, fraction));
+  if (clamped > 0) {
+    ctx.strokeStyle = activeColor;
+    ctx.beginPath(); ctx.arc(104, 104, 100, startAngle, startAngle + Math.PI * 2 * clamped); ctx.stroke();
+  }
+}
+
+function drawLeftArrows(color) {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(13, 82); ctx.lineTo(8, 91); ctx.lineTo(18, 91); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(13, 122); ctx.lineTo(8, 113); ctx.lineTo(18, 113); ctx.closePath(); ctx.fill();
+}
+
+function drawStartCorner(icon, color, isLightBg = false) {
+  ctx.strokeStyle = isLightBg ? PAL.BLACK : color;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(104, 104, 100, -Math.PI / 3.4, -Math.PI / 8); ctx.stroke();
+  if (isLightBg) drawPill(182, 60, icon, PAL.GREEN, PAL.BLACK, 'bold 13px sans-serif', 5, 18);
+  else { ctx.fillStyle = color; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(icon, 191, 60); }
+}
+
+function drawCenteredNumUnit(numStr, unitStr, numColor, unitColor, y, numSize = 44, unitSize = 14) {
+  ctx.font = `900 ${numSize}px sans-serif`;
+  const nw = ctx.measureText(numStr).width;
+  ctx.font = `bold ${unitSize}px sans-serif`;
+  const uw = unitStr ? ctx.measureText(unitStr).width + 4 : 0;
+  const leftX = Math.round(104 - (nw + uw) / 2);
+  ctx.fillStyle = numColor; ctx.font = `900 ${numSize}px sans-serif`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(numStr, leftX, y);
+  if (unitStr) { ctx.fillStyle = unitColor; ctx.font = `bold ${unitSize}px sans-serif`; ctx.fillText(unitStr, leftX + nw + 4, y + Math.round(numSize * 0.22)); }
+  ctx.textAlign = 'center';
+}
+
+// Confirmed Copy: "직전 40kg × 10회" / "11회 추천" (Warmup shows "12회 추천"!)
+function drawConfirmedComparison(ex, set, yTop, isLightBg = false) {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (set.isWarmup) {
+    const recTxt = `${set.planReps}회 추천`;
+    if (isLightBg) drawPill(104, yTop + 12, recTxt, PAL.MAGENTA, PAL.BLACK, 'bold 12px sans-serif', 8, 19);
+    else { ctx.fillStyle = PAL.MAGENTA; ctx.font = 'bold 14px sans-serif'; ctx.fillText(recTxt, 104, yTop + 12); }
+    return;
+  }
+  if (ex.unit === '초') {
+    ctx.fillStyle = isLightBg ? PAL.BLACK : PAL.WHITE; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(set.prevReps ? `직전 ${set.prevReps}초` : '첫 기록', 104, yTop + 10);
+    return;
+  }
+
+  const dropHint = state.session && state.session.underperformHint;
+  const prevCompact = (set.prevW !== null && set.prevReps !== null) ? `직전 ${formatWeight(set.prevW)}kg × ${set.prevReps}회` : '';
+  const recTxt = `${set.planReps}회 추천`;
+
+  if (dropHint) {
+    if (prevCompact) { ctx.fillStyle = isLightBg ? PAL.BLACK : PAL.WHITE; ctx.font = 'bold 12px sans-serif'; ctx.fillText(prevCompact, 104, yTop); }
+    drawPill(104, yTop + 21, dropHint, PAL.RED, PAL.WHITE, 'bold 11px sans-serif', 7, 18);
+    return;
+  }
+
+  if (!prevCompact) {
+    drawPill(104, yTop + 10, `첫 기록 · ${ex.minReps}~${ex.maxReps}회`, isLightBg ? PAL.CYAN : PAL.BLUE, isLightBg ? PAL.BLACK : PAL.WHITE, 'bold 11px sans-serif', 7, 18);
+    return;
+  }
+
+  // Line 1: "직전 40kg × 10회"
+  ctx.fillStyle = isLightBg ? PAL.BLACK : PAL.WHITE;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(prevCompact, 104, yTop);
+
+  // Line 2: "11회 추천" (NO "목표", NO "(환산)")
+  if (isLightBg) {
+    drawPill(104, yTop + 21, recTxt, set.isEpley ? PAL.YELLOW : PAL.GREEN, PAL.BLACK, 'bold 12px sans-serif', 8, 19);
+  } else {
+    ctx.fillStyle = set.isEpley ? PAL.YELLOW : PAL.GREEN;
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(recTxt, 104, yTop + 21);
+  }
+}
+
+function drawHighHrBadgeIfNeeded() {
+  if (state.highHrSim && ['SCR_PREP','SCR_WORK','SCR_REST','SCR_WORK_TIMED'].includes(state.screen)) {
+    drawPill(104, 18, '♥ 172', PAL.RED, PAL.WHITE, 'bold 13px sans-serif', 8, 18);
+    return true;
+  }
+  return false;
+}
+
+function drawListScreen(title, titleColor, items, cursor, getLabel, getSub, footerText = '') {
+  ctx.fillStyle = titleColor; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(truncFit(title, 122, 'bold 14px sans-serif'), 104, 22);
+  ctx.fillStyle = PAL.BLUE; ctx.fillRect(36, 35, 136, 2);
+
+  const n = items.length;
+  if (n > 0) {
+    const prevIdx = (cursor - 1 + n) % n, nextIdx = (cursor + 1) % n;
+    if (n > 1) { ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 13px sans-serif'; ctx.fillText(truncFit(getLabel(items[prevIdx]), 146, 'bold 13px sans-serif'), 104, 54); }
+    ctx.fillStyle = PAL.CYAN; ctx.fillRect(10, 74, 5, 58);
+    ctx.strokeStyle = PAL.CYAN; ctx.lineWidth = 1; ctx.strokeRect(18, 74, 172, 58);
+    ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 17px sans-serif';
+    ctx.fillText(truncFit(getLabel(items[cursor]), 160, 'bold 17px sans-serif'), 104, 93);
+    const sub = getSub ? getSub(items[cursor]) : '';
+    if (sub) { ctx.fillStyle = PAL.CYAN; ctx.font = 'bold 12px sans-serif'; ctx.fillText(truncFit(sub, 160, 'bold 12px sans-serif'), 104, 117); }
+    if (n > 2 || (n === 2 && nextIdx !== prevIdx)) { ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 13px sans-serif'; ctx.fillText(truncFit(getLabel(items[nextIdx]), 146, 'bold 13px sans-serif'), 104, 152); }
+  }
+  ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(footerText || `${cursor + 1} / ${n}`, 104, 184);
+  drawStartCorner('▶', PAL.GREEN, false);
+  ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText('뒤로', 192, 148); ctx.textAlign = 'center';
+}
+
+function render() {
+  ctx.save();
+  ctx.fillStyle = PAL.BLACK; ctx.fillRect(0, 0, 208, 208);
+  ctx.beginPath(); ctx.arc(104, 104, 104, 0, Math.PI * 2); ctx.clip();
+
+  if (state.musicOverlay) {
+    drawProgressArc(1, PAL.RED, PAL.RED, 6);
+    drawPill(104, 38, 'FR55 OS 음악 제어', PAL.RED, PAL.WHITE, 'bold 13px sans-serif', 8, 22);
+    ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('HOLD DOWN 납치됨!', 104, 88);
+    ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('가민 OS 고정 → 절대 미사용', 104, 120);
+    drawPill(104, 164, 'BACK 복귀', PAL.CYAN, PAL.BLACK, 'bold 13px sans-serif', 10, 22);
+    ctx.restore(); updateInspector(); return;
+  }
+
+  const sc = state.screen, sub = state.subMode;
+
+  if (sc === 'SCR_HOME') {
+    drawListScreen('FITLOG v2', PAL.CYAN, ROUTINES, state.homeCursor, r => r.name, r => getRoutinePreview(r));
+  }
+
+  // ① PREP & ③ REST (Twin Dark Weight-Setup UI)
+  else if (sc === 'SCR_PREP' || sc === 'SCR_REST') {
+    const s = state.session, ex = getCurEx(), set = getCurSet();
+    const isRest = (sc === 'SCR_REST');
+    const isOvertime = isRest && (sub === 'SUB_OVERTIME' || sub === 'SUB_OVERTIME_SLEEP');
+    const mainSets = ex.sets.filter(x => !x.isWarmup);
+    const mainDone = mainSets.filter(x => x.completed).length;
+
+    if (isRest) {
+      if (isOvertime) drawProgressArc(1, PAL.GREEN, PAL.GREEN, 6);
+      else drawProgressArc(s.restTotalSec > 0 ? s.restRemainSec / s.restTotalSec : 0, PAL.YELLOW, PAL.BLUE, 6);
+    }
+
+    const hrShown = drawHighHrBadgeIfNeeded();
+    if (!hrShown) {
+      if (!isRest) {
+        // Explicit "중량 선택" on Prep (or "웜업" on Warmup)!
+        if (set.isWarmup) drawPill(104, 22, '웜업', PAL.MAGENTA, PAL.BLACK, 'bold 13px sans-serif', 10, 20);
+        else drawPill(104, 22, '중량 선택', PAL.YELLOW, PAL.BLACK, 'bold 12px sans-serif', 9, 19);
+      } else if (isOvertime) {
+        const otTxt = sub === 'SUB_OVERTIME_SLEEP' ? '+15:00+' : `+${formatSec(s.restOvertimeSec)}`;
+        drawPill(104, 25, otTxt, PAL.YELLOW, PAL.BLACK, '900 15px sans-serif', 9, 22);
+      } else {
+        ctx.fillStyle = PAL.YELLOW; ctx.font = '900 25px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(formatSec(s.restRemainSec), 104, 26);
+      }
+    }
+
+    if (!isRest) {
+      ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(truncFit(ex.name, 158, 'bold 15px sans-serif'), 104, 46);
+      if (!set.isWarmup) drawSetDots(104, 65, mainSets.length, mainDone, mainDone, false);
+    } else if (s.restIsTransition) {
+      ctx.fillStyle = PAL.GREEN; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(truncFit(`다음 ▶ ${ex.name}`, 158, 'bold 14px sans-serif'), 104, 48);
+      if (ex.unit !== '초' && ex.equip !== 'bodyweight') {
+        ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('중량 선택', 104, 66);
+      }
+      drawSetDots(104, 185, mainSets.length, mainDone, mainDone, false);
+    } else {
+      drawSetDots(104, 49, mainSets.length, mainDone, mainDone, false);
+      if (ex.unit !== '초' && ex.equip !== 'bodyweight') {
+        ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('중량 선택', 104, 66);
+      }
+    }
+
+    const numCol = set.isWarmup ? PAL.MAGENTA : PAL.CYAN;
+    if (ex.unit === '초') drawCenteredNumUnit(`${set.reps}`, '초', PAL.CYAN, PAL.WHITE, 102, 46, 16);
+    else if (ex.equip === 'bodyweight') drawCenteredNumUnit('맨몸', '', PAL.CYAN, PAL.WHITE, 102, 34, 14);
+    else drawCenteredNumUnit(formatWeight(set.weight), ex.assisted ? '보조' : 'kg', numCol, PAL.WHITE, 102, 46, 14);
+
+    drawConfirmedComparison(ex, set, 146, false);
+
+    if (ex.equip !== 'bodyweight') drawLeftArrows(numCol);
+    drawStartCorner('▶', PAL.GREEN, false);
+    drawStepCornerBadge(ex);
+  }
+
+  // ② RECORD SESSION — Confirmed White-Invert + Explicit "기록" Header + Min-Step Weight Fix!
+  else if (sc === 'SCR_WORK') {
+    const ex = getCurEx(), set = getCurSet();
+    const isReps = (sub === 'SUB_REPS');
+    const mainSets = ex.sets.filter(x => !x.isWarmup);
+    const mainDone = mainSets.filter(x => x.completed).length;
+
+    // Pure White background + Green crisp border
+    ctx.fillStyle = PAL.WHITE; ctx.fillRect(0, 0, 208, 208);
+    ctx.strokeStyle = PAL.GREEN; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(104, 104, 101, 0, Math.PI * 2); ctx.stroke();
+
+    // Top Header: Explicit "기록" (or "웜업 기록") + Set Dots!
+    const hrShown = drawHighHrBadgeIfNeeded();
+    if (!hrShown) {
+      if (set.isWarmup) {
+        drawPill(104, 19, '웜업 기록', PAL.MAGENTA, PAL.BLACK, 'bold 12px sans-serif', 8, 18);
+      } else {
+        // Explicit "기록" pill + dots cleanly side-by-side / stacked inside top chord
+        ctx.fillStyle = PAL.BLACK; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('기록', 104, 15);
+        drawSetDots(104, 29, mainSets.length, mainDone, mainDone, true);
+      }
+    }
+
+    // Exercise Name (Black)
+    ctx.fillStyle = PAL.BLACK; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(truncFit(ex.name, 154, 'bold 15px sans-serif'), 104, 47);
+
+    // Weight summary / Min-step fixed badge
+    const wTxt = ex.equip === 'bodyweight' ? '맨몸' : `${formatWeight(set.weight)} kg`;
+    if (isReps) {
+      ctx.fillStyle = PAL.BLUE; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(wTxt, 104, 68);
+      drawCenteredNumUnit(`${set.reps}`, '회', PAL.BLACK, PAL.BLACK, 106, 52, 17);
+    } else {
+      const spec = getStepSpec(ex);
+      drawPill(104, 68, `무게 수정 (${spec.minLabel})`, PAL.YELLOW, PAL.BLACK, 'bold 11px sans-serif', 7, 17);
+      drawCenteredNumUnit(formatWeight(set.weight), 'kg', PAL.BLUE, PAL.BLACK, 106, 44, 15);
+    }
+
+    drawConfirmedComparison(ex, set, 148, true);
+
+    drawLeftArrows(PAL.BLACK);
+    drawStartCorner('✓', PAL.GREEN, true);
+    if (ex.equip !== 'bodyweight') {
+      if (isReps) drawKettlebellIcon(176, 146, PAL.BLACK, PAL.CYAN);
+      else drawRepsReturnBadge(174, 146);
+    }
+  }
+
+  else if (sc === 'SCR_WORK_TIMED') {
+    const s = state.session, ex = getCurEx();
+    const frac = s.timedTargetSec > 0 ? s.timedRemainSec / s.timedTargetSec : 0;
+    const arcColor = sub === 'SUB_RUNNING' ? PAL.GREEN : (sub === 'SUB_PAUSED' ? PAL.YELLOW : (sub === 'SUB_DONE' ? PAL.CYAN : PAL.BLUE));
+    drawProgressArc(sub === 'SUB_PREP' ? 1 : frac, arcColor);
+    const hrShown = drawHighHrBadgeIfNeeded();
+    if (!hrShown) drawSetDots(104, 22, ex.sets.length, ex.sets.filter(x=>x.completed).length, s.curSetIdx, false);
+
+    ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(truncFit(ex.name, 152, 'bold 16px sans-serif'), 104, 46);
+    const numCol = sub === 'SUB_PREP' ? PAL.CYAN : (sub === 'SUB_RUNNING' ? PAL.WHITE : (sub === 'SUB_PAUSED' ? PAL.YELLOW : PAL.GREEN));
+    ctx.fillStyle = numCol; ctx.font = '900 46px sans-serif';
+    ctx.fillText(formatSec((sub === 'SUB_DONE' || sub === 'SUB_PAUSED') ? s.timedElapsedSec : s.timedRemainSec), 104, 100);
+
+    if (sub === 'SUB_PREP') {
+      const set = getCurSet();
+      ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(set.prevReps ? `직전 ${set.prevReps}초 · START 시작` : 'START 시작', 104, 146);
+      drawStepCornerBadge(ex);
+    } else if (sub === 'SUB_RUNNING') drawPill(104, 148, 'START 일시정지', PAL.GREEN, PAL.BLACK, 'bold 12px sans-serif', 8, 19);
+    else if (sub === 'SUB_PAUSED') {
+      drawPill(104, 142, '일시정지', PAL.YELLOW, PAL.BLACK, 'bold 12px sans-serif', 8, 18);
+      ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 12px sans-serif'; ctx.fillText(`BACK ${s.timedElapsedSec}초 완료`, 104, 168);
+      drawPill(173, 148, '완료', PAL.YELLOW, PAL.BLACK, 'bold 11px sans-serif', 5, 18);
+    } else if (sub === 'SUB_DONE') drawPill(104, 148, `${s.timedElapsedSec}초 달성!`, PAL.GREEN, PAL.BLACK, 'bold 12px sans-serif', 8, 20);
+    if (sub !== 'SUB_RUNNING') drawLeftArrows(PAL.CYAN);
+    drawStartCorner(sub === 'SUB_RUNNING' ? '❚❚' : '▶', PAL.GREEN, false);
+  }
+
+  else if (sc === 'SCR_SETTINGS_MENU') drawListScreen('설정', PAL.CYAN, state.menuItems, state.menuCursor, i => i.label, i => i.sub);
+  else if (sc === 'SCR_REORDER') drawListScreen('종목 전환', PAL.YELLOW, state.reorderItems, state.reorderCursor, i => i.label, i => i.sub);
+  else if (sc === 'SCR_SWAP') drawListScreen(`대체: ${getCurEx().short}`, PAL.MAGENTA, state.swapItems, state.swapCursor, i => i.label, i => i.sub);
+  else if (sc === 'SCR_ADD_GROUP') drawListScreen('부위 선택 (1/2)', PAL.GREEN, state.addGroups, state.addGroupCursor, g => g.isToday ? `★ ${g.muscle}` : g.muscle, g => g.isToday ? '오늘 루틴' : '전체');
+  else if (sc === 'SCR_ADD_EXERCISE') drawListScreen('종목 선택 (2/2)', PAL.GREEN, state.addExItems, state.addExCursor, c => c.name, c => c.unit==='초' ? `${c.lastReps[0]}초` : `${formatWeight(c.lastW)}kg`);
+  else if (sc === 'SCR_EDIT_REST') {
+    const ex = getCurEx();
+    drawProgressArc(1, PAL.YELLOW, PAL.YELLOW, 4);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    drawPill(104, 28, '휴식 시간', PAL.YELLOW, PAL.BLACK, 'bold 12px sans-serif', 10, 19);
+    ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 14px sans-serif'; ctx.fillText(truncFit(ex.name, 145, 'bold 14px sans-serif'), 104, 54);
+    ctx.fillStyle = PAL.CYAN; ctx.font = '900 46px sans-serif'; ctx.fillText(formatSec(state.editRestVal), 104, 104);
+    ctx.fillStyle = PAL.GREEN; ctx.font = 'bold 12px sans-serif'; ctx.fillText('즉시 반영 + 고정', 104, 152);
+    drawLeftArrows(PAL.CYAN); drawStartCorner('✓', PAL.GREEN, false);
+  }
+  else if (sc === 'SCR_EDIT_SET_COUNT') {
+    const ex = getCurEx();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = PAL.CYAN; ctx.font = 'bold 14px sans-serif'; ctx.fillText('세트 수', 104, 28);
+    ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 14px sans-serif'; ctx.fillText(truncFit(ex.name, 145, 'bold 14px sans-serif'), 104, 52);
+    ctx.fillStyle = PAL.CYAN; ctx.font = '900 50px sans-serif'; ctx.fillText(`${state.editSetCountVal}`, 104, 106);
+    drawLeftArrows(PAL.CYAN); drawStartCorner('✓', PAL.GREEN, false);
+  }
+  else if (sc === 'SCR_CONFIRM_END') {
+    const s = state.session, all = s.exercises.flatMap(e => e.sets.filter(x => !x.isWarmup)), done = all.filter(x => x.completed).length;
+    drawProgressArc(1, PAL.RED, PAL.RED, 5);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    drawPill(104, 34, '운동 종료', PAL.RED, PAL.WHITE, 'bold 13px sans-serif', 10, 20);
+    ctx.fillStyle = PAL.WHITE; ctx.font = '900 32px sans-serif'; ctx.fillText(`${done} / ${all.length}`, 104, 84);
+    ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 12px sans-serif'; ctx.fillText(`남은 ${all.length - done}세트 생략`, 104, 118);
+    drawPill(104, 152, 'START: 저장 종료', PAL.GREEN, PAL.BLACK, 'bold 12px sans-serif', 8, 20);
+    ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 12px sans-serif'; ctx.fillText('BACK: 계속', 104, 178);
+  }
+  else if (sc === 'SCR_SUMMARY') {
+    const s = state.session, all = s.exercises.flatMap(e => e.sets.filter(x => !x.isWarmup)), done = all.filter(x => x.completed).length;
+    const mins = Math.max(1, Math.round((Date.now() - s.startedAt) / 60000));
+    drawProgressArc(1, PAL.GREEN, PAL.GREEN, 5);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = PAL.GREEN; ctx.font = 'bold 16px sans-serif'; ctx.fillText('운동 완료 ✓', 104, 28);
+    ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 14px sans-serif'; ctx.fillText(truncFit(s.routineName, 140, 'bold 14px sans-serif'), 104, 50);
+    ctx.fillStyle = PAL.CYAN; ctx.font = '900 24px sans-serif'; ctx.fillText(`${done}/${all.length}  ${mins}분`, 104, 84);
+    ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 12px sans-serif'; ctx.fillText(`~${done * 16} kcal · FIT✓`, 104, 110);
+    if (s.routineModified) {
+      drawPill(104, 138, '▶ 홈으로 (오늘만)', state.summaryCursor === 0 ? PAL.CYAN : PAL.BLACK, state.summaryCursor === 0 ? PAL.BLACK : PAL.WHITE, 'bold 12px sans-serif', 8, 20);
+      drawPill(104, 166, '기본 루틴 업데이트', state.summaryCursor === 1 ? PAL.GREEN : PAL.BLACK, state.summaryCursor === 1 ? PAL.BLACK : PAL.GREEN, 'bold 12px sans-serif', 8, 20);
+    } else drawPill(104, 152, 'START: 홈으로', PAL.GREEN, PAL.BLACK, 'bold 13px sans-serif', 10, 22);
+  }
+  else if (sc === 'SCR_CARDIO_SETUP') {
+    if (sub === 'SUB_INTERVAL') drawListScreen('인터벌 러닝', PAL.RED, INTERVAL_PRESETS, state.cardioPresetCursor, p => p.name, p => p.sub);
+    else {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = PAL.CYAN; ctx.font = 'bold 15px sans-serif'; ctx.fillText('인클라인 워킹', 104, 38);
+      ctx.fillStyle = PAL.CYAN; ctx.font = '900 44px sans-serif'; ctx.fillText(state.inclineTargetMin === 0 ? '자유' : `${state.inclineTargetMin}분`, 104, 104);
+      ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 12px sans-serif'; ctx.fillText('▲▼ 5분 · START 시작', 104, 154);
+      drawLeftArrows(PAL.CYAN); drawStartCorner('▶', PAL.GREEN, false);
+    }
+  }
+  else if (sc === 'SCR_CARDIO_RUN') {
+    const c = state.cardio, paused = sub.endsWith('_PAUSE');
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (c.type === 'interval') {
+      const col = paused ? PAL.YELLOW : (c.phase === 'SPRINT' ? PAL.RED : PAL.GREEN);
+      drawProgressArc(c.phaseTotal > 0 ? c.phaseRemain / c.phaseTotal : 0, col);
+      drawPill(104, 28, paused ? '일시정지' : (c.phase === 'SPRINT' ? '질주' : '회복'), col, PAL.BLACK, 'bold 13px sans-serif', 10, 20);
+      ctx.fillStyle = PAL.WHITE; ctx.font = 'bold 13px sans-serif'; ctx.fillText(`${c.curRound}/${c.rounds}R`, 104, 52);
+      ctx.fillStyle = col; ctx.font = '900 48px sans-serif'; ctx.fillText(formatSec(c.phaseRemain), 104, 104);
+      ctx.fillStyle = PAL.RED; ctx.font = 'bold 15px sans-serif'; ctx.fillText(`♥ ${c.hr} · ${formatSec(c.totalElapsed)}`, 104, 150);
+      ctx.fillStyle = PAL.YELLOW; ctx.font = 'bold 11px sans-serif'; ctx.fillText(paused ? 'BACK 종료' : 'START 정지', 104, 174);
+      drawStartCorner(paused ? '▶' : '❚❚', PAL.GREEN, false);
+      if (paused) drawPill(173, 148, '종료', PAL.RED, PAL.WHITE, 'bold 11px sans-serif', 5, 18);
+    } else {
+      const col = paused ? PAL.YELLOW : PAL.CYAN;
+      drawProgressArc(c.targetSec > 0 ? c.remainSec / c.targetSec : 1, col);
+      ctx.fillStyle = col; ctx.font = 'bold 14px sans-serif'; ctx.fillText(paused ? '일시정지' : '인클라인 워킹', 104, 34);
+      ctx.fillStyle = PAL.WHITE; ctx.font = '900 46px sans-serif'; ctx.fillText(formatSec(c.targetSec > 0 ? c.remainSec : c.totalElapsed), 104, 100);
+      ctx.fillStyle = c.showHr ? PAL.RED : PAL.CYAN; ctx.font = c.showHr ? 'bold 18px sans-serif' : 'bold 12px sans-serif';
+      ctx.fillText(c.showHr ? `♥ ${c.hr} bpm` : '심박 숨김 (▲▼)', 104, 146);
+      drawLeftArrows(PAL.CYAN); drawStartCorner(paused ? '▶' : '❚❚', PAL.GREEN, false);
+      if (paused) drawPill(173, 148, '종료', PAL.RED, PAL.WHITE, 'bold 11px sans-serif', 5, 18);
+    }
+  }
+  else if (sc === 'SCR_CARDIO_SUMMARY') {
+    const c = state.cardio;
+    drawProgressArc(1, PAL.GREEN, PAL.GREEN, 5);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = PAL.GREEN; ctx.font = 'bold 16px sans-serif'; ctx.fillText('유산소 완료 ✓', 104, 46);
+    ctx.fillStyle = PAL.CYAN; ctx.font = '900 34px sans-serif'; ctx.fillText(formatSec(c.totalElapsed), 104, 106);
+    drawPill(104, 158, 'START: 홈으로', PAL.GREEN, PAL.BLACK, 'bold 13px sans-serif', 10, 22);
+  }
+
+  if (state.toastMsg) drawPill(104, 186, truncFit(state.toastMsg, 132, 'bold 11px sans-serif'), PAL.WHITE, PAL.BLACK, 'bold 11px sans-serif', 8, 20);
+  ctx.restore();
+  updateInspector();
+}
+
+function updateInspector() {
+  const names = {
+    SCR_HOME: '홈 (종목 미리보기)', SCR_PREP: '① 운동 전 중량 선택 (다크)',
+    SCR_REST: state.subMode === 'SUB_COUNTDOWN' ? '③ 휴식 · 중량 선택 (다크)' : '③ 휴식 초과 (+시간 · 중량 선택)',
+    SCR_WORK: state.subMode === 'SUB_REPS' ? '② 기록 세션 (화이트 반전)' : '② 기록 중 무게 수정 (최소단위)',
+    SCR_WORK_TIMED: '시간 운동 (초)', SCR_SETTINGS_MENU: '설정 (초간결)', SCR_REORDER: '종목 전환 (순서·대체·추가)',
+    SCR_SWAP: '운동 대체', SCR_EDIT_REST: '휴식 시간 변경', SCR_SUMMARY: '운동 완료 요약'
+  };
+  document.getElementById('stScreen').textContent = names[state.screen] || state.screen;
+  const hzEl = document.getElementById('stHz');
+  hzEl.textContent = needs1HzTimer() ? '1 Hz (동작)' : '0 Hz (절전)';
+  hzEl.className = needs1HzTimer() ? 'val hz-1' : 'val hz-0';
+
+  const ex = getCurEx(), set = getCurSet();
+  if (ex && set) {
+    const spec = getStepSpec(ex);
+    const inWorkWeight = (state.screen === 'SCR_WORK' && state.subMode === 'SUB_WEIGHT');
+    document.getElementById('stScale').textContent = inWorkWeight ? `${ex.equip} · ${spec.minLabel} (최소 고정)` : `${ex.equip} · ${spec.label}`;
+    document.getElementById('stEpley').textContent = `${set.planReps}회 추천${set.isWarmup ? ' (웜업)' : ''}`;
+  } else {
+    document.getElementById('stScale').textContent = '-';
+    document.getElementById('stEpley').textContent = '-';
+  }
+
+  const rows = getButtonMapRows();
+  document.querySelector('#mapTable tbody').innerHTML = rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('');
+  document.getElementById('btnJump3s').disabled = !((state.screen === 'SCR_REST' && state.subMode === 'SUB_COUNTDOWN' && state.session.restRemainSec > 3) || (state.screen === 'SCR_WORK_TIMED' && state.subMode === 'SUB_RUNNING' && state.session.timedRemainSec > 3) || (state.screen === 'SCR_CARDIO_RUN' && state.subMode.endsWith('_RUN')));
+  document.getElementById('btnHoldBackQuick').disabled = !state.holdBackOrderEnabled;
+}
+
+function getButtonMapRows() {
+  const sc = state.screen, sub = state.subMode;
+  if (sc === 'SCR_HOME') return [['UP/DOWN','루틴/유산소 이동'],['START ▶','선택 루틴 시작'],['HOLD UP','설정']];
+  if (sc === 'SCR_PREP' || sc === 'SCR_REST') {
+    const ex = getCurEx(), spec = ex ? getStepSpec(ex) : { label: '' };
+    return [
+      ['UP/DOWN', ex && ex.unit==='초' ? `초 조절 (${spec.label})` : `무게 조절 (${spec.label}) + 추천 자동 갱신`],
+      ['BACK', '조절 단위 순환 (●○○)'],
+      ['START ▶', sc === 'SCR_PREP' ? '기록 세션으로 진입' : '다음 세트 기록 진입'],
+      ['HOLD BACK', state.holdBackOrderEnabled ? '종목 전환 (순서 · 대체 · 추가)' : '(설정 메뉴 폴백)'],
+      ['HOLD UP', sc === 'SCR_PREP' ? '설정 (웜업 · 세트 수 · 종료)' : '설정 (되돌리기 · 휴식 · 종료)']
+    ];
+  }
+  if (sc === 'SCR_WORK') {
+    const ex = getCurEx(), spec = ex ? getStepSpec(ex) : { minLabel: '±2.5' };
+    return [
+      ['UP/DOWN', sub === 'SUB_REPS' ? '실제 수행 횟수 ±1' : `무게 미세 수정 (${spec.minLabel} 고정!)`],
+      ['BACK', sub === 'SUB_REPS' ? '[케틀벨] 무게 수정 전환' : '[↕회] 횟수 입력 복귀'],
+      ['START ▶', '세트 완료 → 휴식 (마지막 무진동)'],
+      ['HOLD BACK', sub === 'SUB_REPS' ? '종목 전환 (순서 · 대체 · 추가)' : '-'],
+      ['HOLD UP', '설정 (세트 수 · 건너뛰기 · 종료)']
+    ];
+  }
+  if (sc === 'SCR_WORK_TIMED') return [
+    ['UP/DOWN', sub === 'SUB_RUNNING' ? '(잠금)' : '초 조절'],
+    ['BACK', sub === 'SUB_PREP' ? '초 단위 순환 (5초/10초/1초)' : (sub === 'SUB_PAUSED' ? '버틴 시간 조기 완료' : '(잠금)')],
+    ['START ▶', sub === 'SUB_RUNNING' ? '일시정지' : '시작 / 확정']
+  ];
+  return [['UP/DOWN','이동/조절'],['START ▶','확정'],['BACK','뒤로/취소']];
+}
+
+/* ============================================================================
+ * 10 Scenarios
+ * ============================================================================ */
+
+function loadScenario(key) {
+  stopTick(); stopAllVibe(); state.musicOverlay = false; state.highHrSim = false; state.toastMsg = '';
+  document.getElementById('btnHr').classList.remove('active');
+  document.getElementById('btnHr').textContent = '❤️ 고심박(172): OFF';
+
+  if (key === 'home') { state.session = null; state.homeCursor = 0; state.screen = 'SCR_HOME'; state.subMode = ''; }
+  else if (key === 'prep_epley') {
+    state.session = buildSessionFromRoutine(ROUTINES[0]); enterPrepScreen();
+    logAction('시나리오 2', 'BACK(±5)→UP(45kg)=6회 추천, DOWN으로 10kg 내려도 최대 18회 추천 상한 보호!');
+  }
+  else if (key === 'work_min_step') {
+    state.session = buildSessionFromRoutine(ROUTINES[1]); // Leg press (default step 10kg in prep!)
+    state.session.exercises[0].stepIdx = 0; // Prep was ±10kg
+    enterWorkScreen();
+    logAction('시나리오 3', '화이트 기록 화면! 4시 케틀벨(BACK) 누르면 레그프레스여도 ±2.5kg 최소단위 고정!');
+  }
+  else if (key === 'warmup_flow') {
+    state.session = buildSessionFromRoutine(ROUTINES[0]); enterPrepScreen(); openSettingsMenu();
+    logAction('시나리오 4', '설정 #1 웜업 추가 (빈봉 20kg × 12회) → START 눌러 간결한 「웜업」 UI 확인!');
+  }
+  else if (key === 'rest_overtime') {
+    state.session = buildSessionFromRoutine(ROUTINES[0]);
+    state.session.exercises[0].sets[0].completed = true; state.session.curSetIdx = 1;
+    state.session.restTotalSec = 150; state.session.restRemainSec = 3; state.session.restOvertimeSec = 0;
+    state.screen = 'SCR_REST'; state.subMode = 'SUB_COUNTDOWN'; startTick();
+  }
+  else if (key === 'next_ex_transition') {
+    state.session = buildSessionFromRoutine(ROUTINES[0]);
+    state.session.exercises[0].sets.forEach(s => s.completed = true);
+    state.session.curExIdx = 1; state.session.curSetIdx = 0; state.session.restIsTransition = true;
+    state.session.restTotalSec = 150; state.session.restRemainSec = 128;
+    state.screen = 'SCR_REST'; state.subMode = 'SUB_COUNTDOWN'; startTick();
+    logAction('시나리오 6', 'HOLD BACK 눌러 종목 전환(순서·대체·추가) vs HOLD UP 설정(초간결) 비교!');
+  }
+  else if (key === 'heavy_drop_undo') {
+    state.session = buildSessionFromRoutine(ROUTINES[0]);
+    state.session.exercises[0].sets[0].reps = 6; completeCurrentSet(6);
+    return;
+  }
+  else if (key === 'legpress_zero') {
+    state.session = buildSessionFromRoutine(ROUTINES[1], { zeroWeightFirst: true }); enterPrepScreen();
+  }
+  else if (key === 'plank_hr') {
+    state.session = buildSessionFromRoutine(ROUTINES[5]); state.highHrSim = true;
+    document.getElementById('btnHr').classList.add('active'); document.getElementById('btnHr').textContent = '❤️ 고심박(172): ON';
+    enterPrepScreen();
+  }
+  else if (key === 'cardio') {
+    state.session = null; state.screen = 'SCR_CARDIO_SETUP'; state.subMode = 'SUB_INTERVAL'; state.cardioPresetCursor = 3;
+  }
+  render();
+}
+
+function toggleZoom() {
+  state.zoom = state.zoom === 2 ? 1 : 2;
+  document.getElementById('watchShell').classList.toggle('zoom-2', state.zoom === 2);
+  document.getElementById('watchShell').classList.toggle('zoom-1', state.zoom === 1);
+  document.getElementById('btnZoom').textContent = state.zoom === 2 ? '🔍 2× 확대 (416px)' : '🔍 1× 실기기 (208px)';
+}
+function toggleHoldBackMode() {
+  state.holdBackOrderEnabled = !state.holdBackOrderEnabled;
+  const b = document.getElementById('btnHoldBackMode');
+  b.classList.toggle('active', state.holdBackOrderEnabled);
+  b.textContent = `⚡ HOLD BACK 종목전환: ${state.holdBackOrderEnabled ? 'ON' : 'OFF (설정 폴백)'}`;
+  render();
+}
+function toggleHighHr() {
+  state.highHrSim = !state.highHrSim;
+  const b = document.getElementById('btnHr');
+  b.classList.toggle('active', state.highHrSim);
+  b.textContent = `❤️ 고심박(172): ${state.highHrSim ? 'ON' : 'OFF'}`;
+  if (state.highHrSim) playVibePattern(2, 220, 180, '고심박 172bpm 경고');
+  render();
+}
+function toggleSound() {
+  state.soundEnabled = !state.soundEnabled;
+  const b = document.getElementById('btnSound');
+  b.classList.toggle('active', state.soundEnabled);
+  b.textContent = `🔊 진동 펄스음: ${state.soundEnabled ? 'ON' : 'OFF'}`;
+}
+function onLightClick() { showToast('LIGHT OS 독점'); }
+function triggerHoldUp() { handleInput('HOLD_UP'); }
+function triggerHoldBack() { if (state.holdBackOrderEnabled) handleInput('HOLD_BACK'); }
+function triggerHoldDownMusicDemo() { state.musicOverlay = true; stopTick(); stopAllVibe(); render(); }
+function jumpTimerTo3s() {
+  if (state.screen === 'SCR_REST' && state.session) { state.session.restRemainSec = 3; state.subMode = 'SUB_COUNTDOWN'; startTick(); }
+  else if (state.screen === 'SCR_WORK_TIMED' && state.session) { state.session.timedRemainSec = 3; state.session.timedElapsedSec = Math.max(0, state.session.timedTargetSec - 3); }
+  else if (state.screen === 'SCR_CARDIO_RUN' && state.cardio) { if (state.cardio.type === 'interval') state.cardio.phaseRemain = 3; else if (state.cardio.targetSec > 0) state.cardio.remainSec = 3; }
+  render();
+}
+
+function bindPhysicalButton(elId, shortKey, holdKey, holdMs = 450) {
+  const el = document.getElementById(elId);
+  let timer = null, firedHold = false;
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); firedHold = false; el.classList.add('pressed');
+    if (holdKey) timer = setTimeout(() => { firedHold = true; if (holdKey === 'HOLD_DOWN_MUSIC') triggerHoldDownMusicDemo(); else handleInput(holdKey); }, holdMs);
+  });
+  el.addEventListener('pointerup', (e) => {
+    e.preventDefault(); el.classList.remove('pressed');
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!firedHold) handleInput(shortKey);
+  });
+  el.addEventListener('pointerleave', () => { el.classList.remove('pressed'); if (timer) { clearTimeout(timer); timer = null; } });
+}
+bindPhysicalButton('hwUp', 'UP', 'HOLD_UP', 450);
+bindPhysicalButton('hwDown', 'DOWN', 'HOLD_DOWN_MUSIC', 500);
+bindPhysicalButton('hwStart', 'START', 'HOLD_START', 550);
+bindPhysicalButton('hwBack', 'BACK', 'HOLD_BACK', 450);
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); handleInput('UP'); }
+  else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); handleInput('DOWN'); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleInput('START'); }
+  else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); handleInput('BACK'); }
+  else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); handleInput('HOLD_UP'); }
+  else if (e.key === 'o' || e.key === 'O') { e.preventDefault(); handleInput('HOLD_BACK'); }
+  else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); handleInput('HOLD_START'); }
+});
+
+loadScenario('home');
+</script>
+</body>
+</html>

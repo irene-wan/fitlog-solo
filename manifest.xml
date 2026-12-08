@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+  FITLOG Solo v2 (FITSOLO2.PRG, 표시명 "FITLOG v2").
+  App ID는 v0.1(b1e9d97831ec49d79635affec1236222)과 완전히 다른 새 UUID다 → 기기 저장소가 분리된다.
+  Phase 1: 권한 없음 (Fit/ActivityRecording/Sensor는 Phase 2).
+  minApiLevel 3.2.0: Phase 2 Activity.SPORT_TRAINING/SUB_SPORT_STRENGTH_TRAINING 호환 (docs/10 §1-5).
+-->
+<iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+    <iq:application id="9934c3b6be2c485e80a084f9217bf243" type="watch-app" name="@Strings.AppName" entry="FitApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0">
+        <iq:products>
+            <iq:product id="fr55"/>
+        </iq:products>
+        <iq:permissions/>
+        <iq:languages>
+            <iq:language>kor</iq:language>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>

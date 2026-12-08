@@ -1,0 +1,5 @@
+# FITLOG Solo v2 — release 빌드 (-r, Perf = 빈 스텁)
+project.manifest = manifest.xml
+base.sourcePath = source;source-perf/release
+base.resourcePath = resources
+base.excludeAnnotations = canary

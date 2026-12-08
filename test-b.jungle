@@ -1,0 +1,5 @@
+# FITLOG Solo v2 — 단위 테스트 빌드 B (--unit-test). 카나리와 suiteA 는 제외한다 (영속·입력 테스트).
+project.manifest = manifest.xml
+base.sourcePath = source;source-perf/debug;test
+base.resourcePath = resources
+base.excludeAnnotations = canary;suiteA

@@ -1,0 +1,6 @@
+# FITLOG Solo v2 — 러너 자가 점검 전용 빌드 (tools/run_tests.py --canary).
+# test-b.jungle과 같지만 (:canary) 모듈을 포함한다 → 의도된 실패를 러너가 반드시 보고해야 한다.
+project.manifest = manifest.xml
+base.sourcePath = source;source-perf/debug;test
+base.resourcePath = resources
+base.excludeAnnotations = suiteA
